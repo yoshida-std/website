@@ -149,6 +149,8 @@ const BOOST_T=1.6;            // 光る矢印床の加速の長さ（秒）
 const BOOST_K=1.22;           // 加速中は、速さの上限がこの倍になる
 const BOOST_ADD=170;          // 踏んだ瞬間に足される速さ
 const SPRING_VY=600;          // 踏み台で上へ飛ぶ速さ（大ジャンプ）
+const SPRING_VX_K=1.45;       // 踏み台で、いまの速さの何倍で前へ飛ぶか
+const SPRING_VX_MIN=500, SPRING_VX_MAX=820; // 前へ飛ぶ速さの下限・上限
 const VFAST=VMAX*1.3;         // 加速で出せる速さの限界
 
 // ===== 入力 =====
@@ -405,7 +407,7 @@ function placeInSeg(l,a,i){
   // 踏み台: 平らな所。飛んだ先（150〜950px先）に穴・壁・段差がない所にだけ
   if(sg.ang===0&&len>=480&&Math.random()<.26){
     const lo=sg.x0+buf+140,hi=sg.x1-90;
-    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1250))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
+    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1400))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
   }
   // 草: 平らな所にも坂にも
   if(len>=150&&Math.random()<.24){
@@ -585,7 +587,7 @@ function stepGround(dt){
     else if(it.t==='boost'){
       if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');addFloater('ブースト！','#ffe14d');}
     }else if(it.t==='spring'&&it.cd<=0){ // 踏み台: 大きく飛ばす
-      P.st='air';P.vx=Math.max(P.v,260)*Math.cos(seg.ang);P.vy=-SPRING_VY;P.v=0;airT=0;
+      P.st='air';P.vx=clamp(P.v*SPRING_VX_K,SPRING_VX_MIN,SPRING_VX_MAX);P.vy=-SPRING_VY;P.v=0;airT=0;
       it.cd=.8;it.press=1;se('spring');addFloater('ボヨーン！','#ff6b8a');shake=.15;
       return;
     }
