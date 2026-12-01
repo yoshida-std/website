@@ -140,7 +140,7 @@ const ROT_KEY=170*D2R;        // キーボードで角度を変える速さ
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
 const START=120;              // スタート位置
-const HERO_M=1.5;             // あいつの3Dモデルの大きさ（全体の高さは約 56 × この値）
+const HERO_M=1.4;             // あいつの3Dモデルの大きさ（全体の高さは約 56 × この値）
 const LIVES=3;
 const VCREST=330;             // 上り坂の頂上で飛び上がれる速さ
 const CREST_DROP=8*D2R;       // 頂上の角の角度の変わり方（これ以上で飛ぶ）
@@ -699,42 +699,42 @@ function eyeTex(kind){ // 'n'=ふつう（半目）、'l'='>'、'r'='<'（やら
 function buildHero(){
   const white=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.62,metalness:0,side:THREE.DoubleSide});
   const root=new THREE.Group(),model=new THREE.Group();root.add(model);
-  // 体: なめらかなたまご形（下がやや太い）
-  const pts=[],cy=27,ry=21,rx=17;
-  for(let i=0;i<=28;i++){const a=i/28*Math.PI;pts.push(new THREE.Vector2(Math.max(.02,rx*Math.sin(a)*(1+.12*Math.cos(a))),cy-ry*Math.cos(a)));}
+  // 体: 洋梨の形（下の大きなふくらみ → くびれ → 小さめの頭）。(半径, 高さ) の点をなめらかにつないで回転させる
+  const ctrl=[[.02,5.5],[11,7.5],[17,13],[19.2,20],[17.5,27],[13.6,33],[11.4,37.5],[11.4,41.5],[12.4,45.5],[11.2,49.5],[7,53],[.02,55]].map(q=>new THREE.Vector2(q[0],q[1]));
+  const pts=new THREE.SplineCurve(ctrl).getPoints(72).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y));
   const body=new THREE.Mesh(new THREE.LatheGeometry(pts,40),white);body.scale.set(1,1,.94);model.add(body);
   // 腕（肩を支点にふる）
-  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(0,29,-15.5);armR.position.set(0,29,15.5);
-  for(const a of [armL,armR]){const up=ell(3.5,8.5,3.5,white);up.position.y=-6.5;const hand=ell(4.2,4.2,4.2,white);hand.position.y=-14;a.add(up,hand);model.add(a);}
+  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(0,34,-12.5);armR.position.set(0,34,12.5);
+  for(const a of [armL,armR]){const up=ell(3.4,8.5,3.4,white);up.position.y=-6.5;const hand=ell(4.2,4.2,4.2,white);hand.position.y=-14;a.add(up,hand);model.add(a);}
   // 足（つけねを支点にふる。ちいさな足）
   const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(0,11.4,-6.5);legR.position.set(0,11.4,6.5);
   for(const l of [legL,legR]){const th=ell(4.8,5.5,4.8,white);th.position.y=-3.5;const ft=ell(7.4,3.4,5,white);ft.position.set(2.6,-8,0);l.add(th,ft);model.add(l);}
   // 帽子（半球のドームと、大きなつば。6枚はぎの継ぎ目とボタン）
-  const cap=new THREE.Group();cap.position.set(.5,41,0);cap.rotation.z=.2;model.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(15.5,12.5,15);cap.add(dome);
-  const brim=ell(8.5,1.3,9,white);brim.position.set(13.8,-.6,0);brim.rotation.z=.1;cap.add(brim);
+  const cap=new THREE.Group();cap.position.set(.4,46.5,0);cap.rotation.z=.2;model.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(14.2,11.6,13.6);cap.add(dome);
+  const brim=ell(8,1.25,8.2,white);brim.position.set(12.6,-.6,0);brim.rotation.z=.1;cap.add(brim);
   const seam=new THREE.LineBasicMaterial({color:0xc4c4c0});
   for(let k=0;k<6;k++){
     const ph=k*Math.PI/3,v=[];
-    for(let i=0;i<=12;i++){const th=i/12*Math.PI/2;v.push(new THREE.Vector3(15.5*Math.sin(th)*Math.cos(ph)*1.004,12.5*Math.cos(th)*1.004,15*Math.sin(th)*Math.sin(ph)*1.004));}
+    for(let i=0;i<=12;i++){const th=i/12*Math.PI/2;v.push(new THREE.Vector3(14.2*Math.sin(th)*Math.cos(ph)*1.004,11.6*Math.cos(th)*1.004,13.6*Math.sin(th)*Math.sin(ph)*1.004));}
     cap.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),seam));
   }
-  const btn=ell(2.2,1.8,2.2,white);btn.position.y=12.4;cap.add(btn);
+  const btn=ell(2.1,1.7,2.1,white);btn.position.y=11.4;cap.add(btn);
   // 目（顔の板。やられのときは > < に差し替える）
   const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
   const mkEye=(z,ry)=>{ // 体のカーブ（上ほどほそい）にそって、うしろへ傾ける
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(9.5,9.5),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05}));
-    m.position.set(15.5,34,z);m.rotation.order='YXZ';m.rotation.set(-.4,ry,0);model.add(m);return m;};
-  const eyeL=mkEye(-4.7,Math.PI/2+.3),eyeR=mkEye(4.7,Math.PI/2-.3);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(10.4,10.4),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    m.position.set(11.8,42.4,z);m.rotation.order='YXZ';m.rotation.set(-.08,ry,0);model.add(m);return m;};
+  const eyeL=mkEye(-3.25,Math.PI/2+.24),eyeR=mkEye(3.25,Math.PI/2-.24); // 両目はくっつけて（目のふち同士がまん中で接する）
   return {root,model,armL,armR,legL,legR,cap,eyeL,eyeR,texN,texL,texR,face:'n'};
 }
 let squashK=0;
 // 状態に合わせてポーズをつける（待機・走る・足踏み・ジャンプ・やられ）
 function poseHero(){
-  const H=hero;let yaw=-.9,lean=0,bob=0,sq=0,aL=0,aR=0,lL=0,lR=0,abd=.28,face='n';
+  const H=hero;let yaw=-.4,lean=0,bob=0,sq=0,aL=0,aR=0,lL=0,lR=0,abd=.5,face='n'; // yaw: 進行方向（+x）をむく。少しだけカメラ側
   const idle=mode==='title';
   if(idle){
-    const b=Math.sin(timeAll*2.2);sq=.015*b;aL=aR=.08*b;yaw=-1.1;
+    const b=Math.sin(timeAll*2.2);sq=.015*b;aL=aR=.08*b;yaw=-1.0;
   }else if(P.st==='crash'){
     const w=Math.sin(timeAll*14);face='h';
     aL=2.4+w*.5;aR=2.4-w*.5;abd=.9;lL=.7+w*.4;lR=-.7-w*.4;yaw=-.9;
@@ -751,7 +751,7 @@ function poseHero(){
   if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1);yaw+=(P.swTo>P.lane?1:-1)*.7*Math.sin(k*Math.PI);}
   sq+=squashK;
   // やられて回るときは、足もとではなく体の真ん中を軸にする（地面にめり込まない）
-  const pv=P.st==='crash'&&P.kind!=='splash'&&mode!=='title'?28*HERO_M:0;H.pivot=pv;
+  const pv=P.st==='crash'&&P.kind!=='splash'&&mode!=='title'?27*HERO_M:0;H.pivot=pv;
   H.model.position.y=bob-pv;H.model.rotation.set(0,yaw,lean);
   H.model.scale.set(HERO_M*(1+sq),HERO_M*(1-sq),HERO_M*(1+sq));
   H.legL.rotation.z=lL;H.legR.rotation.z=lR;
