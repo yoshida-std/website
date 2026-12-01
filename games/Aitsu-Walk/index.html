@@ -711,7 +711,7 @@ function render(){
   if(!renderer)return;
   syncMeshes();
   // カメラ（斜め上から。速いほど先を広く見る）
-  const sp=clamp(lead,0,1),zc=P.zv*.6+laneZ(1.5)*.4;
+  const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
   const shx=shake>0?(Math.random()-.5)*10:0,shy=shake>0?(Math.random()-.5)*8:0;
   const cxp=P.x+CAM.ahead+CAM.speedAhead*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
   if(camera.fov!==CAM.fov){camera.fov=CAM.fov;camera.updateProjectionMatrix();}
@@ -720,13 +720,8 @@ function render(){
   camera.position.copy(camPos);camera.lookAt(camTarget);
   // 水・レーンの明るさ
   waterMesh.position.set(P.x+900,-wy,laneZ(1.5)-600);
-  const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン
-  for(let l=0;l<NL;l++){
-    const m=laneMats[l],sd=laneSides[l],front=l<al; // あいつより手前のレーンは、走路をかくさないよう天面だけを薄く映す
-    m.color.setScalar(l===al?1:.84);sd.color.setScalar(l===al?1:.84);
-    if(m.transparent!==front){m.transparent=front;m.depthWrite=!front;m.needsUpdate=true;}
-    m.opacity=front?.3:1;sd.visible=!front;
-  }
+  const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
+  for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
   // あいつ
   const moving=P.st==='ground'&&(P.v>1||P.blocked>0)||mode==='title';
   hctx.clearRect(0,0,160,160);hctx.save();hctx.translate(80,76);
