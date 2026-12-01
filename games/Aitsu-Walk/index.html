@@ -771,12 +771,12 @@ function initGL(){
   resize();
   return true;
 }
-const SLAB=84;        // 走路の厚み（面に沿って均一。下の縁が画面で切れないように薄くしてある）
+const GROUND_BOTTOM=760; // 地面を埋める深さ（ゲームの y。水面（最も深くて約 530）よりも下まで。宙に浮かない）
 
 // 地面の1区間 → 立体（上面・前面・左右の側面）
 function buildSegMesh(l,sg){
   const z=laneZ(l),zf=z+LANE_W/2,zb=z-LANE_W/2;
-  const t0=-sg.y0,t1=-sg.y1,bd=14,bot0=t0-SLAB,bot1=t1-SLAB; // 走路の厚み SLAB（面に沿って均一。水の上にうく）
+  const t0=-sg.y0,t1=-sg.y1,bd=14,bot=-GROUND_BOTTOM; // 地面は下の水の底まで埋まっている（宙にうかない）
   const pos=[],col=[],idx=[];
   const quad=(a,b,c,d,k)=>{const i=pos.length/3;for(const v of [a,b,c,d]){pos.push(v[0],v[1],v[2]);col.push(k[0],k[1],k[2]);}idx.push(i,i+1,i+2,i,i+2,i+3);};
   let G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
@@ -787,15 +787,17 @@ function buildSegMesh(l,sg){
   quad([x0,t0,zf-ew],[x1,t1,zf-ew],[x1,t1,zb+ew],[x0,t0,zb+ew],G1);             // 上：走路
   quad([x0,t0,zb+ew],[x1,t1,zb+ew],[x1,t1,zb],[x0,t0,zb],LN);                   // 上：奥の線
   quad([x0,t0,zf],[x0,t0-bd,zf],[x1,t1-bd,zf],[x1,t1,zf],G2);                   // 前：草
-  const NB=3,BH=(SLAB-bd)/NB; // 前：土（しま）。草のすぐ下から、板の下の縁までを3本のしまに分ける
-  for(let k=0;k<NB;k++){
-    const a=t0-bd-k*BH,b=t1-bd-k*BH;
-    quad([x0,a,zf],[x0,a-BH,zf],[x1,b-BH,zf],[x1,b,zf],k%2?SO2:SO);
+  const BH=46; // 前：土（しま）。草のすぐ下から、いちばん下まで、同じ高さのしまをくり返す
+  for(let k=0;;k++){
+    const a0=Math.max(t0-bd-k*BH,bot),a1=Math.max(t1-bd-k*BH,bot),b0=Math.max(t0-bd-(k+1)*BH,bot),b1=Math.max(t1-bd-(k+1)*BH,bot);
+    if(a0<=bot&&a1<=bot)break;
+    quad([x0,a0,zf],[x0,b0,zf],[x1,b1,zf],[x1,a1,zf],k%2?SO2:SO);
+    if(k>40)break;
   }
   quad([x0,t0,zb],[x0,t0-bd,zb],[x0,t0-bd,zf],[x0,t0,zf],G2);                   // 左：草
-  quad([x0,t0-bd,zb],[x0,bot0,zb],[x0,bot0,zf],[x0,t0-bd,zf],SS);               // 左：土
+  quad([x0,t0-bd,zb],[x0,bot,zb],[x0,bot,zf],[x0,t0-bd,zf],SS);                 // 左：土
   quad([x1,t1,zf],[x1,t1-bd,zf],[x1,t1-bd,zb],[x1,t1,zb],G2);                   // 右：草
-  quad([x1,t1-bd,zf],[x1,bot1,zf],[x1,bot1,zb],[x1,t1-bd,zb],SS);               // 右：土
+  quad([x1,t1-bd,zf],[x1,bot,zf],[x1,bot,zb],[x1,t1-bd,zb],SS);                 // 右：土
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
