@@ -733,7 +733,7 @@ function update(dt){
 // ===== 描画（Three.js。斜め上からの俯瞰）=====
 const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
-let renderer=null,scene,camera,terrain,itemGroup,waterMesh,hero,heroGroup,shadowGroup,shadowMesh;
+let renderer=null,scene,camera,terrain,itemGroup,waterMesh,waterTex,hero,heroGroup,shadowGroup,shadowMesh;
 const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
 const CAM={ahead:150,dy:430,dz:684,yaw:44,tz:65,fov:36,look:-55,speedAhead:90}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
@@ -747,7 +747,7 @@ function initGL(){
   try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}
   catch(e){$('glerr').style.display='flex';return false;}
   renderer.setClearColor(0xd8efff);
-  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd8efff,1000,3200);
+  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd8efff,1800,6200); // 遠くまで水が見えるよう、霧は遠く
   camera=new THREE.PerspectiveCamera(40,16/9,10,8000);
   scene.add(new THREE.AmbientLight(0xffffff,.7));
   const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-400,900,700);scene.add(dl);
@@ -755,7 +755,18 @@ function initGL(){
   itemGroup=new THREE.Group();scene.add(itemGroup);
   for(let l=0;l<NL;l++){laneMats.push(new THREE.MeshLambertMaterial({vertexColors:true})); // 天面
     laneSides.push(new THREE.MeshLambertMaterial({vertexColors:true}));}               // 側面（前面・左右）
-  waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({color:0x4aa8e0}));
+  // 水面: 濃い青に、動く波の模様（波がしらの白い線と、きらきら）。空と見分けがつくよう、空よりずっと濃い色にする
+  const wc=document.createElement('canvas');wc.width=wc.height=256;const wg=wc.getContext('2d');
+  const grad=wg.createLinearGradient(0,0,0,256);grad.addColorStop(0,'#1f86d6');grad.addColorStop(1,'#2a9be6');wg.fillStyle=grad;wg.fillRect(0,0,256,256);
+  let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  wg.lineCap='round';
+  for(let i=0;i<26;i++){ // 波がしら（短い白い線）
+    const x=rn()*256,y=rn()*256,w=14+rn()*34;wg.strokeStyle=`rgba(255,255,255,${.35+rn()*.3})`;wg.lineWidth=2+rn()*2;
+    for(const dx of [-256,0,256]){wg.beginPath();wg.moveTo(x+dx,y);wg.quadraticCurveTo(x+dx+w/2,y-4,x+dx+w,y);wg.stroke();}
+  }
+  for(let i=0;i<34;i++){wg.fillStyle=`rgba(190,235,255,${.2+rn()*.25})`;wg.beginPath();wg.arc(rn()*256,rn()*256,1.5+rn()*2,0,7);wg.fill();} // きらきら
+  waterTex=new THREE.CanvasTexture(wc);waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping;waterTex.repeat.set(45,15);waterTex.anisotropy=4;
+  waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({map:waterTex}));
   waterMesh.rotation.x=-Math.PI/2;scene.add(waterMesh);
   // あいつ（3Dモデル）
   hero=buildHero();heroGroup=hero.root;scene.add(heroGroup);
@@ -982,6 +993,7 @@ function render(){
   camera.position.copy(camPos);camera.lookAt(camTarget);
   // 水・レーンの明るさ
   waterMesh.position.set(P.x+900,-wy,laneZ(1.5)-600);
+  waterTex.offset.x=(timeAll*.03)%1;waterTex.offset.y=(Math.sin(timeAll*.7)*.01); // 波がゆっくり流れる
   const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
   for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
   // あいつ
