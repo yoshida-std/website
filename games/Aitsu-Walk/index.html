@@ -714,8 +714,9 @@ function buildHero(){
   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(14.2,11.6,13.6);cap.add(dome);
   const brim=ell(8,1.25,8.2,white);brim.position.set(12.6,-.6,0);brim.rotation.z=.1;cap.add(brim);
   const btn=ell(2.1,1.7,2.1,white);btn.position.y=11.4;cap.add(btn);
-  // 顔の前のふくらみ（シートのような、顔の前面がぷっくり丸く出ている形。鼻はなし）
-  const cheek=ell(9.6,7.4,11,white);cheek.position.set(5.6,34.2,0);model.add(cheek); // 大きな楕円を顔に深くうめて、なめらかに前へふくらませる
+  // 顔の前のふくらみ（顔の前面がぷっくり丸く出て、その先に長い口先が突き出す。鼻はなし）
+  const cheek=ell(9.2,7,10.4,white);cheek.position.set(5.4,34.2,0);model.add(cheek); // 顔の前面のふくらみ（土台）
+  const muzzle=ell(14.2,6.3,7.6,white);muzzle.position.set(12.4,34.8,0);muzzle.rotation.z=.14;model.add(muzzle); // スヌーピーのように、前へ長く突き出した口先（先は少し上向き）
   // 目（顔の板。やられのときは > < に差し替える）
   const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
   const mkEye=(z,ry)=>{ // 体のカーブ（上ほどほそい）にそって、うしろへ傾ける
