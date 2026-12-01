@@ -599,9 +599,9 @@ function update(dt){
 const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
 let renderer=null,scene,camera,terrain,waterMesh,heroGroup,heroMesh,heroTex,hcv,hctx,shadowGroup,shadowMesh;
-const laneMats=[];
+const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
-const CAM_AHEAD=150,CAM_DY=410,CAM_DZ=340,CAM_YAW=30; // カメラの位置（あいつから見て）と、少しだけ右を向く量
+const CAM={ahead:130,dy:470,dz:450,yaw:40,tz:60,fov:36,look:-10,speedAhead:80}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
 const camTarget=new THREE.Vector3(),camPos=new THREE.Vector3(),vtmp=new THREE.Vector3();
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);cssW=innerWidth;cssH=innerHeight;
@@ -617,7 +617,8 @@ function initGL(){
   scene.add(new THREE.AmbientLight(0xffffff,.7));
   const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-400,900,700);scene.add(dl);
   terrain=new THREE.Group();scene.add(terrain);
-  for(let l=0;l<NL;l++)laneMats.push(new THREE.MeshLambertMaterial({vertexColors:true}));
+  for(let l=0;l<NL;l++){laneMats.push(new THREE.MeshLambertMaterial({vertexColors:true})); // 天面
+    laneSides.push(new THREE.MeshLambertMaterial({vertexColors:true}));}               // 側面（前面・左右）
   waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({color:0x4aa8e0}));
   waterMesh.rotation.x=-Math.PI/2;scene.add(waterMesh);
   // あいつ（絵を貼った板。地面にめり込んで見えないよう、奥行きの判定なしで重ねる）
@@ -635,12 +636,14 @@ function initGL(){
   resize();
   return true;
 }
+const SLAB=170;       // 走路の厚み
+const HERO_VIEW=1.3; // 画面で見やすいよう、あいつの板を大きめに
 const HK=2.4; // あいつの板：1ワールド単位あたりの画素数
 
 // 地面の1区間 → 立体（上面・前面・左右の側面）
 function buildSegMesh(l,sg){
   const z=laneZ(l),zf=z+LANE_W/2,zb=z-LANE_W/2;
-  const t0=-sg.y0,t1=-sg.y1,bot=-(Math.max(sg.y0,sg.y1)+700),bd=14;
+  const t0=-sg.y0,t1=-sg.y1,bot=-(Math.max(sg.y0,sg.y1)+SLAB),bd=14; // 走路の厚み SLAB（水の上にうく）
   const pos=[],col=[],idx=[];
   const quad=(a,b,c,d,k)=>{const i=pos.length/3;for(const v of [a,b,c,d]){pos.push(v[0],v[1],v[2]);col.push(k[0],k[1],k[2]);}idx.push(i,i+1,i+2,i,i+2,i+3);};
   let G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
@@ -648,9 +651,10 @@ function buildSegMesh(l,sg){
   const x0=sg.x0,x1=sg.x1;
   quad([x0,t0,zf],[x1,t1,zf],[x1,t1,zb],[x0,t0,zb],G1);                         // 上
   quad([x0,t0,zf],[x0,t0-bd,zf],[x1,t1-bd,zf],[x1,t1,zf],G2);                   // 前：草
-  for(let k=0;k<5;k++){                                                          // 前：土（しま）
-    const a=t0-bd-k*30,b=t1-bd-k*30;
-    quad([x0,a,zf],[x0,k===4?bot:a-30,zf],[x1,k===4?bot:b-30,zf],[x1,b,zf],k%2?SO2:SO);
+  const nb=Math.max(1,Math.floor((Math.max(sg.y0,sg.y1)+SLAB-Math.max(-t0,-t1)-bd)/30)); // 前：土（しま）
+  for(let k=0;k<5;k++){
+    const a=t0-bd-k*30,b=t1-bd-k*30,last=k===4;
+    quad([x0,a,zf],[x0,last?bot:a-30,zf],[x1,last?bot:b-30,zf],[x1,b,zf],k%2?SO2:SO);
   }
   quad([x0,t0,zb],[x0,t0-bd,zb],[x0,t0-bd,zf],[x0,t0,zf],G2);                   // 左：草
   quad([x0,t0-bd,zb],[x0,bot,zb],[x0,bot,zf],[x0,t0-bd,zf],SS);                 // 左：土
@@ -660,7 +664,8 @@ function buildSegMesh(l,sg){
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   g.setIndex(idx);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,laneMats[l]);terrain.add(m);return m;
+  g.addGroup(0,6,0);g.addGroup(6,idx.length-6,1); // 0=天面（最初の1面）、1=側面
+  const m=new THREE.Mesh(g,[laneMats[l],laneSides[l]]);terrain.add(m);return m;
 }
 function dropMesh(sg){if(sg.mesh){terrain.remove(sg.mesh);sg.mesh.geometry.dispose();sg.mesh=null;}}
 function syncMeshes(){
@@ -708,25 +713,26 @@ function render(){
   // カメラ（斜め上から。速いほど先を広く見る）
   const sp=clamp(lead,0,1),zc=P.zv*.6+laneZ(1.5)*.4;
   const shx=shake>0?(Math.random()-.5)*10:0,shy=shake>0?(Math.random()-.5)*8:0;
-  const cxp=P.x+CAM_AHEAD+70*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
-  camPos.set(cxp+shx,-camY+CAM_DY+shy,zc+CAM_DZ);
-  camTarget.set(cxp+CAM_YAW,-camY-20+shy,zc-90);
+  const cxp=P.x+CAM.ahead+CAM.speedAhead*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
+  if(camera.fov!==CAM.fov){camera.fov=CAM.fov;camera.updateProjectionMatrix();}
+  camPos.set(cxp+shx,-camY+CAM.dy+shy,zc+CAM.dz);
+  camTarget.set(cxp+CAM.yaw,-camY+CAM.look+shy,zc-CAM.tz);
   camera.position.copy(camPos);camera.lookAt(camTarget);
   // 水・レーンの明るさ
   waterMesh.position.set(P.x+900,-wy,laneZ(1.5)-600);
   const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン
   for(let l=0;l<NL;l++){
-    const m=laneMats[l],front=l<al; // あいつより手前のレーンは、走路をかくさないよう半透明に
-    m.color.setScalar(l===al?1:.82);
+    const m=laneMats[l],sd=laneSides[l],front=l<al; // あいつより手前のレーンは、走路をかくさないよう天面だけを薄く映す
+    m.color.setScalar(l===al?1:.84);sd.color.setScalar(l===al?1:.84);
     if(m.transparent!==front){m.transparent=front;m.depthWrite=!front;m.needsUpdate=true;}
-    m.opacity=front?.42:1;
+    m.opacity=front?.3:1;sd.visible=!front;
   }
   // あいつ
   const moving=P.st==='ground'&&(P.v>1||P.blocked>0)||mode==='title';
   hctx.clearRect(0,0,160,160);hctx.save();hctx.translate(80,76);
   heroDraw(hctx,HERO*HK,P.phase,moving,P.st==='air');
   hctx.restore();heroTex.needsUpdate=true;
-  heroGroup.position.set(P.x,-P.y,P.zv+2);heroGroup.rotation.z=P.a;
+  heroGroup.position.set(P.x,-P.y,P.zv+2);heroGroup.rotation.z=P.a;heroGroup.scale.setScalar(HERO_VIEW);
   // 影（いるレーンの地面の上）
   const gs=P.st==='crash'&&P.kind==='splash'?null:segAt(P.x);
   if(gs){const gy=gAt(gs,P.x);shadowGroup.visible=true;shadowGroup.position.set(P.x,-gy+1.2,P.zv);shadowGroup.rotation.z=gs.ang;
@@ -790,7 +796,7 @@ function loop(t){
 $('titleBest').textContent=bestM();
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
