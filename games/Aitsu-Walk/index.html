@@ -405,7 +405,7 @@ function placeInSeg(l,a,i){
   // 踏み台: 平らな所。飛んだ先（150〜950px先）に穴・壁・段差がない所にだけ
   if(sg.ang===0&&len>=480&&Math.random()<.26){
     const lo=sg.x0+buf+140,hi=sg.x1-90;
-    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+950))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
+    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1250))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
   }
   // 草: 平らな所にも坂にも
   if(len>=150&&Math.random()<.24){
@@ -448,7 +448,7 @@ function ensureGen(x){
 // ===== ゲームの状態 =====
 let mode='title'; // title / play / pause / over
 const floaters=[]; // 画面に出す、ひとこと（ブースト！など）
-const P={boostT:0,grassPrev:false,lane:1,swTo:-1,swT:0,zv:0,tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
+const P={autoAim:false,boostT:0,grassPrev:false,lane:1,swTo:-1,swT:0,zv:0,tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
 let lead=.35,lives=LIVES,bestX=0,cp=START+100,cpLane=1,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
 let ranks=[];
 try{ranks=JSON.parse(localStorage.getItem('aitsuWalk.rank')||'[]').filter(n=>typeof n==='number');}catch(_){}
@@ -510,6 +510,16 @@ function steer(dt){
   const kr=(key.up?1:0)-(key.down?1:0);
   if(kr)P.tgt=clamp(P.tgt+kr*ROT_KEY*dt,-AMAX,AMAX);
   if(stick.active)P.tgt=stick.ang;
+  // 光る矢印床のブースト中は、地面の角度に自動で合わせる（地上だけ。少し先の地面を先読みして、坂の根元で止まらないようにする）
+  if(P.boostT>0&&P.st==='ground'){
+    const s0=segAt(P.x),s1=segAt(P.x+Math.max(P.v,200)*.09);
+    const g=s1&&s0&&s1.x0<=s0.x1+.5&&Math.abs(s1.y0-s0.y1)<=6?s1:s0; // 先が穴・崖・壁ならいまの地面に合わせる
+    if(g&&s0){ // 先読みで先に傾けるのは、いまの地面でも進める範囲まで（それ以上傾けると、まだ手前の地面の上でズレすぎて止まる）
+      const dn=g.ang<s0.ang,lim=(dn?WIDE_DOWN:WIDE)-2*D2R;
+      P.tgt=clamp(s0.ang+clamp(g.ang-s0.ang,-lim,lim),-AMAX,AMAX);
+    }else if(g)P.tgt=clamp(g.ang,-AMAX,AMAX);
+    P.autoAim=true;
+  }else P.autoAim=false;
   const d=P.tgt-P.a,m=ROT*dt;
   P.a+=Math.abs(d)<=m?d:Math.sign(d)*m;
 }
@@ -689,6 +699,7 @@ function update(dt){
   if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1),e=k*k*(3-2*k);P.zv=laneZ(P.lane)+(laneZ(P.swTo)-laneZ(P.lane))*e;}
   else P.zv=laneZ(P.lane);
   $('gauge').style.transform=`rotate(${-P.a/D2R}deg)`;
+  {const lb=$('stick').querySelector('.lbl'),t=P.autoAim?'オート角度調整！':'←あげる　さげる→';if(lb.textContent!==t){lb.textContent=t;lb.style.color=P.autoAim?'#ffe14d':'';}}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
   if(shake>0)shake-=dt;
 }
