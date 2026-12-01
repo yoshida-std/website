@@ -120,9 +120,9 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 
 // ===== 調整値 =====
 const VH=360;                 // 画面の縦の世界サイズ
-const GRAV=600;               // 重力
-const VMAX=380, VMIN=90;      // 走る速さ（GOなしでも歩く速さ VMIN）
-const ACC=240, DEC=170;       // 加速・減速
+const GRAV=850;               // 重力
+const VMAX=520, VMIN=130;      // 走る速さ（GOなしでも歩く速さ VMIN）
+const ACC=420, DEC=260;       // 加速・減速
 const PERF=3*D2R;            // ぴったり（最高速まで出せるズレ）
 const WIDE=26*D2R;            // 歩けるズレの限界（これを超えると進めない）
 const TOL=10*D2R;             // 着地でこのズレまでは減速しない
@@ -270,7 +270,7 @@ function cliffJump(d){
 function genChunk(){
   const d=chunkN++;
   const maxA=Math.min(20+d*1.8,46),minA=Math.min(12+d*.6,24);
-  const rest=Math.max(150,360-d*12);
+  const rest=Math.max(200,400-d*12);
   flat(rest);
   let kind;
   if(genY<-250)kind='descend';
@@ -301,7 +301,7 @@ function ensureGen(x){while(genX<x+2400)genChunk();
 // ===== ゲームの状態 =====
 let mode='title'; // title / play / pause / over
 const P={tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
-let lives=LIVES,bestX=0,cp=START+100,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
+let lead=.35,lives=LIVES,bestX=0,cp=START+100,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
 let ranks=[];
 try{ranks=JSON.parse(localStorage.getItem('aitsuWalk.rank')||'[]').filter(n=>typeof n==='number');}catch(_){}
 const bestM=()=>ranks.length?ranks[0]:0;
@@ -317,7 +317,7 @@ function resetWorld(){
   segs=[];genX=-400;genY=0;chunkN=0;flat(900);
   Object.assign(P,{x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0});
   ensureGen(START);
-  lives=LIVES;bestX=START;cp=START+100;cpSeg=null;wy=P.y+280;
+  lives=LIVES;lead=.35;bestX=START;cp=START+100;cpSeg=null;wy=P.y+280;
   camY=P.y-VH*.62;timeAll=0;lastMilestone=0;
 }
 function start(){
@@ -378,13 +378,13 @@ function stepGround(dt){
   let seg=segAt(P.x);
   if(!seg){P.st='air';P.vx=P.v;P.vy=0;return;}
   const err=Math.abs(P.a-seg.ang),ok=err<=WIDE;
-  const q=1-clamp((err-PERF)/(WIDE-PERF),0,1),vcap=100+(VMAX-100)*Math.pow(q,1.5); // ぴったりほど高い上限
+  const q=1-clamp((err-PERF)/(WIDE-PERF),0,1),vcap=150+(VMAX-150)*Math.pow(q,1.5); // ぴったりほど高い上限
   if(ok){
     P.blocked=0;
-    if(P.v>vcap)P.v=Math.max(vcap,P.v-500*dt);
+    if(P.v>vcap)P.v=Math.max(vcap,P.v-700*dt);
     else if(inp.go)P.v=Math.min(vcap,P.v+ACC*dt);
     else P.v=P.v>VMIN?Math.max(VMIN,P.v-DEC*dt):Math.min(VMIN,P.v+ACC*dt);
-  }else{P.v=Math.max(0,P.v-900*dt);P.blocked+=dt;}
+  }else{P.v=Math.max(0,P.v-1400*dt);P.blocked+=dt;}
   const adv=ok?P.v:0;
   P.phase+=dt*(ok?8+P.v/28:(P.blocked>0?14:0));
   P.stepAcc+=adv*dt;if(P.stepAcc>38){P.stepAcc=0;se('step');}
@@ -405,7 +405,7 @@ function stepGround(dt){
 function stepAir(dt){
   airT+=dt;
   steer(dt);
-  const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;
+  const n=Math.max(1,Math.ceil(dt*180)),h=dt/n;
   for(let i=0;i<n;i++){
     P.vy+=GRAV*h;const py=P.y;P.x+=P.vx*h;P.y+=P.vy*h;
     const seg=segAt(P.x);
@@ -463,7 +463,9 @@ function update(dt){
   // 水面と画面
   const wyT=P.gy0+280;wy+=(wyT-wy)*Math.min(1,3*dt);
   const vw=innerWidth/(innerHeight/VH);
-  camX=P.x-vw*.28;
+  const sp=Math.abs(P.st==='air'?P.vx:P.v)/VMAX;
+  lead+=((.35-.09*clamp(sp,0,1))-lead)*Math.min(1,2*dt);
+  camX=P.x-vw*lead;
   const ty=Math.min(P.y,P.gy0+120)-VH*.62;
   camY+=(ty-camY)*Math.min(1,6*dt);
   $('gauge').style.transform=`rotate(${-P.a/D2R}deg)`;
@@ -570,6 +572,21 @@ function render(){
   }
   if(P.st==='crash'&&P.kind==='splash'){
     ctx.strokeStyle='#fff';ctx.lineWidth=3;for(let i=0;i<3;i++){const r=(P.t*60+i*14)%50;ctx.globalAlpha=1-r/50;ctx.beginPath();ctx.ellipse(P.x,wy,r,r*.25,0,0,7);ctx.stroke();}ctx.globalAlpha=1;
+  }
+  // 速さの線（速いほど増えて長くなる）
+  {
+    const sp=clamp((Math.abs(P.st==='air'?P.vx:P.v)/VMAX-.45)/.55,0,1);
+    if(sp>0&&mode==='play'&&P.st!=='crash'){
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineCap='round';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
+      const n=Math.round(14*sp);
+      for(let i=0;i<n;i++){
+        const spd=900+(i*137%500),len=(40+(i*61%80))*(.5+sp);
+        const x=cssW-((timeAll*spd+i*377)%(cssW+len*2))+len,y=((i*89+17)%100)/100*cssH*.75+cssH*.05;
+        ctx.globalAlpha=.22+.25*sp;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+len,y);ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      ctx.setTransform(dpr*S,0,0,dpr*S,-cx*dpr*S,-cy*dpr*S);
+    }
   }
   if(mode==='play'&&P.st==='ground'&&P.blocked>.5){
     ctx.fillStyle='#fff';ctx.strokeStyle='#ff5a5a';ctx.lineWidth=3;ctx.font='800 15px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
