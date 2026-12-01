@@ -125,7 +125,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 
 // ===== 調整値 =====
 const VH=360;                 // 画面の縦の世界サイズ
-const GRAV=850;               // 重力
+const GRAV=720;               // 重力（軽くするため 850→720。ふわっと長く浮く）
 const VMAX=520, VMIN=130;      // 走る速さ（GOなしでも歩く速さ VMIN）
 const ACC=760, DEC=260;       // 加速・減速
 const PERF=3*D2R;            // ぴったり（最高速まで出せるズレ）
@@ -134,7 +134,7 @@ const PERF_DOWN=6*D2R;        // 下り坂のぴったり（上りよりあま�
 const WIDE_DOWN=55*D2R;       // 下り坂で歩けるズレの限界
 const TOL=10*D2R;             // 着地でこのズレまでは減速しない
 const LAND=50*D2R;            // 着地できるズレ（超えるとクラッシュ）
-const ROT=420*D2R;            // かたむく速さ（スティックの向きへ）
+const ROT=540*D2R;            // かたむく速さ（スティックの向きへ。軽く動くよう 420→540）
 const ROT_KEY=170*D2R;        // キーボードで角度を変える速さ
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
@@ -147,7 +147,7 @@ const GRASS_V=150;            // 草の上で出せる速さ（スピードダ�
 const BOOST_T=1.6;            // 光る矢印床の加速の長さ（秒）
 const BOOST_K=1.22;           // 加速中は、速さの上限がこの倍になる
 const BOOST_ADD=170;          // 踏んだ瞬間に足される速さ
-const SPRING_VY=600;          // 踏み台で上へ飛ぶ速さ（大ジャンプ）
+const SPRING_VY=550;          // 踏み台で上へ飛ぶ速さ（大ジャンプ。重力を下げたので、高さが同じ約210になるよう 600→550）
 const SPRING_VX_K=1.45;       // 踏み台で、いまの速さの何倍で前へ飛ぶか
 const SPRING_VX_MIN=500, SPRING_VX_MAX=820; // 前へ飛ぶ速さの下限・上限
 const VFAST=VMAX*1.3;         // 加速で出せる速さの限界
@@ -405,7 +405,7 @@ function placeInSeg(l,a,i){
   // 踏み台: 平らな所。飛んだ先（150〜950px先）に穴・壁・段差がない所にだけ
   if(sg.ang===0&&len>=480&&Math.random()<.26){
     const lo=sg.x0+buf+140,hi=sg.x1-90;
-    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1400))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
+    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1650))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
   }
   // 草: 平らな所にも坂にも
   if(len>=150&&Math.random()<.24){
@@ -945,7 +945,7 @@ function poseHero(){
   }else{
     const s=Math.sin(P.phase),c=Math.cos(P.phase),amp=clamp(.4+P.v/VMAX*.7,.4,1.1);
     lL=s*amp;lR=-s*amp;aL=-s*amp*1.15;aR=s*amp*1.15;
-    bob=Math.abs(c)*1.8*clamp(P.v/300,.35,1);
+    bob=Math.abs(c)*2.5*clamp(P.v/300,.35,1); // 走りの上下のはずみを大きく（軽く）
     lean=-(.05+.2*clamp(P.v/VMAX,0,1))-(P.blocked>0?.1:0);
     if(P.blocked>.4)face='h';
   }
