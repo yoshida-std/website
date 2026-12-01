@@ -32,10 +32,14 @@ canvas,.pad{touch-action:none}
   color:#fff;font-size:12px;line-height:1.1;box-shadow:0 4px 0 #0004}
 .pad svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .pad.on{background:#ffffffa0;color:var(--ink)}
-.pad.on svg{stroke:var(--ink)}
-#tiltUp{left:max(16px,env(safe-area-inset-left))}
-#tiltDown{left:calc(max(16px,env(safe-area-inset-left)) + 100px)}
-#go{right:max(16px,env(safe-area-inset-right));width:104px;height:104px;background:#ff7fb688;border-color:#fff;font-family:var(--display);font-size:26px;font-weight:400}
+#stick{position:fixed;z-index:3;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;
+  background:#ffffff33;border:3px solid #ffffffb0;display:none;box-shadow:0 4px 0 #0004;touch-action:none}
+#stick::before{content:"";position:absolute;left:50%;top:50%;width:50%;height:0;border-top:2px dashed #ffffffa0;transform:translateY(-1px)}
+#stick .lbl{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:11px;color:#fff;opacity:.9}
+#gauge{position:absolute;left:50%;top:50%;width:50%;height:5px;margin-top:-2.5px;border-radius:4px;background:var(--pink);transform-origin:0 50%}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0005;opacity:.92}
+#stick.on{background:#ffffff66}
+#go{right:max(16px,env(safe-area-inset-right));width:110px;height:110px;background:#ff7fb688;border-color:#fff;font-family:var(--display);font-size:26px;font-weight:400}
 #go.on{background:#ff7fb6;color:#fff}
 .menu{position:fixed;z-index:5;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   background:#2b2350cc;text-align:center;padding:12px;box-sizing:border-box}
@@ -67,14 +71,14 @@ canvas,.pad{touch-action:none}
 </div>
 <div id="toast"></div>
 
-<div class="pad" id="tiltUp"><svg viewBox="0 0 40 40"><path d="M9 28 L31 12"/><path d="M31 12 L22 12 M31 12 L31 21"/></svg>あげる</div>
-<div class="pad" id="tiltDown"><svg viewBox="0 0 40 40"><path d="M9 12 L31 28"/><path d="M31 28 L22 28 M31 28 L31 19"/></svg>さげる</div>
+<div id="stick"><div id="gauge"></div><div id="knob"></div><div class="lbl">かたむき</div></div>
 <div class="pad" id="go">GO!</div>
 
 <div class="menu show" id="title">
   <div class="logo"><small>あいつの</small><h1>ナナメウォーク</h1></div>
   <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
-  ▲あげる／▼さげる で角度を合わせて、<b>GO!</b>で加速。<br>
+  左のスティックを倒した向きに、あいつがかたむく。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
+  <b>GO!</b>で加速。
   坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
   空中でも角度を変えて、着地の地面に合わせよう。</div>
   <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
@@ -119,9 +123,12 @@ const VH=360;                 // 画面の縦の世界サイズ
 const GRAV=600;               // 重力
 const VMAX=380, VMIN=90;      // 走る速さ（GOなしでも歩く速さ VMIN）
 const ACC=240, DEC=170;       // 加速・減速
-const TOL=10*D2R;             // 歩けるズレ
+const PERF=3*D2R;            // ぴったり（最高速まで出せるズレ）
+const WIDE=26*D2R;            // 歩けるズレの限界（これを超えると進めない）
+const TOL=10*D2R;             // 着地でこのズレまでは減速しない
 const LAND=40*D2R;            // 着地できるズレ
-const ROT=170*D2R;            // かたむける速さ
+const ROT=420*D2R;            // かたむく速さ（スティックの向きへ）
+const ROT_KEY=170*D2R;        // キーボードで角度を変える速さ
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
 const START=120;              // スタート位置
@@ -130,14 +137,28 @@ const LIVES=3;
 
 // ===== 入力 =====
 const pad={up:false,down:false,go:false}, key={up:false,down:false,go:false};
-const inp={get up(){return pad.up||key.up},get down(){return pad.down||key.down},get go(){return pad.go||key.go}};
+const inp={get go(){return pad.go||key.go}};
+const stick={active:false,ang:0};
+{
+  const el=$('stick'),kn=$('knob'),R=66;let pid=null;
+  const move=e=>{
+    const r=el.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const len=Math.hypot(dx,dy),k=len>R?R/len:1;
+    kn.style.transform=`translate(${dx*k}px,${dy*k}px)`;
+    if(len>R*.22){stick.active=true;stick.ang=clamp(Math.atan2(-dy,Math.max(Math.abs(dx),1)),-AMAX,AMAX);}
+  };
+  el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;el.classList.add('on');try{el.setPointerCapture(pid)}catch(_){}move(e);});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e);});
+  const end=e=>{if(e.pointerId!==pid)return;pid=null;stick.active=false;el.classList.remove('on');kn.style.transform='';};
+  ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,end));
+}
 function bindPad(el,k){
   const on=e=>{e.preventDefault();pad[k]=true;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){}};
   const off=()=>{pad[k]=false;el.classList.remove('on')};
   el.addEventListener('pointerdown',on);
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,off));
 }
-bindPad($('tiltUp'),'up');bindPad($('tiltDown'),'down');bindPad($('go'),'go');
+bindPad($('go'),'go');
 const KEYS={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowRight:'go',KeyD:'go',Space:'go',KeyZ:'go'};
 addEventListener('keydown',e=>{
   if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
@@ -225,7 +246,7 @@ function valley(minA,maxA){
 }
 function rampJump(d,minA,maxA,tight){
   const th=rnd(Math.max(minA,18),maxA),L=rnd(230,380),vA=vAvail(L);
-  const f=Math.min(.92,rnd(.5,.78)+d*.008);
+  const f=Math.min(.8,rnd(.5,.74)+d*.008);
   slope(L,th);
   const drop=rnd(10,110),a=th*D2R;
   const gap=flightRange(f*vA,a,drop),over=flightRange(vA,a,drop)-gap;
@@ -278,7 +299,7 @@ function ensureGen(x){while(genX<x+2400)genChunk();
 
 // ===== ゲームの状態 =====
 let mode='title'; // title / play / pause / over
-const P={x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
+const P={tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
 let lives=LIVES,bestX=0,cp=START+100,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
 let ranks=[];
 try{ranks=JSON.parse(localStorage.getItem('aitsuWalk.rank')||'[]').filter(n=>typeof n==='number');}catch(_){}
@@ -293,7 +314,7 @@ const distM=()=>Math.max(0,Math.floor((bestX-START)/METER));
 
 function resetWorld(){
   segs=[];genX=-400;genY=0;chunkN=0;flat(900);
-  Object.assign(P,{x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0});
+  Object.assign(P,{x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0});
   ensureGen(START);
   lives=LIVES;bestX=START;cp=START+100;cpSeg=null;wy=P.y+280;
   camY=P.y-VH*.62;timeAll=0;lastMilestone=0;
@@ -305,7 +326,7 @@ function start(){
 }
 function showPlayUI(on){
   $('hud').style.display=on?'flex':'none';
-  for(const id of ['tiltUp','tiltDown','go'])$(id).style.display=on?'flex':'none';
+  $('stick').style.display=on?'block':'none';$('go').style.display=on?'flex':'none';
 }
 function toTitle(){
   mode='title';resetWorld();showPlayUI(false);
@@ -331,9 +352,16 @@ $('toTitle1').onclick=toTitle;$('toTitle2').onclick=toTitle;
 $('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 
 // ===== 1フレーム分の動き =====
+function steer(dt){
+  const kr=(key.up?1:0)-(key.down?1:0);
+  if(kr)P.tgt=clamp(P.tgt+kr*ROT_KEY*dt,-AMAX,AMAX);
+  if(stick.active)P.tgt=stick.ang;
+  const d=P.tgt-P.a,m=ROT*dt;
+  P.a+=Math.abs(d)<=m?d:Math.sign(d)*m;
+}
 function respawn(){
   P.x=cp;const s=segAt(cp);P.y=s?gAt(s,cp):P.gy0;
-  Object.assign(P,{a:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0});
+  Object.assign(P,{a:0,tgt:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0});
   wy=P.y+280;camY=P.y-VH*.62;
 }
 function crash(kind){
@@ -348,10 +376,12 @@ function takeoff(seg,adv){
 function stepGround(dt){
   let seg=segAt(P.x);
   if(!seg){P.st='air';P.vx=P.v;P.vy=0;return;}
-  const err=Math.abs(P.a-seg.ang),ok=err<=TOL;
+  const err=Math.abs(P.a-seg.ang),ok=err<=WIDE;
+  const q=1-clamp((err-PERF)/(WIDE-PERF),0,1),vcap=100+(VMAX-100)*Math.pow(q,1.5); // ぴったりほど高い上限
   if(ok){
     P.blocked=0;
-    if(inp.go)P.v=Math.min(VMAX,P.v+ACC*dt);
+    if(P.v>vcap)P.v=Math.max(vcap,P.v-500*dt);
+    else if(inp.go)P.v=Math.min(vcap,P.v+ACC*dt);
     else P.v=P.v>VMIN?Math.max(VMIN,P.v-DEC*dt):Math.min(VMIN,P.v+ACC*dt);
   }else{P.v=Math.max(0,P.v-900*dt);P.blocked+=dt;}
   const adv=ok?P.v:0;
@@ -373,8 +403,7 @@ function stepGround(dt){
 }
 function stepAir(dt){
   airT+=dt;
-  const rot=(inp.up?1:0)-(inp.down?1:0);
-  P.a=clamp(P.a+rot*ROT*dt,-AMAX,AMAX);
+  steer(dt);
   const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;
   for(let i=0;i<n;i++){
     P.vy+=GRAV*h;const py=P.y;P.x+=P.vx*h;P.y+=P.vy*h;
@@ -419,8 +448,7 @@ function update(dt){
   if(mode==='play'){
     ensureGen(P.x);
     if(P.st==='ground'){
-      const rot=(inp.up?1:0)-(inp.down?1:0);
-      P.a=clamp(P.a+rot*ROT*dt,-AMAX,AMAX);
+      steer(dt);
       stepGround(dt);
     }else if(P.st==='air')stepAir(dt);
     else stepCrash(dt);
@@ -437,6 +465,7 @@ function update(dt){
   camX=P.x-vw*.28;
   const ty=Math.min(P.y,P.gy0+120)-VH*.62;
   camY+=(ty-camY)*Math.min(1,6*dt);
+  $('gauge').style.transform=`rotate(${-P.a/D2R}deg)`;
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
   if(shake>0)shake-=dt;
 }
@@ -515,7 +544,7 @@ function render(){
   ctx.strokeStyle='#5fbf8c';ctx.lineWidth=11;ctx.beginPath();for(const s of vis){ctx.moveTo(s.x0,s.y0+3);ctx.lineTo(s.x1,s.y1+3);}ctx.stroke();
   ctx.strokeStyle='#8fe3b4';ctx.lineWidth=5;ctx.beginPath();for(const s of vis){ctx.moveTo(s.x0,s.y0);ctx.lineTo(s.x1,s.y1);}ctx.stroke();
   // 距離の看板（100mごと）
-  for(let m=100*Math.ceil(Math.max(0,(x0-START)/METER)/100);START+m*METER<x1;m+=100){
+  for(let m=100*Math.ceil(Math.max(1,(x0-START)/METER)/100);START+m*METER<x1;m+=100){
     const sx=START+m*METER,s=segAt(sx);if(!s)continue;const sy=gAt(s,sx);
     ctx.fillStyle='#8a5a34';ctx.fillRect(sx-2,sy-38,4,38);
     ctx.fillStyle='#fff';ctx.strokeStyle='#8a5a34';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(sx-26,sy-62,52,26,6);ctx.fill();ctx.stroke();
@@ -525,8 +554,8 @@ function render(){
   if((mode==='play'||mode==='pause')&&P.st==='ground'){
     const s=segAt(P.x);
     if(s){
-      const ok=Math.abs(P.a-s.ang)<=TOL;
-      ctx.lineCap='round';ctx.lineWidth=4;ctx.strokeStyle=ok?'#2fb86a':'#ff5a5a';
+      const er=Math.abs(P.a-s.ang);
+      ctx.lineCap='round';ctx.lineWidth=er<=PERF?6:4;ctx.strokeStyle=er<=PERF?'#2fb86a':er<=WIDE?'#f0b020':'#ff5a5a';
       ctx.beginPath();ctx.moveTo(P.x-34*Math.cos(s.ang),P.y+34*Math.sin(s.ang)+6);ctx.lineTo(P.x+34*Math.cos(s.ang),P.y-34*Math.sin(s.ang)+6);ctx.stroke();
     }
   }
@@ -556,7 +585,7 @@ function loop(t){
 $('titleBest').textContent=bestM();
 resetWorld();
 requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,segAt,gAt,get segs(){return segs},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return segs},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
