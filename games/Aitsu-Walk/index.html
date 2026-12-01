@@ -39,6 +39,8 @@ canvas,.pad{touch-action:none}
 #stick::before{content:"";position:absolute;left:50%;top:50%;width:50%;height:0;border-top:2px dashed #ffffffa0;transform:translateY(-1px)}
 #stick .lbl{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:9px;color:#fff;opacity:.9}
 #gauge{position:absolute;left:50%;top:50%;width:50%;height:5px;margin-top:-2.5px;border-radius:4px;background:var(--pink);transform-origin:0 50%}
+#gAng{position:absolute;left:50%;top:50%;width:50%;height:4px;margin-top:-2px;border-radius:3px;background:#2fe07a;transform-origin:0 50%;opacity:0;box-shadow:0 0 6px #2fe07a}
+#gTick{position:absolute;top:14%;bottom:14%;width:4px;margin-left:-2px;border-radius:3px;background:#2fe07a;opacity:0;box-shadow:0 0 6px #2fe07a}
 #knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0005;opacity:.92}
 #stick.on{background:#ffffff66}
 #go{right:max(16px,env(safe-area-inset-right));width:84px;height:84px;background:#ff7fb688;border-color:#fff;font-family:var(--display);font-size:22px;font-weight:400}
@@ -76,7 +78,7 @@ canvas,.pad{touch-action:none}
 </div>
 <div id="toast"></div>
 
-<div id="stick"><div id="gauge"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
+<div id="stick"><div id="gauge"></div><div id="gAng"></div><div id="gTick"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
 <div class="pad" id="go">GO!</div>
 
 <div class="menu show" id="title">
@@ -671,6 +673,31 @@ function updateHud(force){
   $('laneNum').textContent=(P.swTo>=0?P.swTo:P.lane)+1;
   if(force)$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,LIVES-lives));
 }
+// ===== スティックの角度ガイド（合わせたい角度）=====
+// ガイドの線＝いまの地面（空中なら着地する地面）の角度。つまみをこの縦の目印に合わせると、その角度になる
+let gAngEl=null,gTickEl=null;
+function guideAngle(){
+  if(mode!=='play'&&mode!=='pause')return null;
+  if(P.st==='ground'){const sg=segAt(P.x);return sg?{a:groundRef(sg,P.x).ang,dn:groundRef(sg,P.x).dn}:null;}
+  if(P.st==='air'){ // 着地する地面を予測する
+    let x=P.x,y=P.y,vx=P.vx,vy=P.vy;
+    for(let i=0;i<150;i++){vy+=GRAV/30;x+=vx/30;y+=vy/30;const sg=segAt(x);if(sg&&y>=gAt(sg,x))return {a:sg.ang,dn:sg.ang<-.02};}
+  }
+  return null;
+}
+function updateGuide(){
+  if(!gAngEl){gAngEl=$('gAng');gTickEl=$('gTick');}
+  const g=guideAngle();
+  if(!g){gAngEl.style.opacity=gTickEl.style.opacity=0;return;}
+  const er=Math.abs(P.a-g.a),pf=g.dn?PERF_DOWN:PERF,wd=g.dn?WIDE_DOWN:(P.st==='air'?LAND:WIDE);
+  const col=er<=pf?'#2fe07a':er<=wd?'#ffd23d':'#ff5a5a';
+  const nx=clamp(-g.a/STICK_DEG,-1,1);
+  gAngEl.style.opacity=gTickEl.style.opacity=.95;
+  gAngEl.style.transform=`rotate(${-g.a/D2R}deg)`;
+  gTickEl.style.left=`calc(50% + ${nx*38}px)`;
+  gAngEl.style.background=gTickEl.style.background=col;
+  gAngEl.style.boxShadow=gTickEl.style.boxShadow=`0 0 ${er<=pf?9:5}px ${col}`;
+}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');toastT=1.4;}
 
 function update(dt){
@@ -701,6 +728,7 @@ function update(dt){
   if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1),e=k*k*(3-2*k);P.zv=laneZ(P.lane)+(laneZ(P.swTo)-laneZ(P.lane))*e;}
   else P.zv=laneZ(P.lane);
   $('gauge').style.transform=`rotate(${-P.a/D2R}deg)`;
+  updateGuide();
   {const lb=$('stick').querySelector('.lbl'),t=P.autoAim?'オート角度調整！':'←あげる　さげる→';if(lb.textContent!==t){lb.textContent=t;lb.style.color=P.autoAim?'#ffe14d':'';}}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
   if(shake>0)shake-=dt;
