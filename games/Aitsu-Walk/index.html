@@ -83,7 +83,7 @@ canvas,.pad{touch-action:none}
   <div class="logo"><small>あいつの</small><h1>ナナメウォーク</h1></div>
   <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
   左のスティックを<b>左に倒すと角度が上がり、右に倒すと下がる</b>。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
-  <b>GO!</b>で加速。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる（4レーン、地形はレーンごとにちがう）。
+  <b>GO!</b>で加速。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。
   坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
   空中でも角度を変えて、着地の地面に合わせよう。</div>
   <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
@@ -234,18 +234,23 @@ const NL=4;                   // レーンの数
 const LANE_D=84;              // レーンの間隔（奥行き）
 const LANE_W=68;              // 走路の幅（奥行き）
 const LANE_T=.22;             // レーンを移る時間（秒）
-const lanes=[];               // {segs, x, y, n}（x,y,n は生成の続き）
-let segs=null,genX=0,genY=0,chunkN=0; // 生成中のレーンの作業用（genInLane の中だけ使う）
+const lanes=[];               // {segs}（4レーンとも同じ上り下り。ところどころ、あるレーンだけ穴や壁）
+const course={segs:[],x:-400,y:0,n:0,copied:0}; // 共通コース（生成の続きと、レーンへ配った数）
+let segs=null,genX=0,genY=0,chunkN=0; // 生成中の作業用（genInCourse の中だけ使う）
 function addSeg(x0,y0,x1,y1){segs.push({x0,y0,x1,y1,ang:Math.atan2(y0-y1,x1-x0),mesh:null});}
-function flat(len){addSeg(genX,genY,genX+len,genY);genX+=len;}
+function flat(len){
+  const l=segs[segs.length-1];
+  if(l&&l.ang===0&&l.x1===genX&&l.y1===genY){l.x1+=len;genX+=len;return;} // 続く平地は1本にまとめる
+  addSeg(genX,genY,genX+len,genY);genX+=len;
+}
 function slope(len,deg){ // deg: 上りが正
   const a=deg*D2R,dx=len*Math.cos(a),dy=len*Math.sin(a);
   addSeg(genX,genY,genX+dx,genY-dy);genX+=dx;genY-=dy;
 }
-function genInLane(l,fn){
-  const L=lanes[l];segs=L.segs;genX=L.x;genY=L.y;chunkN=L.n;
+function genInCourse(fn){
+  segs=course.segs;genX=course.x;genY=course.y;chunkN=course.n;
   fn();
-  L.x=genX;L.y=genY;L.n=chunkN;segs=null;
+  course.x=genX;course.y=genY;course.n=chunkN;segs=null;
 }
 function gAt(s,x){return s.y0+(s.y1-s.y0)*((x-s.x0)/(s.x1-s.x0));}
 function segAtL(l,x){
@@ -324,13 +329,48 @@ function genChunk(){
   if(kind==='climb'){const a=rnd(minA,maxA);slope((genY+20)/Math.sin(a*D2R),a);}
   flat(rnd(60,120));
 }
-function ensureGen(x){
+// 平らな所に、あるレーンだけ穴・壁をつくる（通れるレーンが必ず残る）
+function makeHazard(ms,prev){
+  const len=ms.x1-ms.x0;
+  if(ms.ang!==0||ms.x0<900||len<360)return null;
+  // ジャンプの着地点にはつくらない: 手前が崖・穴なら450px、上り坂の頂上なら380px、それ以外は150pxあける
+  let safe=150;
+  if(!prev||prev.x1!==ms.x0||ms.y0-prev.y1>6)safe=450;
+  else if(prev.ang>.1)safe=380;
+  if(Math.random()>.28+Math.min(.3,course.n*.015))return null; // 進むほど増える（最大 .58）
+  const set=new Set(),cnt=Math.random()<.65?1:2;
+  while(set.size<cnt)set.add((Math.random()*NL)|0);
+  const end=ms.x1-150; // 終わりの150pxはあけておく
+  if(Math.random()<.5){ // 穴: 速さがあれば飛び越せる細い穴（助走は300px以上）
+    const g=rnd(52,72),lo=ms.x0+Math.max(300,safe),room=end-lo-g;if(room<0)return null;
+    return {type:'pit',set,p:lo+rnd(0,room),g};
+  }
+  const lo=ms.x0+safe,w=Math.min(rnd(90,170),end-lo);if(w<80)return null; // 壁: 高い段差
+  return {type:'wall',set,p:lo+rnd(0,end-lo-w),w,h:rnd(40,80)};
+}
+function emitToLanes(ms,prev){
+  const hz=makeHazard(ms,prev);
   for(let l=0;l<NL;l++){
-    genInLane(l,()=>{while(genX<x+2400)genChunk();});
+    const A=lanes[l].segs,add=(x0,y0,x1,y1,k)=>A.push({x0,y0,x1,y1,ang:Math.atan2(y0-y1,x1-x0),mesh:null,hz:k||null});
+    if(hz&&hz.set.has(l)){
+      if(hz.type==='pit'){add(ms.x0,ms.y0,hz.p,ms.y0);add(hz.p+hz.g,ms.y0,ms.x1,ms.y1);}
+      else{add(ms.x0,ms.y0,hz.p,ms.y0);add(hz.p,ms.y0-hz.h,hz.p+hz.w,ms.y0-hz.h,'wall');add(hz.p+hz.w,ms.y0,ms.x1,ms.y1);}
+    }else add(ms.x0,ms.y0,ms.x1,ms.y1);
+  }
+}
+function ensureGen(x){
+  genInCourse(()=>{while(genX<x+2400)genChunk();});
+  // 次の区間ができたものから、レーンへ配る
+  while(course.copied<course.segs.length-1){
+    const i=course.copied++;emitToLanes(course.segs[i],course.segs[i-1]||null);
+  }
+  for(let l=0;l<NL;l++){
     const a=lanes[l].segs;let k=0;
     while(k<a.length-4&&a[k].x1<x-1600)k++;
     if(k>0){for(let i=0;i<k;i++)dropMesh(a[i]);a.splice(0,k);}
   }
+  let k=0;while(k<course.copied-2&&course.segs[k].x1<x-1700)k++;
+  if(k>0){course.segs.splice(0,k);course.copied-=k;}
 }
 
 // ===== ゲームの状態 =====
@@ -351,7 +391,9 @@ const distM=()=>Math.max(0,Math.floor((bestX-START)/METER));
 function resetWorld(){
   for(const L of lanes)for(const sg of L.segs)dropMesh(sg);
   lanes.length=0;
-  for(let l=0;l<NL;l++){lanes.push({segs:[],x:-400,y:0,n:0});genInLane(l,()=>flat(900));}
+  for(let l=0;l<NL;l++)lanes.push({segs:[]});
+  Object.assign(course,{segs:[],x:-400,y:0,n:0,copied:0});
+  genInCourse(()=>flat(900));
   Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0});
   ensureGen(START);
   lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+280;
@@ -465,7 +507,11 @@ function stepGround(dt){
     if(nxt&&nxt.x0<=seg.x1+.5){
       const dy=nxt.y0-seg.y1;
       if(dy>6){takeoff(seg,adv);return;}
-      if(dy<-6){P.x=seg.x1-.01;P.v=0;P.y=gAt(seg,P.x);return;}
+      if(dy<-6){ // 壁（高い段差）: 速いとクラッシュ、遅ければ止まるだけ（レーンを移れば抜けられる）
+        P.x=seg.x1-.01;P.y=gAt(seg,P.x);
+        if(adv>=180){crash('wall');return;}
+        P.v=0;return;
+      }
       // 上り坂の頂上の角: 速ければ、坂の角度のまま飛び上がる
       if(seg.ang>.1&&seg.ang-nxt.ang>CREST_DROP&&adv>=VCREST){takeoff(seg,adv);return;}
       P.x=nx;
@@ -473,7 +519,7 @@ function stepGround(dt){
   }else P.x=nx;
   const s2=segAt(P.x)||seg;P.y=gAt(s2,P.x);P.gy0=P.y;
   // チェックポイント: 平らな足場に入ったらその頭
-  if(s2.ang===0&&s2!==cpSeg&&s2.x1-s2.x0>=120&&P.x>=s2.x0+10){cpSeg=s2;cp=s2.x0+30;cpLane=P.lane;}
+  if(s2.ang===0&&!s2.hz&&s2!==cpSeg&&s2.x1-s2.x0>=120&&P.x>=s2.x0+10){cpSeg=s2;cp=s2.x0+30;cpLane=P.lane;}
 }
 function stepAir(dt){
   airT+=dt;
@@ -597,7 +643,8 @@ function buildSegMesh(l,sg){
   const t0=-sg.y0,t1=-sg.y1,bot=-(Math.max(sg.y0,sg.y1)+700),bd=14;
   const pos=[],col=[],idx=[];
   const quad=(a,b,c,d,k)=>{const i=pos.length/3;for(const v of [a,b,c,d]){pos.push(v[0],v[1],v[2]);col.push(k[0],k[1],k[2]);}idx.push(i,i+1,i+2,i,i+2,i+3);};
-  const G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
+  let G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
+  if(sg.hz==='wall'){G1=[.98,.55,.45];G2=[.84,.36,.30];SO=[.86,.42,.36];SO2=[.76,.34,.30];SS=[.62,.28,.25];} // 壁は赤っぽい色
   const x0=sg.x0,x1=sg.x1;
   quad([x0,t0,zf],[x1,t1,zf],[x1,t1,zb],[x0,t0,zb],G1);                         // 上
   quad([x0,t0,zf],[x0,t0-bd,zf],[x1,t1-bd,zf],[x1,t1,zf],G2);                   // 前：草
@@ -743,7 +790,7 @@ function loop(t){
 $('titleBest').textContent=bestM();
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
