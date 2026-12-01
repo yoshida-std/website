@@ -39,10 +39,10 @@ canvas,.pad{touch-action:none}
 #stick::before{content:"";position:absolute;left:50%;top:50%;width:50%;height:0;border-top:2px dashed #ffffffa0;transform:translateY(-1px)}
 #stick .lbl{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:9px;color:#fff;opacity:.9}
 #gauge{position:absolute;left:50%;top:50%;width:50%;height:5px;margin-top:-2.5px;border-radius:4px;background:var(--pink);transform-origin:0 50%}
+#gAng{position:absolute;left:50%;top:50%;width:50%;height:3px;margin-top:-1.5px;border-radius:3px;background:#2fe07a;transform-origin:0 50%;opacity:0}
+#gTick{position:absolute;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;box-sizing:border-box;border-radius:50%;border:3px solid #2fe07a;background:transparent;opacity:0}
 #knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0005;opacity:.92}
 #stick.on{background:#ffffff66}
-#go{right:max(16px,env(safe-area-inset-right));width:84px;height:84px;background:#ff7fb688;border-color:#fff;font-family:var(--display);font-size:22px;font-weight:400}
-#go.on{background:#ff7fb6;color:#fff}
 .menu{position:fixed;z-index:5;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   background:#2b2350cc;text-align:center;padding:12px;box-sizing:border-box}
 .menu.show{display:flex}
@@ -76,14 +76,13 @@ canvas,.pad{touch-action:none}
 </div>
 <div id="toast"></div>
 
-<div id="stick"><div id="gauge"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
-<div class="pad" id="go">GO!</div>
+<div id="stick"><div id="gauge"></div><div id="gAng"></div><div id="gTick"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
 
 <div class="menu show" id="title">
   <div class="logo"><h1>あいつが走る！</h1></div>
   <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
   左のスティックを<b>左に倒すと角度が上がり、右に倒すと下がる</b>。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
-  <b>GO!</b>で加速。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。コースには、<b>草（スピードダウン）</b>・<b>光る矢印（加速）</b>・<b>踏み台（大ジャンプ）</b>もある。
+  常に全力で走る（アクセルは踏みっぱなし）。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。コースには、<b>草（スピードダウン）</b>・<b>光る矢印（加速）</b>・<b>踏み台（大ジャンプ）</b>もある。
   坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
   空中でも角度を変えて、着地の地面に合わせよう。</div>
   <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
@@ -126,16 +125,16 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 
 // ===== 調整値 =====
 const VH=360;                 // 画面の縦の世界サイズ
-const GRAV=850;               // 重力
+const GRAV=720;               // 重力（軽くするため 850→720。ふわっと長く浮く）
 const VMAX=520, VMIN=130;      // 走る速さ（GOなしでも歩く速さ VMIN）
-const ACC=420, DEC=260;       // 加速・減速
+const ACC=760, DEC=260;       // 加速・減速
 const PERF=3*D2R;            // ぴったり（最高速まで出せるズレ）
 const WIDE=26*D2R;            // 歩けるズレの限界（これを超えると進めない）
 const PERF_DOWN=6*D2R;        // 下り坂のぴったり（上りよりあまい）
 const WIDE_DOWN=55*D2R;       // 下り坂で歩けるズレの限界
 const TOL=10*D2R;             // 着地でこのズレまでは減速しない
 const LAND=50*D2R;            // 着地できるズレ（超えるとクラッシュ）
-const ROT=420*D2R;            // かたむく速さ（スティックの向きへ）
+const ROT=540*D2R;            // かたむく速さ（スティックの向きへ。軽く動くよう 420→540）
 const ROT_KEY=170*D2R;        // キーボードで角度を変える速さ
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
@@ -148,14 +147,14 @@ const GRASS_V=150;            // 草の上で出せる速さ（スピードダ�
 const BOOST_T=1.6;            // 光る矢印床の加速の長さ（秒）
 const BOOST_K=1.22;           // 加速中は、速さの上限がこの倍になる
 const BOOST_ADD=170;          // 踏んだ瞬間に足される速さ
-const SPRING_VY=600;          // 踏み台で上へ飛ぶ速さ（大ジャンプ）
+const SPRING_VY=550;          // 踏み台で上へ飛ぶ速さ（大ジャンプ。重力を下げたので、高さが同じ約210になるよう 600→550）
 const SPRING_VX_K=1.45;       // 踏み台で、いまの速さの何倍で前へ飛ぶか
 const SPRING_VX_MIN=500, SPRING_VX_MAX=820; // 前へ飛ぶ速さの下限・上限
 const VFAST=VMAX*1.3;         // 加速で出せる速さの限界
 
 // ===== 入力 =====
-const pad={up:false,down:false,go:false}, key={up:false,down:false,go:false};
-const inp={get go(){return pad.go||key.go}};
+const pad={up:false,down:false,go:true}, key={up:false,down:false}; // GOボタンはなし。常にアクセルを踏んでいる
+const inp={get go(){return true}};
 const stick={active:false,ang:0,armed:true};
 const STICK_DEG=50*D2R; // スティックを端まで倒したときの角度（左＝上げる・右＝下げる）
 {
@@ -180,9 +179,8 @@ function bindPad(el,k){
   el.addEventListener('pointerdown',on);
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,off));
 }
-bindPad($('go'),'go');
-// キー: ←/A=角度を上げる、→/D=下げる、↑/W=奥のレーン、↓/S=手前のレーン、Space/Z/X=GO
-const KEYS={ArrowLeft:'up',KeyA:'up',ArrowRight:'down',KeyD:'down',Space:'go',KeyZ:'go',KeyX:'go'};
+// キー: ←/A=角度を上げる、→/D=下げる、↑/W=奥のレーン、↓/S=手前のレーン
+const KEYS={ArrowLeft:'up',KeyA:'up',ArrowRight:'down',KeyD:'down'};
 addEventListener('keydown',e=>{
   if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
   if(!e.repeat&&(e.code==='ArrowUp'||e.code==='KeyW')){tryLane(1);e.preventDefault();}
@@ -298,7 +296,7 @@ function rampJump(d,minA,maxA,tight){
   const gap=flightRange(f*vA,a,drop),over=flightRange(vA,a,drop)-gap;
   genX+=gap;genY+=drop;
   if(tight){ // せまい足場のあとにもう1つ穴
-    flat(Math.max(160,over*.55+70));
+    flat(Math.max(200,over*1.1+190)); // 常に全力で走るので、最高速（ブースト中の速さも）で飛んでも足場におさまる長さ
     const d2=rnd(10,50),g2=flightRange(130,0,d2); // 着地で減速しても渡れる幅
     genX+=g2;genY+=d2;flat(320);
   }else{
@@ -407,7 +405,7 @@ function placeInSeg(l,a,i){
   // 踏み台: 平らな所。飛んだ先（150〜950px先）に穴・壁・段差がない所にだけ
   if(sg.ang===0&&len>=480&&Math.random()<.26){
     const lo=sg.x0+buf+140,hi=sg.x1-90;
-    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1400))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
+    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1650))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
   }
   // 草: 平らな所にも坂にも
   if(len>=150&&Math.random()<.24){
@@ -482,7 +480,7 @@ function start(){
 }
 function showPlayUI(on){
   $('hud').style.display=on?'flex':'none';
-  $('stick').style.display=on?'block':'none';$('go').style.display=on?'flex':'none';
+  $('stick').style.display=on?'block':'none';
 }
 function toTitle(){
   mode='title';resetWorld();showPlayUI(false);
@@ -671,6 +669,31 @@ function updateHud(force){
   $('laneNum').textContent=(P.swTo>=0?P.swTo:P.lane)+1;
   if(force)$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,LIVES-lives));
 }
+// ===== スティックの角度ガイド（合わせたい角度）=====
+// ガイドの線＝いまの地面（空中なら着地する地面）の角度。つまみをこの輪に重ねると、その角度になる
+let gAngEl=null,gTickEl=null;
+function guideAngle(){
+  if(mode!=='play'&&mode!=='pause')return null;
+  if(P.st==='ground'){const sg=segAt(P.x);return sg?{a:groundRef(sg,P.x).ang,dn:groundRef(sg,P.x).dn}:null;}
+  if(P.st==='air'){ // 着地する地面を予測する
+    let x=P.x,y=P.y,vx=P.vx,vy=P.vy;
+    for(let i=0;i<150;i++){vy+=GRAV/30;x+=vx/30;y+=vy/30;const sg=segAt(x);if(sg&&y>=gAt(sg,x))return {a:sg.ang,dn:sg.ang<-.02};}
+  }
+  return null;
+}
+function updateGuide(){
+  if(!gAngEl){gAngEl=$('gAng');gTickEl=$('gTick');}
+  const g=guideAngle();
+  if(!g){gAngEl.style.opacity=0;gTickEl.style.opacity=0;return;}
+  const er=Math.abs(P.a-g.a),pf=g.dn?PERF_DOWN:PERF,wd=g.dn?WIDE_DOWN:(P.st==='air'?LAND:WIDE);
+  const col=er<=pf?'#2fe07a':er<=wd?'#ffd23d':'#ff5a5a';
+  const nx=clamp(-g.a/STICK_DEG,-1,1);
+  gAngEl.style.opacity=.38;gTickEl.style.opacity=er<=pf?1:.85; // 線はうすく、輪ははっきり
+  gAngEl.style.transform=`rotate(${-g.a/D2R}deg)`;
+  gTickEl.style.left=`calc(50% + ${nx*38}px)`;
+  gAngEl.style.background=col;gTickEl.style.borderColor=col;
+  gTickEl.style.boxShadow=er<=pf?`0 0 9px ${col}`:'none';
+}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');toastT=1.4;}
 
 function update(dt){
@@ -701,6 +724,7 @@ function update(dt){
   if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1),e=k*k*(3-2*k);P.zv=laneZ(P.lane)+(laneZ(P.swTo)-laneZ(P.lane))*e;}
   else P.zv=laneZ(P.lane);
   $('gauge').style.transform=`rotate(${-P.a/D2R}deg)`;
+  updateGuide();
   {const lb=$('stick').querySelector('.lbl'),t=P.autoAim?'オート角度調整！':'←あげる　さげる→';if(lb.textContent!==t){lb.textContent=t;lb.style.color=P.autoAim?'#ffe14d':'';}}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
   if(shake>0)shake-=dt;
@@ -709,10 +733,10 @@ function update(dt){
 // ===== 描画（Three.js。斜め上からの俯瞰）=====
 const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
-let renderer=null,scene,camera,terrain,itemGroup,waterMesh,hero,heroGroup,shadowGroup,shadowMesh;
+let renderer=null,scene,camera,terrain,itemGroup,waterMesh,waterTex,hero,heroGroup,shadowGroup,shadowMesh;
 const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
-const CAM={ahead:130,dy:360,dz:570,yaw:40,tz:54,fov:36,look:0,speedAhead:80}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
+const CAM={ahead:150,dy:430,dz:684,yaw:44,tz:65,fov:36,look:-55,speedAhead:90}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
 const camTarget=new THREE.Vector3(),camPos=new THREE.Vector3(),vtmp=new THREE.Vector3();
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);cssW=innerWidth;cssH=innerHeight;
@@ -723,7 +747,7 @@ function initGL(){
   try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}
   catch(e){$('glerr').style.display='flex';return false;}
   renderer.setClearColor(0xd8efff);
-  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd8efff,1000,3200);
+  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd8efff,1800,6200); // 遠くまで水が見えるよう、霧は遠く
   camera=new THREE.PerspectiveCamera(40,16/9,10,8000);
   scene.add(new THREE.AmbientLight(0xffffff,.7));
   const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-400,900,700);scene.add(dl);
@@ -731,7 +755,18 @@ function initGL(){
   itemGroup=new THREE.Group();scene.add(itemGroup);
   for(let l=0;l<NL;l++){laneMats.push(new THREE.MeshLambertMaterial({vertexColors:true})); // 天面
     laneSides.push(new THREE.MeshLambertMaterial({vertexColors:true}));}               // 側面（前面・左右）
-  waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({color:0x4aa8e0}));
+  // 水面: 濃い青に、動く波の模様（波がしらの白い線と、きらきら）。空と見分けがつくよう、空よりずっと濃い色にする
+  const wc=document.createElement('canvas');wc.width=wc.height=256;const wg=wc.getContext('2d');
+  const grad=wg.createLinearGradient(0,0,0,256);grad.addColorStop(0,'#1f86d6');grad.addColorStop(1,'#2a9be6');wg.fillStyle=grad;wg.fillRect(0,0,256,256);
+  let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  wg.lineCap='round';
+  for(let i=0;i<26;i++){ // 波がしら（短い白い線）
+    const x=rn()*256,y=rn()*256,w=14+rn()*34;wg.strokeStyle=`rgba(255,255,255,${.35+rn()*.3})`;wg.lineWidth=2+rn()*2;
+    for(const dx of [-256,0,256]){wg.beginPath();wg.moveTo(x+dx,y);wg.quadraticCurveTo(x+dx+w/2,y-4,x+dx+w,y);wg.stroke();}
+  }
+  for(let i=0;i<34;i++){wg.fillStyle=`rgba(190,235,255,${.2+rn()*.25})`;wg.beginPath();wg.arc(rn()*256,rn()*256,1.5+rn()*2,0,7);wg.fill();} // きらきら
+  waterTex=new THREE.CanvasTexture(wc);waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping;waterTex.repeat.set(45,15);waterTex.anisotropy=4;
+  waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({map:waterTex}));
   waterMesh.rotation.x=-Math.PI/2;scene.add(waterMesh);
   // あいつ（3Dモデル）
   hero=buildHero();heroGroup=hero.root;scene.add(heroGroup);
@@ -743,12 +778,12 @@ function initGL(){
   resize();
   return true;
 }
-const SLAB=170;       // 走路の厚み
+const GROUND_BOTTOM=760; // 地面を埋める深さ（ゲームの y。水面（最も深くて約 530）よりも下まで。宙に浮かない）
 
 // 地面の1区間 → 立体（上面・前面・左右の側面）
 function buildSegMesh(l,sg){
   const z=laneZ(l),zf=z+LANE_W/2,zb=z-LANE_W/2;
-  const t0=-sg.y0,t1=-sg.y1,bot=-(Math.max(sg.y0,sg.y1)+SLAB),bd=14; // 走路の厚み SLAB（水の上にうく）
+  const t0=-sg.y0,t1=-sg.y1,bd=14,bot=-GROUND_BOTTOM; // 地面は下の水の底まで埋まっている（宙にうかない）
   const pos=[],col=[],idx=[];
   const quad=(a,b,c,d,k)=>{const i=pos.length/3;for(const v of [a,b,c,d]){pos.push(v[0],v[1],v[2]);col.push(k[0],k[1],k[2]);}idx.push(i,i+1,i+2,i,i+2,i+3);};
   let G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
@@ -759,10 +794,12 @@ function buildSegMesh(l,sg){
   quad([x0,t0,zf-ew],[x1,t1,zf-ew],[x1,t1,zb+ew],[x0,t0,zb+ew],G1);             // 上：走路
   quad([x0,t0,zb+ew],[x1,t1,zb+ew],[x1,t1,zb],[x0,t0,zb],LN);                   // 上：奥の線
   quad([x0,t0,zf],[x0,t0-bd,zf],[x1,t1-bd,zf],[x1,t1,zf],G2);                   // 前：草
-  const nb=Math.max(1,Math.floor((Math.max(sg.y0,sg.y1)+SLAB-Math.max(-t0,-t1)-bd)/30)); // 前：土（しま）
-  for(let k=0;k<5;k++){
-    const a=t0-bd-k*30,b=t1-bd-k*30,last=k===4;
-    quad([x0,a,zf],[x0,last?bot:a-30,zf],[x1,last?bot:b-30,zf],[x1,b,zf],k%2?SO2:SO);
+  const BH=46; // 前：土（しま）。草のすぐ下から、いちばん下まで、同じ高さのしまをくり返す
+  for(let k=0;;k++){
+    const a0=Math.max(t0-bd-k*BH,bot),a1=Math.max(t1-bd-k*BH,bot),b0=Math.max(t0-bd-(k+1)*BH,bot),b1=Math.max(t1-bd-(k+1)*BH,bot);
+    if(a0<=bot&&a1<=bot)break;
+    quad([x0,a0,zf],[x0,b0,zf],[x1,b1,zf],[x1,a1,zf],k%2?SO2:SO);
+    if(k>40)break;
   }
   quad([x0,t0,zb],[x0,t0-bd,zb],[x0,t0-bd,zf],[x0,t0,zf],G2);                   // 左：草
   quad([x0,t0-bd,zb],[x0,bot,zb],[x0,bot,zf],[x0,t0-bd,zf],SS);                 // 左：土
@@ -919,7 +956,7 @@ function poseHero(){
   }else{
     const s=Math.sin(P.phase),c=Math.cos(P.phase),amp=clamp(.4+P.v/VMAX*.7,.4,1.1);
     lL=s*amp;lR=-s*amp;aL=-s*amp*1.15;aR=s*amp*1.15;
-    bob=Math.abs(c)*1.8*clamp(P.v/300,.35,1);
+    bob=Math.abs(c)*2.5*clamp(P.v/300,.35,1); // 走りの上下のはずみを大きく（軽く）
     lean=-(.05+.2*clamp(P.v/VMAX,0,1))-(P.blocked>0?.1:0);
     if(P.blocked>.4)face='h';
   }
@@ -956,6 +993,7 @@ function render(){
   camera.position.copy(camPos);camera.lookAt(camTarget);
   // 水・レーンの明るさ
   waterMesh.position.set(P.x+900,-wy,laneZ(1.5)-600);
+  waterTex.offset.x=(timeAll*.03)%1;waterTex.offset.y=(Math.sin(timeAll*.7)*.01); // 波がゆっくり流れる
   const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
   for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
   // あいつ
