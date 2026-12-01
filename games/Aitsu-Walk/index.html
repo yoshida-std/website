@@ -140,7 +140,7 @@ const ROT_KEY=170*D2R;        // キーボードで角度を変える速さ
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
 const START=120;              // スタート位置
-const HERO=1.35;              // あいつの大きさ
+const HERO_M=1.5;             // あいつの3Dモデルの大きさ（全体の高さは約 56 × この値）
 const LIVES=3;
 const VCREST=330;             // 上り坂の頂上で飛び上がれる速さ
 const CREST_DROP=8*D2R;       // 頂上の角の角度の変わり方（これ以上で飛ぶ）
@@ -543,13 +543,17 @@ function land(seg,gy){
   if(err>LAND){P.y=gy;crash('hard');return;}
   const dot=P.vx*Math.cos(seg.ang)-P.vy*Math.sin(seg.ang);
   P.v=clamp(dot,0,VMAX);if(err>WIDE)P.v*=.35;else if(err>TOL)P.v*=.6;
-  P.y=gy;P.gy0=gy;P.st='ground';P.blocked=0;se('land');
+  P.y=gy;P.gy0=gy;P.st='ground';P.blocked=0;se('land');squashK=clamp(airT*.35,.05,.2);
   if(airT>.5)shake=.12;
 }
 function stepCrash(dt){
   P.t+=dt;
   if(P.kind==='splash'){P.vy*=.96;P.y+=P.vy*dt;P.x+=P.vx*dt;P.vx*=.97;}
-  else{P.vy+=GRAV*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;P.a+=P.spin*dt;}
+  else{
+    P.vy+=GRAV*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;P.a+=P.spin*dt;
+    const g=segAt(P.x);
+    if(g&&P.y>gAt(g,P.x)){P.y=gAt(g,P.x);if(P.vy>0)P.vy*=-.3;P.vx*=.9;P.spin*=.97;} // 地面でバウンドして止まる
+  }
   if(P.t>(P.kind==='splash'?1:1.25)){
     lives--;updateHud(true);
     if(lives<=0)gameOver();else respawn();
@@ -565,7 +569,7 @@ function updateHud(force){
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');toastT=1.4;}
 
 function update(dt){
-  timeAll+=dt;
+  timeAll+=dt;squashK=Math.max(0,squashK-dt*1.4);
   if(mode==='play'){
     ensureGen(P.x);
     if(P.st==='ground'){
@@ -598,7 +602,7 @@ function update(dt){
 // ===== 描画（Three.js。斜め上からの俯瞰）=====
 const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
-let renderer=null,scene,camera,terrain,waterMesh,heroGroup,heroMesh,heroTex,hcv,hctx,shadowGroup,shadowMesh;
+let renderer=null,scene,camera,terrain,waterMesh,hero,heroGroup,shadowGroup,shadowMesh;
 const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
 const CAM={ahead:130,dy:360,dz:570,yaw:40,tz:54,fov:36,look:0,speedAhead:80}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
@@ -621,13 +625,8 @@ function initGL(){
     laneSides.push(new THREE.MeshLambertMaterial({vertexColors:true}));}               // 側面（前面・左右）
   waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({color:0x4aa8e0}));
   waterMesh.rotation.x=-Math.PI/2;scene.add(waterMesh);
-  // あいつ（絵を貼った板。地面にめり込んで見えないよう、奥行きの判定なしで重ねる）
-  hcv=document.createElement('canvas');hcv.width=hcv.height=160;hctx=hcv.getContext('2d');
-  heroTex=new THREE.CanvasTexture(hcv);heroTex.generateMipmaps=false;heroTex.minFilter=THREE.LinearFilter;
-  const hm=new THREE.MeshBasicMaterial({map:heroTex,transparent:true,depthTest:false,fog:false});
-  heroMesh=new THREE.Mesh(new THREE.PlaneGeometry(160/HK,160/HK),hm);
-  heroMesh.position.y=18.75;heroMesh.renderOrder=10;
-  heroGroup=new THREE.Group();heroGroup.add(heroMesh);scene.add(heroGroup);
+  // あいつ（3Dモデル）
+  hero=buildHero();heroGroup=hero.root;scene.add(heroGroup);
   // 影
   shadowGroup=new THREE.Group();
   shadowMesh=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
@@ -637,8 +636,6 @@ function initGL(){
   return true;
 }
 const SLAB=170;       // 走路の厚み
-const HERO_VIEW=1.3; // 画面で見やすいよう、あいつの板を大きめに
-const HK=2.4; // あいつの板：1ワールド単位あたりの画素数
 
 // 地面の1区間 → 立体（上面・前面・左右の側面）
 function buildSegMesh(l,sg){
@@ -682,28 +679,88 @@ function syncMeshes(){
   }
 }
 
-function heroDraw(g,sc,phase,moving,air){
-  g.save();g.scale(sc,sc);
-  g.lineWidth=2;g.lineJoin='round';g.strokeStyle='#000';
-  const blob=f=>{g.fillStyle='#fff';f();g.fill();g.stroke();};
-  let ph=moving?Math.sin(phase):0;if(air)ph=.9;
-  const lx=ph*3,rx=-ph*3,ly=-Math.max(0,ph)*2,ry=-Math.max(0,-ph)*2;
-  g.fillStyle='#000';g.beginPath();g.ellipse(-5+lx,14.6+ly,4.6,1.5,0,0,7);g.ellipse(6+rx,14.6+ry,4.2,1.5,0,0,7);g.fill();
-  blob(()=>{g.beginPath();g.ellipse(-4.5+lx,12+ly,3.2,2.6,.3,0,7);});
-  blob(()=>{g.beginPath();g.ellipse(6+rx,12+ry,2.8,2.6,-.3,0,7);});
-  blob(()=>{g.beginPath();g.ellipse(-10.5-ph*1.2,4+ph*1.2,3.4,3,0,0,7);});
-  blob(()=>{g.beginPath();g.ellipse(11.5+ph*1.2,3.5-ph*1.2,3.4,3,0,0,7);});
-  blob(()=>{g.beginPath();g.moveTo(-8,-6);g.bezierCurveTo(-13,0,-11,9,-5,11.5);g.bezierCurveTo(0,13.5,6,13,9.5,9);
-    g.bezierCurveTo(12,5,11.5,-3,10,-7);g.closePath();});
-  blob(()=>{g.beginPath();g.moveTo(-8,-6);g.bezierCurveTo(-6,-15,8,-16,11,-6);g.bezierCurveTo(5,-8,-2,-7,-8,-6);g.closePath();});
-  g.fillStyle='#000';g.beginPath();g.moveTo(-6,-8.5);g.bezierCurveTo(-10,-10,-15,-9.5,-15,-7.5);g.bezierCurveTo(-14.5,-5.5,-11,-4.5,-8,-5);g.closePath();g.fill();g.stroke();
-  for(const ex of [-4.6,1.2]){
-    g.fillStyle='#fff';g.beginPath();g.ellipse(ex,-1.5,2.8,3.2,0,0,7);g.fill();g.lineWidth=1.6;g.stroke();
-    g.beginPath();g.moveTo(ex-2.8,-1.6);g.lineTo(ex+2.8,-1.6);g.stroke();
-    g.fillStyle='#000';g.beginPath();g.arc(ex+.3,-1,1.4,0,Math.PI);g.fill();
+// ===== あいつの3Dモデル（スプライトシートの見た目: 丸いたまご形の白い体・6枚はぎの帽子・眠たそうな半目）=====
+// 原点は足もとの接地点、前（進む向き）は +x。体の高さは約 56。
+function ell(rx,ry,rz,mat){const m=new THREE.Mesh(new THREE.SphereGeometry(1,22,16),mat);m.scale.set(rx,ry,rz);return m;}
+function eyeTex(kind){ // 'n'=ふつう（半目）、'l'='>'、'r'='<'（やられ）
+  const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');
+  g.lineJoin='round';g.lineCap='round';g.strokeStyle='#000';
+  if(kind==='n'){
+    g.fillStyle='#fff';g.lineWidth=9;g.beginPath();g.ellipse(48,50,30,34,0,0,7);g.fill();g.stroke();
+    g.lineWidth=9;g.beginPath();g.moveTo(17,45);g.lineTo(79,45);g.stroke();          // まぶた（半目）
+    g.fillStyle='#000';g.beginPath();g.arc(54,50,11,0,Math.PI);g.fill();             // ひとみ
+  }else{
+    g.lineWidth=12;g.beginPath();
+    if(kind==='l'){g.moveTo(22,22);g.lineTo(70,48);g.lineTo(22,74);}else{g.moveTo(74,22);g.lineTo(26,48);g.lineTo(74,74);}
+    g.stroke();
   }
-  g.restore();
+  const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t;
 }
+function buildHero(){
+  const white=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.62,metalness:0,side:THREE.DoubleSide});
+  const root=new THREE.Group(),model=new THREE.Group();root.add(model);
+  // 体: なめらかなたまご形（下がやや太い）
+  const pts=[],cy=27,ry=21,rx=17;
+  for(let i=0;i<=28;i++){const a=i/28*Math.PI;pts.push(new THREE.Vector2(Math.max(.02,rx*Math.sin(a)*(1+.12*Math.cos(a))),cy-ry*Math.cos(a)));}
+  const body=new THREE.Mesh(new THREE.LatheGeometry(pts,40),white);body.scale.set(1,1,.94);model.add(body);
+  // 腕（肩を支点にふる）
+  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(0,29,-15.5);armR.position.set(0,29,15.5);
+  for(const a of [armL,armR]){const up=ell(3.5,8.5,3.5,white);up.position.y=-6.5;const hand=ell(4.2,4.2,4.2,white);hand.position.y=-14;a.add(up,hand);model.add(a);}
+  // 足（つけねを支点にふる。ちいさな足）
+  const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(0,11.4,-6.5);legR.position.set(0,11.4,6.5);
+  for(const l of [legL,legR]){const th=ell(4.8,5.5,4.8,white);th.position.y=-3.5;const ft=ell(7.4,3.4,5,white);ft.position.set(2.6,-8,0);l.add(th,ft);model.add(l);}
+  // 帽子（半球のドームと、大きなつば。6枚はぎの継ぎ目とボタン）
+  const cap=new THREE.Group();cap.position.set(.5,41,0);cap.rotation.z=.2;model.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(15.5,12.5,15);cap.add(dome);
+  const brim=ell(8.5,1.3,9,white);brim.position.set(13.8,-.6,0);brim.rotation.z=.1;cap.add(brim);
+  const seam=new THREE.LineBasicMaterial({color:0xc4c4c0});
+  for(let k=0;k<6;k++){
+    const ph=k*Math.PI/3,v=[];
+    for(let i=0;i<=12;i++){const th=i/12*Math.PI/2;v.push(new THREE.Vector3(15.5*Math.sin(th)*Math.cos(ph)*1.004,12.5*Math.cos(th)*1.004,15*Math.sin(th)*Math.sin(ph)*1.004));}
+    cap.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),seam));
+  }
+  const btn=ell(2.2,1.8,2.2,white);btn.position.y=12.4;cap.add(btn);
+  // 目（顔の板。やられのときは > < に差し替える）
+  const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
+  const mkEye=(z,ry)=>{ // 体のカーブ（上ほどほそい）にそって、うしろへ傾ける
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(9.5,9.5),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05}));
+    m.position.set(15.5,34,z);m.rotation.order='YXZ';m.rotation.set(-.4,ry,0);model.add(m);return m;};
+  const eyeL=mkEye(-4.7,Math.PI/2+.3),eyeR=mkEye(4.7,Math.PI/2-.3);
+  return {root,model,armL,armR,legL,legR,cap,eyeL,eyeR,texN,texL,texR,face:'n'};
+}
+let squashK=0;
+// 状態に合わせてポーズをつける（待機・走る・足踏み・ジャンプ・やられ）
+function poseHero(){
+  const H=hero;let yaw=-.9,lean=0,bob=0,sq=0,aL=0,aR=0,lL=0,lR=0,abd=.28,face='n';
+  const idle=mode==='title';
+  if(idle){
+    const b=Math.sin(timeAll*2.2);sq=.015*b;aL=aR=.08*b;yaw=-1.1;
+  }else if(P.st==='crash'){
+    const w=Math.sin(timeAll*14);face='h';
+    aL=2.4+w*.5;aR=2.4-w*.5;abd=.9;lL=.7+w*.4;lR=-.7-w*.4;yaw=-.9;
+  }else if(P.st==='air'){
+    aL=aR=1.6;abd=.95;lL=.9;lR=-.6;lean=-.1;sq=-.05;
+  }else{
+    const s=Math.sin(P.phase),c=Math.cos(P.phase),amp=clamp(.4+P.v/VMAX*.7,.4,1.1);
+    lL=s*amp;lR=-s*amp;aL=-s*amp*1.15;aR=s*amp*1.15;
+    bob=Math.abs(c)*1.8*clamp(P.v/300,.35,1);
+    lean=-(.05+.2*clamp(P.v/VMAX,0,1))-(P.blocked>0?.1:0);
+    if(P.blocked>.4)face='h';
+  }
+  // レーン移動のとき、移る向きへ顔を向ける
+  if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1);yaw+=(P.swTo>P.lane?1:-1)*.7*Math.sin(k*Math.PI);}
+  sq+=squashK;
+  // やられて回るときは、足もとではなく体の真ん中を軸にする（地面にめり込まない）
+  const pv=P.st==='crash'&&P.kind!=='splash'&&mode!=='title'?28*HERO_M:0;H.pivot=pv;
+  H.model.position.y=bob-pv;H.model.rotation.set(0,yaw,lean);
+  H.model.scale.set(HERO_M*(1+sq),HERO_M*(1-sq),HERO_M*(1+sq));
+  H.legL.rotation.z=lL;H.legR.rotation.z=lR;
+  H.armL.rotation.set(abd,0,aL);H.armR.rotation.set(-abd,0,aR);
+  if(H.face!==face){H.face=face;
+    H.eyeL.material.map=face==='h'?H.texL:H.texN;H.eyeR.material.map=face==='h'?H.texR:H.texN;
+    H.eyeL.material.needsUpdate=true;H.eyeR.material.needsUpdate=true;}
+}
+
 // ワールド（x, y下向き, z）→ 画面の座標
 function toScreen(x,y,z){
   vtmp.set(x,-y,z).project(camera);
@@ -726,11 +783,8 @@ function render(){
   const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
   for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
   // あいつ
-  const moving=P.st==='ground'&&(P.v>1||P.blocked>0)||mode==='title';
-  hctx.clearRect(0,0,160,160);hctx.save();hctx.translate(80,76);
-  heroDraw(hctx,HERO*HK,P.phase,moving,P.st==='air');
-  hctx.restore();heroTex.needsUpdate=true;
-  heroGroup.position.set(P.x,-P.y,P.zv+2);heroGroup.rotation.z=P.a;heroGroup.scale.setScalar(HERO_VIEW);
+  poseHero();
+  heroGroup.position.set(P.x,-P.y+.4+hero.pivot,P.zv);heroGroup.rotation.z=P.a;
   // 影（いるレーンの地面の上）
   const gs=P.st==='crash'&&P.kind==='splash'?null:segAt(P.x);
   if(gs){const gy=gAt(gs,P.x);shadowGroup.visible=true;shadowGroup.position.set(P.x,-gy+1.2,P.zv);shadowGroup.rotation.z=gs.ang;
@@ -794,7 +848,7 @@ function loop(t){
 $('titleBest').textContent=bestM();
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
