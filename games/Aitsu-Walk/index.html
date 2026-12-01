@@ -43,8 +43,6 @@ canvas,.pad{touch-action:none}
 #gTick{position:absolute;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;box-sizing:border-box;border-radius:50%;border:3px solid #2fe07a;background:transparent;opacity:0}
 #knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0005;opacity:.92}
 #stick.on{background:#ffffff66}
-#go{right:max(16px,env(safe-area-inset-right));width:84px;height:84px;background:#ff7fb688;border-color:#fff;font-family:var(--display);font-size:22px;font-weight:400}
-#go.on{background:#ff7fb6;color:#fff}
 .menu{position:fixed;z-index:5;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   background:#2b2350cc;text-align:center;padding:12px;box-sizing:border-box}
 .menu.show{display:flex}
@@ -79,13 +77,12 @@ canvas,.pad{touch-action:none}
 <div id="toast"></div>
 
 <div id="stick"><div id="gauge"></div><div id="gAng"></div><div id="gTick"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
-<div class="pad" id="go">GO!</div>
 
 <div class="menu show" id="title">
   <div class="logo"><h1>あいつが走る！</h1></div>
   <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
   左のスティックを<b>左に倒すと角度が上がり、右に倒すと下がる</b>。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
-  <b>GO!</b>で加速。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。コースには、<b>草（スピードダウン）</b>・<b>光る矢印（加速）</b>・<b>踏み台（大ジャンプ）</b>もある。
+  常に全力で走る（アクセルは踏みっぱなし）。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。コースには、<b>草（スピードダウン）</b>・<b>光る矢印（加速）</b>・<b>踏み台（大ジャンプ）</b>もある。
   坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
   空中でも角度を変えて、着地の地面に合わせよう。</div>
   <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
@@ -156,8 +153,8 @@ const SPRING_VX_MIN=500, SPRING_VX_MAX=820; // 前へ飛ぶ速さの下限・上
 const VFAST=VMAX*1.3;         // 加速で出せる速さの限界
 
 // ===== 入力 =====
-const pad={up:false,down:false,go:false}, key={up:false,down:false,go:false};
-const inp={get go(){return pad.go||key.go}};
+const pad={up:false,down:false,go:true}, key={up:false,down:false}; // GOボタンはなし。常にアクセルを踏んでいる
+const inp={get go(){return true}};
 const stick={active:false,ang:0,armed:true};
 const STICK_DEG=50*D2R; // スティックを端まで倒したときの角度（左＝上げる・右＝下げる）
 {
@@ -182,9 +179,8 @@ function bindPad(el,k){
   el.addEventListener('pointerdown',on);
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,off));
 }
-bindPad($('go'),'go');
-// キー: ←/A=角度を上げる、→/D=下げる、↑/W=奥のレーン、↓/S=手前のレーン、Space/Z/X=GO
-const KEYS={ArrowLeft:'up',KeyA:'up',ArrowRight:'down',KeyD:'down',Space:'go',KeyZ:'go',KeyX:'go'};
+// キー: ←/A=角度を上げる、→/D=下げる、↑/W=奥のレーン、↓/S=手前のレーン
+const KEYS={ArrowLeft:'up',KeyA:'up',ArrowRight:'down',KeyD:'down'};
 addEventListener('keydown',e=>{
   if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
   if(!e.repeat&&(e.code==='ArrowUp'||e.code==='KeyW')){tryLane(1);e.preventDefault();}
@@ -300,7 +296,7 @@ function rampJump(d,minA,maxA,tight){
   const gap=flightRange(f*vA,a,drop),over=flightRange(vA,a,drop)-gap;
   genX+=gap;genY+=drop;
   if(tight){ // せまい足場のあとにもう1つ穴
-    flat(Math.max(160,over*.55+70));
+    flat(Math.max(200,over*1.1+190)); // 常に全力で走るので、最高速（ブースト中の速さも）で飛んでも足場におさまる長さ
     const d2=rnd(10,50),g2=flightRange(130,0,d2); // 着地で減速しても渡れる幅
     genX+=g2;genY+=d2;flat(320);
   }else{
@@ -484,7 +480,7 @@ function start(){
 }
 function showPlayUI(on){
   $('hud').style.display=on?'flex':'none';
-  $('stick').style.display=on?'block':'none';$('go').style.display=on?'flex':'none';
+  $('stick').style.display=on?'block':'none';
 }
 function toTitle(){
   mode='title';resetWorld();showPlayUI(false);
