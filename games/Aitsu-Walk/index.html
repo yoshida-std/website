@@ -125,6 +125,8 @@ const VMAX=520, VMIN=130;      // 走る速さ（GOなしでも歩く速さ VMIN
 const ACC=420, DEC=260;       // 加速・減速
 const PERF=3*D2R;            // ぴったり（最高速まで出せるズレ）
 const WIDE=26*D2R;            // 歩けるズレの限界（これを超えると進めない）
+const PERF_DOWN=6*D2R;        // 下り坂のぴったり（上りよりあまい）
+const WIDE_DOWN=40*D2R;       // 下り坂で歩けるズレの限界
 const TOL=10*D2R;             // 着地でこのズレまでは減速しない
 const LAND=50*D2R;            // 着地できるズレ（超えるとクラッシュ）
 const ROT=420*D2R;            // かたむく速さ（スティックの向きへ）
@@ -379,8 +381,9 @@ function takeoff(seg,adv){
 function stepGround(dt){
   let seg=segAt(P.x);
   if(!seg){P.st='air';P.vx=P.v;P.vy=0;return;}
-  const err=Math.abs(P.a-seg.ang),ok=err<=WIDE;
-  const q=1-clamp((err-PERF)/(WIDE-PERF),0,1),vcap=150+(VMAX-150)*Math.pow(q,1.5); // ぴったりほど高い上限
+  const dn=seg.ang<-.02,perf=dn?PERF_DOWN:PERF,wide=dn?WIDE_DOWN:WIDE; // 下りは判定をあまく
+  const err=Math.abs(P.a-seg.ang),ok=err<=wide;
+  const q=1-clamp((err-perf)/(wide-perf),0,1),vcap=150+(VMAX-150)*Math.pow(q,1.5); // ぴったりほど高い上限
   if(ok){
     P.blocked=0;
     if(P.v>vcap)P.v=Math.max(vcap,P.v-700*dt);
@@ -561,8 +564,8 @@ function render(){
   if((mode==='play'||mode==='pause')&&P.st==='ground'){
     const s=segAt(P.x);
     if(s){
-      const er=Math.abs(P.a-s.ang);
-      ctx.lineCap='round';ctx.lineWidth=er<=PERF?6:4;ctx.strokeStyle=er<=PERF?'#2fb86a':er<=WIDE?'#f0b020':'#ff5a5a';
+      const er=Math.abs(P.a-s.ang),dn=s.ang<-.02,pf=dn?PERF_DOWN:PERF,wd=dn?WIDE_DOWN:WIDE;
+      ctx.lineCap='round';ctx.lineWidth=er<=pf?6:4;ctx.strokeStyle=er<=pf?'#2fb86a':er<=wd?'#f0b020':'#ff5a5a';
       ctx.beginPath();ctx.moveTo(P.x-34*Math.cos(s.ang),P.y+34*Math.sin(s.ang)+6);ctx.lineTo(P.x+34*Math.cos(s.ang),P.y-34*Math.sin(s.ang)+6);ctx.stroke();
     }
   }
