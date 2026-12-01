@@ -749,8 +749,14 @@ function resize(){
 function initGL(){
   try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}
   catch(e){$('glerr').style.display='flex';return false;}
-  renderer.setClearColor(0xd8efff);
-  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd8efff,1800,6200); // 遠くまで水が見えるよう、霧は遠く
+  renderer.setClearColor(0xe4f4ff);
+  scene=new THREE.Scene();
+  // 空: 上ほど濃い青、地平線に近いほど白っぽい。霧の色は地平線の色にそろえて、遠くの水が空にとけるようにする
+  const sc=document.createElement('canvas');sc.width=4;sc.height=256;const sg=sc.getContext('2d');
+  const sgr=sg.createLinearGradient(0,0,0,256);sgr.addColorStop(0,'#5aaef0');sgr.addColorStop(.45,'#a6d6fa');sgr.addColorStop(.8,'#dcf0ff');sgr.addColorStop(1,'#e4f4ff');
+  sg.fillStyle=sgr;sg.fillRect(0,0,4,256);
+  scene.background=new THREE.CanvasTexture(sc);
+  scene.fog=new THREE.Fog(0xe4f4ff,SKY_FOG_NEAR,SKY_FOG_FAR);
   camera=new THREE.PerspectiveCamera(40,16/9,10,8000);
   scene.add(new THREE.AmbientLight(0xffffff,.7));
   const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-400,900,700);scene.add(dl);
@@ -781,6 +787,7 @@ function initGL(){
   resize();
   return true;
 }
+const SKY_FOG_NEAR=520, SKY_FOG_FAR=2150; // 遠くの水が空の色にとける距離（近いほど空が広く見える）
 const WATER_DEPTH=140;   // 水面の深さ（足場から。あいつが落ちて水に着くまでが画面に映る高さ）
 const GROUND_BOTTOM=760; // 地面を埋める深さ（ゲームの y。水面（最も深くて約 530）よりも下まで。宙に浮かない）
 
