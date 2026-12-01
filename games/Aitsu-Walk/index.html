@@ -700,29 +700,29 @@ function buildHero(){
   const white=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.62,metalness:0,side:THREE.DoubleSide});
   const root=new THREE.Group(),model=new THREE.Group();root.add(model);
   // 体: 洋梨の形（下の大きなふくらみ → くびれ → 小さめの頭）。(半径, 高さ) の点をなめらかにつないで回転させる
-  const ctrl=[[.02,5.5],[9.6,7.5],[14.6,13],[16.4,20],[15,27],[12.8,33],[11.4,37.5],[11.4,41.5],[12.4,45.5],[11.2,49.5],[7,53],[.02,55]].map(q=>new THREE.Vector2(q[0],q[1]));
+  const ctrl=[[.02,5.5],[9.6,7.5],[14.6,13],[16.4,20],[15.6,27],[14.8,33],[14.6,38],[14.8,42.5],[14.6,47],[12.5,51.5],[7.5,54.5],[.02,56.5]].map(q=>new THREE.Vector2(q[0],q[1]));
   const pts=new THREE.SplineCurve(ctrl).getPoints(72).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y));
   const body=new THREE.Mesh(new THREE.LatheGeometry(pts,40),white);body.scale.set(1,1,.94);model.add(body);
   // 腕（肩を支点にふる）
-  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(0,34,-12.5);armR.position.set(0,34,12.5);
+  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(0,34,-15.2);armR.position.set(0,34,15.2);
   for(const a of [armL,armR]){const up=ell(3.4,8.5,3.4,white);up.position.y=-6.5;const hand=ell(4.2,4.2,4.2,white);hand.position.y=-14;a.add(up,hand);model.add(a);}
   // 足（つけねを支点にふる。ちいさな足）
   const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(0,11.4,-6.5);legR.position.set(0,11.4,6.5);
   for(const l of [legL,legR]){const th=ell(4.8,5.5,4.8,white);th.position.y=-3.5;const ft=ell(7.4,3.4,5,white);ft.position.set(2.6,-8,0);l.add(th,ft);model.add(l);}
   // 帽子（半球のドームと、大きなつば。継ぎ目の線はなし。てっぺんにボタン）
-  const cap=new THREE.Group();cap.position.set(.4,46.5,0);cap.rotation.z=.2;model.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(14.2,11.6,13.6);cap.add(dome);
-  const brim=ell(8,1.25,8.2,white);brim.position.set(12.6,-.6,0);brim.rotation.z=.1;cap.add(brim);
-  const btn=ell(2.1,1.7,2.1,white);btn.position.y=11.4;cap.add(btn);
+  const cap=new THREE.Group();cap.position.set(.4,48.4,0);cap.rotation.z=.2;model.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(17,12.6,16.2);cap.add(dome);
+  const brim=ell(8.6,1.25,9.6,white);brim.position.set(15.4,-.6,0);brim.rotation.z=.1;cap.add(brim);
+  const btn=ell(2.3,1.8,2.3,white);btn.position.y=12.4;cap.add(btn);
   // 顔の前のふくらみ（餅のようにふっくら丸い。鼻はなし）
   // 餅のような、ふっくら丸い出っ張り（大きな楕円を顔に深くうめて、下にやわらかくたるむ）
-  const mochi=ell(10.4,7.2,10.8,white);mochi.position.set(8.4,34.6,0);model.add(mochi);
-  const sag=ell(9.4,5.8,10.2,white);sag.position.set(8,32.2,0);model.add(sag);
+  const mochi=ell(10.4,7.2,11.8,white);mochi.position.set(10.8,34.6,0);model.add(mochi);
+  const sag=ell(9.4,5.8,11,white);sag.position.set(10.4,32.2,0);model.add(sag);
   // 目（顔の板。やられのときは > < に差し替える）
   const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
   const mkEye=(z,ry)=>{ // 体のカーブ（上ほどほそい）にそって、うしろへ傾ける
     const m=new THREE.Mesh(new THREE.PlaneGeometry(10.4,10.4),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    m.position.set(12.4,43.6,z);m.rotation.order='YXZ';m.rotation.set(-.2,ry,0);model.add(m);return m;};
+    m.position.set(15.4,43.6,z);m.rotation.order='YXZ';m.rotation.set(-.2,ry,0);model.add(m);return m;};
   const eyeL=mkEye(-3.25,Math.PI/2+.24),eyeR=mkEye(3.25,Math.PI/2-.24); // 両目はくっつけて（目のふち同士がまん中で接する）
   return {root,model,armL,armR,legL,legR,cap,eyeL,eyeR,texN,texL,texR,face:'n'};
 }
