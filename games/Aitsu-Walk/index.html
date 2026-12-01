@@ -83,7 +83,7 @@ canvas,.pad{touch-action:none}
   <div class="logo"><h1>あいつが走る！</h1></div>
   <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
   左のスティックを<b>左に倒すと角度が上がり、右に倒すと下がる</b>。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
-  <b>GO!</b>で加速。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。
+  <b>GO!</b>で加速。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。コースには、<b>草（スピードダウン）</b>・<b>光る矢印（加速）</b>・<b>踏み台（大ジャンプ）</b>もある。
   坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
   空中でも角度を変えて、着地の地面に合わせよう。</div>
   <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
@@ -144,6 +144,12 @@ const HERO_M=1.4;             // あいつの3Dモデルの大きさ（全体の
 const LIVES=3;
 const VCREST=330;             // 上り坂の頂上で飛び上がれる速さ
 const CREST_DROP=8*D2R;       // 頂上の角の角度の変わり方（これ以上で飛ぶ）
+const GRASS_V=150;            // 草の上で出せる速さ（スピードダウン）
+const BOOST_T=1.6;            // 光る矢印床の加速の長さ（秒）
+const BOOST_K=1.22;           // 加速中は、速さの上限がこの倍になる
+const BOOST_ADD=170;          // 踏んだ瞬間に足される速さ
+const SPRING_VY=600;          // 踏み台で上へ飛ぶ速さ（大ジャンプ）
+const VFAST=VMAX*1.3;         // 加速で出せる速さの限界
 
 // ===== 入力 =====
 const pad={up:false,down:false,go:false}, key={up:false,down:false,go:false};
@@ -203,6 +209,9 @@ function se(n){
   else if(n==='land'){tone(160,t,.12,'triangle',.14,70);}
   else if(n==='crash'){tone(260,t,.5,'sawtooth',.12,50);tone(120,t,.4,'square',.08,40);}
   else if(n==='splash'){tone(500,t,.35,'sine',.12,90);}
+  else if(n==='boost'){tone(500,t,.28,'sawtooth',.07,1500);tone(760,t+.05,.28,'square',.05,1900);}
+  else if(n==='spring'){tone(170,t,.4,'sine',.18,760);tone(480,t+.03,.3,'triangle',.09,1300);}
+  else if(n==='grass'){tone(rnd(120,170),t,.14,'sawtooth',.04,80);}
   else if(n==='lane'){tone(420,t,.1,'triangle',.08,640);}
   else if(n==='bump'){tone(130,t,.12,'square',.09,70);}
   else if(n==='ding'){tone(880,t,.12,'square',.07);tone(1320,t+.1,.25,'square',.07);}
@@ -358,13 +367,76 @@ function emitToLanes(ms,prev){
     }else add(ms.x0,ms.y0,ms.x1,ms.y1);
   }
 }
+// ===== アイテム（レーンごとに別々に置く）=====
+// 草: スピードダウン／光る矢印床: 加速（上り坂の前に多い）／踏み台: 大ジャンプ
+// 区間 [x0,x1] が、穴・壁・段差のない地面でつながっているか
+function noGap(a,x0,x1){
+  let prev=null,first=true;
+  for(const sg of a){
+    if(sg.x1<x0)continue;if(sg.x0>x1)break;
+    if(first){if(sg.x0>x0+1)return false;first=false;}
+    else if(sg.x0-prev.x1>1||Math.abs(sg.y0-prev.y1)>6)return false;
+    prev=sg;
+  }
+  return !first&&prev.x1>=x1-1;
+}
+// この区間から続く地面が、次に飛び出す所（穴・下がる崖）の x。なければ 1e9
+function takeoffX(a,i){
+  let j=i;
+  while(a[j+1]&&a[j+1].x0-a[j].x1<=1&&Math.abs(a[j+1].y0-a[j].y1)<=6)j++;
+  const nx=a[j+1];
+  if(!nx)return 1e9;
+  return (nx.x0-a[j].x1>1||nx.y0-a[j].y1>6)?a[j].x1:1e9; // 壁（上がる段差）は飛び出しではない
+}
+function placeInSeg(l,a,i){
+  const L=lanes[l],sg=a[i],prev=a[i-1],n=a[i+1],nn=a[i+2];
+  if(sg.hz||sg.x0<700)return;
+  const len=sg.x1-sg.x0;
+  // ジャンプの着地点をさける（手前が崖・穴・壁なら300px、上り坂の頂上のあとなら200px）
+  const buf=(!prev||prev.x1<sg.x0-1||Math.abs(sg.y0-prev.y1)>6)?300:(prev.ang>.1?200:0);
+  const cand=[];
+  // 光る矢印床: 上り坂の前に多い（坂の途中で切れる「ジャンプ台」の坂の前は、飛びすぎるので除く）
+  if(sg.ang===0&&len>=200&&n&&n.x0<=sg.x1+1&&Math.abs(n.y0-sg.y1)<=6&&n.ang>.22){
+    const ramp=nn&&(nn.x0-n.x1>85||nn.y0-n.y1>6);
+    if(!ramp&&Math.random()<.8){const w=64,x0=sg.x1-w-rnd(25,70);if(x0>=sg.x0+buf+10)cand.push({t:'boost',x0,x1:x0+w});}
+  }else if(sg.ang===0&&len>=320&&Math.random()<.1){
+    const x0=rnd(sg.x0+buf+30,sg.x1-130);if(x0>sg.x0)cand.push({t:'boost',x0,x1:x0+64});
+  }
+  // 踏み台: 平らな所。飛んだ先（150〜950px先）に穴・壁・段差がない所にだけ
+  if(sg.ang===0&&len>=480&&Math.random()<.26){
+    const lo=sg.x0+buf+140,hi=sg.x1-90;
+    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+950))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
+  }
+  // 草: 平らな所にも坂にも
+  if(len>=150&&Math.random()<.24){
+    const w=rnd(100,190),lo=sg.x0+buf+30,hi=sg.x1-30-w;
+    if(hi>lo){const x0=rnd(lo,hi);cand.push({t:'grass',x0,x1:x0+w});}
+  }
+  cand.sort((p,q)=>p.x0-q.x0);
+  const tx=takeoffX(a,i);
+  for(const c of cand){
+    if(c.x0<L.lastX1+110)continue; // おたがいに重ならない
+    // 穴や崖の手前700px以内は、草（遅くなる）も矢印床（飛びすぎる）も置かない（ジャンプの助走と着地をこわさないため）
+    if(c.t!=='spring'&&tx-c.x1<700)continue;
+    c.seg=sg;c.mesh=null;c.press=0;c.cd=0;L.items.push(c);L.lastX1=c.x1;
+  }
+}
+function placeAllItems(){
+  for(let l=0;l<NL;l++){
+    const a=lanes[l].segs;if(!a.length)continue;
+    const limit=a[a.length-1].x1-1500; // 先の地形が1500pxぶんできてから置く（踏み台の着地先をしらべるため）
+    for(let i=0;i<a.length;i++){const sg=a[i];if(sg.itemsDone)continue;if(sg.x1>limit)break;sg.itemsDone=true;placeInSeg(l,a,i);}
+  }
+}
 function ensureGen(x){
-  genInCourse(()=>{while(genX<x+2400)genChunk();});
+  genInCourse(()=>{while(genX<x+3600)genChunk();});
   // 次の区間ができたものから、レーンへ配る
   while(course.copied<course.segs.length-1){
     const i=course.copied++;emitToLanes(course.segs[i],course.segs[i-1]||null);
   }
+  placeAllItems();
   for(let l=0;l<NL;l++){
+    const it=lanes[l].items;while(it.length&&it[0].x1<x-1700)dropItemMesh(it.shift());
     const a=lanes[l].segs;let k=0;
     while(k<a.length-4&&a[k].x1<x-1600)k++;
     if(k>0){for(let i=0;i<k;i++)dropMesh(a[i]);a.splice(0,k);}
@@ -375,7 +447,8 @@ function ensureGen(x){
 
 // ===== ゲームの状態 =====
 let mode='title'; // title / play / pause / over
-const P={lane:1,swTo:-1,swT:0,zv:0,tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
+const floaters=[]; // 画面に出す、ひとこと（ブースト！など）
+const P={boostT:0,grassPrev:false,lane:1,swTo:-1,swT:0,zv:0,tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
 let lead=.35,lives=LIVES,bestX=0,cp=START+100,cpLane=1,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
 let ranks=[];
 try{ranks=JSON.parse(localStorage.getItem('aitsuWalk.rank')||'[]').filter(n=>typeof n==='number');}catch(_){}
@@ -389,12 +462,13 @@ function saveRank(m){
 const distM=()=>Math.max(0,Math.floor((bestX-START)/METER));
 
 function resetWorld(){
-  for(const L of lanes)for(const sg of L.segs)dropMesh(sg);
+  for(const L of lanes){for(const sg of L.segs)dropMesh(sg);for(const it of L.items)dropItemMesh(it);}
   lanes.length=0;
-  for(let l=0;l<NL;l++)lanes.push({segs:[]});
+  for(let l=0;l<NL;l++)lanes.push({segs:[],items:[],lastX1:-1e9});
+  floaters.length=0;
   Object.assign(course,{segs:[],x:-400,y:0,n:0,copied:0});
   genInCourse(()=>flat(900));
-  Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0});
+  Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false});
   ensureGen(START);
   lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+280;
   camY=P.y;timeAll=0;lastMilestone=0;
@@ -442,7 +516,7 @@ function steer(dt){
 function respawn(){
   P.lane=cpLane;P.swTo=-1;P.zv=laneZ(P.lane);
   P.x=cp;const s=segAt(cp);P.y=s?gAt(s,cp):P.gy0;
-  Object.assign(P,{a:0,tgt:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0});
+  Object.assign(P,{a:0,tgt:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0,boostT:0});
   wy=P.y+280;camY=P.y;
 }
 // ===== レーンの移動 =====
@@ -465,7 +539,7 @@ function finishSwitch(){
   else{P.y=gAt(s,P.x);P.gy0=P.y;}
 }
 function crash(kind){
-  P.swTo=-1;P.st='crash';P.kind=kind;P.t=0;
+  P.swTo=-1;P.boostT=0;P.st='crash';P.kind=kind;P.t=0;
   if(kind==='splash'){P.vx*=.2;P.vy=Math.max(P.vy*.3,40);se('splash');}
   else{P.vy=-260;P.vx=-70;P.spin=rnd(5,8)*(Math.random()<.5?-1:1);se('crash');shake=.35;}
 }
@@ -491,11 +565,30 @@ function stepGround(dt){
   const err=Math.abs(P.a-ref.ang),ok=err<=wide;
   const q=1-clamp((err-perf)/(wide-perf),0,1);
   const base=dn?300:150; // 下りはずれても速さが落ちにくい
-  const vcap=base+(VMAX-base)*Math.pow(q,1.5); // ぴったりほど高い上限
+  let vcap=base+(VMAX-base)*Math.pow(q,1.5); // ぴったりほど高い上限
+  // アイテム（いまのレーンのもの。手前から順に並んでいる）
+  let onGrass=false;
+  for(const it of lanes[P.lane].items){
+    if(it.x0>P.x)break;
+    if(P.x>it.x1)continue;
+    if(it.t==='grass')onGrass=true;
+    else if(it.t==='boost'){
+      if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');addFloater('ブースト！','#ffe14d');}
+    }else if(it.t==='spring'&&it.cd<=0){ // 踏み台: 大きく飛ばす
+      P.st='air';P.vx=Math.max(P.v,260)*Math.cos(seg.ang);P.vy=-SPRING_VY;P.v=0;airT=0;
+      it.cd=.8;it.press=1;se('spring');addFloater('ボヨーン！','#ff6b8a');shake=.15;
+      return;
+    }
+  }
+  if(onGrass&&!P.grassPrev){se('grass');addFloater('もさもさ…','#7fe08a');}
+  P.grassPrev=onGrass;
+  const boosting=P.boostT>0;
+  if(boosting)vcap*=BOOST_K;
+  if(onGrass)vcap=Math.min(vcap,GRASS_V); // 草は、スピードダウン
   if(ok){
     P.blocked=0;
-    if(P.v>vcap)P.v=Math.max(vcap,P.v-(dn?250:700)*dt);
-    else if(inp.go)P.v=Math.min(vcap,P.v+ACC*dt);
+    if(P.v>vcap)P.v=Math.max(vcap,P.v-(onGrass?2200:(dn?250:700))*dt);
+    else if(inp.go||boosting)P.v=Math.min(vcap,P.v+ACC*(boosting?2:1)*dt);
     else P.v=P.v>VMIN?Math.max(VMIN,P.v-DEC*dt):Math.min(VMIN,P.v+ACC*dt);
   }else{P.v=Math.max(0,P.v-1400*dt);P.blocked+=dt;}
   const adv=ok?P.v:0;
@@ -535,14 +628,14 @@ function stepAir(dt){
         crash('wall');return;
       }
     }
-    if(P.y>wy){crash('splash');return;}
+    if(P.y>wy&&!seg){crash('splash');return;} // 水に落ちるのは、地面がない所（穴）だけ。谷の上を飛んでいるときは、着地まで飛び続ける
   }
 }
 function land(seg,gy){
   const err=Math.abs(P.a-seg.ang);
   if(err>LAND){P.y=gy;crash('hard');return;}
   const dot=P.vx*Math.cos(seg.ang)-P.vy*Math.sin(seg.ang);
-  P.v=clamp(dot,0,VMAX);if(err>WIDE)P.v*=.35;else if(err>TOL)P.v*=.6;
+  P.v=clamp(dot,0,VFAST);if(err>WIDE)P.v*=.35;else if(err>TOL)P.v*=.6;
   P.y=gy;P.gy0=gy;P.st='ground';P.blocked=0;se('land');squashK=clamp(airT*.35,.05,.2);
   if(airT>.5)shake=.12;
 }
@@ -569,7 +662,8 @@ function updateHud(force){
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');toastT=1.4;}
 
 function update(dt){
-  timeAll+=dt;squashK=Math.max(0,squashK-dt*1.4);
+  timeAll+=dt;squashK=Math.max(0,squashK-dt*1.4);P.boostT=Math.max(0,P.boostT-dt);
+  for(const f of floaters)f.t+=dt;while(floaters.length&&floaters[0].t>floaters[0].life)floaters.shift();
   if(mode==='play'){
     ensureGen(P.x);
     if(P.st==='ground'){
@@ -602,7 +696,7 @@ function update(dt){
 // ===== 描画（Three.js。斜め上からの俯瞰）=====
 const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
-let renderer=null,scene,camera,terrain,waterMesh,hero,heroGroup,shadowGroup,shadowMesh;
+let renderer=null,scene,camera,terrain,itemGroup,waterMesh,hero,heroGroup,shadowGroup,shadowMesh;
 const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
 const CAM={ahead:130,dy:360,dz:570,yaw:40,tz:54,fov:36,look:0,speedAhead:80}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
@@ -621,6 +715,7 @@ function initGL(){
   scene.add(new THREE.AmbientLight(0xffffff,.7));
   const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-400,900,700);scene.add(dl);
   terrain=new THREE.Group();scene.add(terrain);
+  itemGroup=new THREE.Group();scene.add(itemGroup);
   for(let l=0;l<NL;l++){laneMats.push(new THREE.MeshLambertMaterial({vertexColors:true})); // 天面
     laneSides.push(new THREE.MeshLambertMaterial({vertexColors:true}));}               // 側面（前面・左右）
   waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({color:0x4aa8e0}));
@@ -668,6 +763,71 @@ function buildSegMesh(l,sg){
   const m=new THREE.Mesh(g,[laneMats[l],laneSides[l]]);terrain.add(m);return m;
 }
 function dropMesh(sg){if(sg.mesh){terrain.remove(sg.mesh);sg.mesh.geometry.dispose();sg.mesh=null;}}
+// ===== アイテムの3D =====
+let chevTex=null;
+function chevronTex(){ // 光る矢印床の絵（＞を3つ）
+  if(chevTex)return chevTex;
+  const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#16264a';g.fillRect(0,0,256,128);
+  g.strokeStyle='#8ff6ff';g.lineWidth=9;g.strokeRect(5,5,246,118);
+  g.lineCap='round';g.lineJoin='round';g.lineWidth=17;
+  for(let i=0;i<3;i++){const x=44+i*68;g.strokeStyle=i===1?'#ffe14d':'#ffffff';g.beginPath();g.moveTo(x,24);g.lineTo(x+38,64);g.lineTo(x,104);g.stroke();}
+  chevTex=new THREE.CanvasTexture(c);return chevTex;
+}
+function buildBoost(l,it){
+  const sg=it.seg,xc=(it.x0+it.x1)/2,w=it.x1-it.x0,grp=new THREE.Group();
+  grp.position.set(xc,-gAt(sg,xc)+.9,laneZ(l));grp.rotation.z=sg.ang;
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,58),new THREE.MeshBasicMaterial({map:chevronTex(),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  pl.rotation.x=-Math.PI/2;grp.add(pl);
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(w+26,LANE_W),new THREE.MeshBasicMaterial({color:0x7ff0ff,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
+  glow.rotation.x=-Math.PI/2;glow.position.y=.5;grp.add(glow);
+  grp.userData={glow};return grp;
+}
+function buildSpring(l,it){
+  const sg=it.seg,xc=(it.x0+it.x1)/2,grp=new THREE.Group();
+  grp.position.set(xc,-gAt(sg,xc),laneZ(l));grp.rotation.z=sg.ang;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(24,26,5,24),new THREE.MeshLambertMaterial({color:0x4a4f66}));base.position.y=2.5;grp.add(base);
+  const top=new THREE.Group();top.position.y=5;grp.add(top);
+  const coil=new THREE.MeshLambertMaterial({color:0xffd23d});
+  for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(13,2.3,8,20),coil);t.rotation.x=Math.PI/2;t.position.y=4+i*5.5;top.add(t);}
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(24,24,4.5,28),new THREE.MeshLambertMaterial({color:0xff4d6d}));disc.position.y=21;top.add(disc);
+  const star=new THREE.Mesh(new THREE.CylinderGeometry(9,9,.6,5),new THREE.MeshBasicMaterial({color:0xffffff}));star.position.y=23.5;top.add(star);
+  grp.userData={top};return grp;
+}
+function buildGrass(l,it){
+  const sg=it.seg,z=laneZ(l),hw=LANE_W/2-8,pos=[],col=[];
+  const tri=(a,b,c,k)=>{pos.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);col.push(k[0],k[1],k[2],k[0],k[1],k[2],k[0],k[1],k[2]);};
+  const y0=-gAt(sg,it.x0)+.6,y1=-gAt(sg,it.x1)+.6,D=[.22,.58,.32];
+  tri([it.x0,y0,z+hw],[it.x1,y1,z+hw],[it.x1,y1,z-hw],D);tri([it.x0,y0,z+hw],[it.x1,y1,z-hw],[it.x0,y0,z-hw],D); // しき物
+  const n=Math.round((it.x1-it.x0)*.6);
+  for(let i=0;i<n;i++){ // 草の葉（先がとがった三角）
+    const x=rnd(it.x0+2,it.x1-2),zz=z+rnd(-hw,hw),y=-gAt(sg,x)+.6,h=rnd(10,19),w=rnd(2,3.2),lean=rnd(-3,3),lz=rnd(-2,2);
+    const k=[rnd(.3,.45),rnd(.75,.95),rnd(.3,.5)];
+    tri([x-w,y,zz],[x+w,y,zz],[x+lean,y+h,zz+lz],k);
+    tri([x,y,zz-w],[x,y,zz+w],[x+lean,y+h,zz+lz],[k[0]*.85,k[1]*.85,k[2]*.85]);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+}
+function buildItemMesh(l,it){return it.t==='boost'?buildBoost(l,it):it.t==='spring'?buildSpring(l,it):buildGrass(l,it);}
+function dropItemMesh(it){
+  if(!it.mesh||!itemGroup)return;
+  itemGroup.remove(it.mesh);
+  it.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+  it.mesh=null;
+}
+let frameDt=.016;
+function animateItems(){
+  for(const L of lanes)for(const it of L.items){
+    if(!it.mesh)continue;
+    if(it.t==='boost')it.mesh.userData.glow.material.opacity=.3+.28*Math.sin(timeAll*7+it.x0*.03);
+    else if(it.t==='spring'){
+      it.press=Math.max(0,it.press-frameDt*2.4);it.cd=Math.max(0,it.cd-frameDt);
+      const top=it.mesh.userData.top;top.position.y=5-it.press*10;top.scale.y=1-it.press*.45;
+    }
+  }
+}
+function addFloater(text,color){floaters.push({text,color,x:P.x,y:P.y,z:P.zv,t:0,life:.95});}
 function syncMeshes(){
   const a=P.x-1100,b=P.x+2800;
   for(let l=0;l<lanes.length;l++){
@@ -675,6 +835,11 @@ function syncMeshes(){
       const vis=sg.x1>a&&sg.x0<b;
       if(vis&&!sg.mesh)sg.mesh=buildSegMesh(l,sg);
       else if(!vis&&sg.mesh)dropMesh(sg);
+    }
+    for(const it of lanes[l].items){
+      const vis=it.x1>a&&it.x0<b;
+      if(vis&&!it.mesh){it.mesh=buildItemMesh(l,it);itemGroup.add(it.mesh);}
+      else if(!vis&&it.mesh)dropItemMesh(it);
     }
   }
 }
@@ -781,6 +946,7 @@ function render(){
   const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
   for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
   // あいつ
+  animateItems();
   poseHero();
   heroGroup.position.set(P.x,-P.y+.4+hero.pivot,P.zv);heroGroup.rotation.z=P.a;
   // 影（いるレーンの地面の上）
@@ -792,6 +958,14 @@ function render(){
   drawOverlay();
 }
 // 画面に重ねる2D（目安線・ことば・速さの線）
+function drawFloaters(){
+  fctx.textAlign='center';fctx.textBaseline='middle';fctx.lineJoin='round';fctx.font='800 20px "M PLUS Rounded 1c",sans-serif';
+  for(const f of floaters){
+    const k=f.t/f.life,q=toScreen(f.x,f.y-80-k*46,f.z);
+    fctx.globalAlpha=1-k*k;fctx.lineWidth=5;fctx.strokeStyle='#2b2350';fctx.strokeText(f.text,q[0],q[1]);fctx.fillStyle=f.color;fctx.fillText(f.text,q[0],q[1]);
+  }
+  fctx.globalAlpha=1;
+}
 function drawOverlay(){
   fctx.setTransform(dpr,0,0,dpr,0,0);fctx.clearRect(0,0,cssW,cssH);
   fctx.lineCap='round';
@@ -828,6 +1002,7 @@ function drawOverlay(){
     }
     fctx.globalAlpha=1;
   }
+  drawFloaters();
   if(mode==='play'&&P.st==='ground'&&P.blocked>.5){
     const q=toScreen(P.x,P.y-64,P.zv);
     fctx.fillStyle='#fff';fctx.strokeStyle='#ff5a5a';fctx.lineWidth=3;fctx.font='800 15px "M PLUS Rounded 1c",sans-serif';fctx.textAlign='center';fctx.textBaseline='middle';
@@ -839,7 +1014,7 @@ const glOk=initGL();
 
 let last=0;
 function loop(t){
-  const dt=Math.min(.033,(t-last)/1000||0);last=t;
+  const dt=Math.min(.033,(t-last)/1000||0);last=t;frameDt=dt;
   if(innerHeight<=innerWidth&&mode!=='pause'&&mode!=='over')update(dt);
   render();requestAnimationFrame(loop);
 }
