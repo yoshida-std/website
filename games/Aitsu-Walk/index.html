@@ -470,7 +470,7 @@ function resetWorld(){
   genInCourse(()=>flat(900));
   Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false});
   ensureGen(START);
-  lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+280;
+  lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+WATER_DEPTH;
   camY=P.y;timeAll=0;lastMilestone=0;
 }
 function start(){
@@ -527,7 +527,7 @@ function respawn(){
   P.lane=cpLane;P.swTo=-1;P.zv=laneZ(P.lane);
   P.x=cp;const s=segAt(cp);P.y=s?gAt(s,cp):P.gy0;
   Object.assign(P,{a:0,tgt:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0,boostT:0});
-  wy=P.y+280;camY=P.y;
+  wy=P.y+WATER_DEPTH;camY=P.y;
 }
 // ===== レーンの移動 =====
 function tryLane(dir){
@@ -715,10 +715,13 @@ function update(dt){
     P.a=.3*Math.sin(timeAll*2);P.phase+=dt*3;
   }
   // 水面とカメラの追従
-  const wyT=P.gy0+280;wy+=(wyT-wy)*Math.min(1,3*dt);
+  // 水面: 足場から WATER_DEPTH 下。ただし、近く（うしろ400px〜先1400px）のどのレーンの地面よりも下（谷や着地先が水にしずまない）
+  let low=P.gy0;
+  for(let l=0;l<lanes.length;l++){for(const sg of lanes[l].segs){if(sg.x1<P.x-400)continue;if(sg.x0>P.x+1400)break;low=Math.max(low,sg.y0,sg.y1);}}
+  const wyT=Math.max(P.gy0+WATER_DEPTH,low+40);wy+=(wyT-wy)*Math.min(1,6*dt);
   const sp=Math.abs(P.st==='air'?P.vx:P.v)/VMAX;
   lead+=(clamp(sp,0,1)-lead)*Math.min(1,2*dt);
-  const ty=Math.min(P.y,P.gy0+120);
+  const ty=Math.min(P.y,wy-40); // 落ちるときは、水面の少し上まで、カメラが追いかける
   camY+=(ty-camY)*Math.min(1,6*dt);
   // あいつの奥行き（レーン間はなめらかに）
   if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1),e=k*k*(3-2*k);P.zv=laneZ(P.lane)+(laneZ(P.swTo)-laneZ(P.lane))*e;}
@@ -778,6 +781,7 @@ function initGL(){
   resize();
   return true;
 }
+const WATER_DEPTH=140;   // 水面の深さ（足場から。あいつが落ちて水に着くまでが画面に映る高さ）
 const GROUND_BOTTOM=760; // 地面を埋める深さ（ゲームの y。水面（最も深くて約 530）よりも下まで。宙に浮かない）
 
 // 地面の1区間 → 立体（上面・前面・左右の側面）
