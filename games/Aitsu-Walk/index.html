@@ -232,7 +232,7 @@ document.addEventListener('visibilitychange',()=>{
 // ===== 地形（4レーン。レーンごとに独立した地形）=====
 const NL=4;                   // レーンの数
 const LANE_D=84;              // レーンの間隔（奥行き）
-const LANE_W=68;              // 走路の幅（奥行き）
+const LANE_W=LANE_D;          // 走路の幅（奥行き）。レーンの間隔と同じ＝溝なしでつながる
 const LANE_T=.22;             // レーンを移る時間（秒）
 const lanes=[];               // {segs}（4レーンとも同じ上り下り。ところどころ、あるレーンだけ穴や壁）
 const course={segs:[],x:-400,y:0,n:0,copied:0}; // 共通コース（生成の続きと、レーンへ配った数）
@@ -649,7 +649,10 @@ function buildSegMesh(l,sg){
   let G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
   if(sg.hz==='wall'){G1=[.98,.55,.45];G2=[.84,.36,.30];SO=[.86,.42,.36];SO2=[.76,.34,.30];SS=[.62,.28,.25];} // 壁は赤っぽい色
   const x0=sg.x0,x1=sg.x1;
-  quad([x0,t0,zf],[x1,t1,zf],[x1,t1,zb],[x0,t0,zb],G1);                         // 上
+  const LN=[.94,1,.96],ew=2.5; // レーンの境目に、細い白線（溝のかわり）
+  quad([x0,t0,zf],[x1,t1,zf],[x1,t1,zf-ew],[x0,t0,zf-ew],LN);                   // 上：手前の線
+  quad([x0,t0,zf-ew],[x1,t1,zf-ew],[x1,t1,zb+ew],[x0,t0,zb+ew],G1);             // 上：走路
+  quad([x0,t0,zb+ew],[x1,t1,zb+ew],[x1,t1,zb],[x0,t0,zb],LN);                   // 上：奥の線
   quad([x0,t0,zf],[x0,t0-bd,zf],[x1,t1-bd,zf],[x1,t1,zf],G2);                   // 前：草
   const nb=Math.max(1,Math.floor((Math.max(sg.y0,sg.y1)+SLAB-Math.max(-t0,-t1)-bd)/30)); // 前：土（しま）
   for(let k=0;k<5;k++){
@@ -664,7 +667,7 @@ function buildSegMesh(l,sg){
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   g.setIndex(idx);g.computeVertexNormals();
-  g.addGroup(0,6,0);g.addGroup(6,idx.length-6,1); // 0=天面（最初の1面）、1=側面
+  g.addGroup(0,18,0);g.addGroup(18,idx.length-18,1); // 0=天面（最初の3面）、1=側面
   const m=new THREE.Mesh(g,[laneMats[l],laneSides[l]]);terrain.add(m);return m;
 }
 function dropMesh(sg){if(sg.mesh){terrain.remove(sg.mesh);sg.mesh.geometry.dispose();sg.mesh=null;}}
