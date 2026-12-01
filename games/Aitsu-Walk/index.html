@@ -709,22 +709,19 @@ function buildHero(){
   // 足（つけねを支点にふる。ちいさな足）
   const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(0,11.4,-6.5);legR.position.set(0,11.4,6.5);
   for(const l of [legL,legR]){const th=ell(4.8,5.5,4.8,white);th.position.y=-3.5;const ft=ell(7.4,3.4,5,white);ft.position.set(2.6,-8,0);l.add(th,ft);model.add(l);}
-  // 帽子（半球のドームと、大きなつば。6枚はぎの継ぎ目とボタン）
+  // 帽子（半球のドームと、大きなつば。継ぎ目の線はなし。てっぺんにボタン）
   const cap=new THREE.Group();cap.position.set(.4,46.5,0);cap.rotation.z=.2;model.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(14.2,11.6,13.6);cap.add(dome);
   const brim=ell(8,1.25,8.2,white);brim.position.set(12.6,-.6,0);brim.rotation.z=.1;cap.add(brim);
-  const seam=new THREE.LineBasicMaterial({color:0xc4c4c0});
-  for(let k=0;k<6;k++){
-    const ph=k*Math.PI/3,v=[];
-    for(let i=0;i<=12;i++){const th=i/12*Math.PI/2;v.push(new THREE.Vector3(14.2*Math.sin(th)*Math.cos(ph)*1.004,11.6*Math.cos(th)*1.004,13.6*Math.sin(th)*Math.sin(ph)*1.004));}
-    cap.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),seam));
-  }
   const btn=ell(2.1,1.7,2.1,white);btn.position.y=11.4;cap.add(btn);
+  // 顔の前のふくらみ（ヨッシーのような、丸い口先。小さな鼻の穴つき）
+  const snout=ell(7.2,5.2,6.6,white);snout.position.set(13,35,0);model.add(snout);
+  for(const z of [-2.4,2.4]){const nos=ell(.95,.55,.85,new THREE.MeshBasicMaterial({color:0x222222}));nos.position.set(15.7,39.4,z);model.add(nos);}
   // 目（顔の板。やられのときは > < に差し替える）
   const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
   const mkEye=(z,ry)=>{ // 体のカーブ（上ほどほそい）にそって、うしろへ傾ける
     const m=new THREE.Mesh(new THREE.PlaneGeometry(10.4,10.4),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    m.position.set(11.8,42.4,z);m.rotation.order='YXZ';m.rotation.set(-.08,ry,0);model.add(m);return m;};
+    m.position.set(11.8,43.6,z);m.rotation.order='YXZ';m.rotation.set(-.08,ry,0);model.add(m);return m;};
   const eyeL=mkEye(-3.25,Math.PI/2+.24),eyeR=mkEye(3.25,Math.PI/2-.24); // 両目はくっつけて（目のふち同士がまん中で接する）
   return {root,model,armL,armR,legL,legR,cap,eyeL,eyeR,texN,texL,texR,face:'n'};
 }
