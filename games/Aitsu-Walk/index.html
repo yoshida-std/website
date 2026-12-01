@@ -39,8 +39,8 @@ canvas,.pad{touch-action:none}
 #stick::before{content:"";position:absolute;left:50%;top:50%;width:50%;height:0;border-top:2px dashed #ffffffa0;transform:translateY(-1px)}
 #stick .lbl{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:9px;color:#fff;opacity:.9}
 #gauge{position:absolute;left:50%;top:50%;width:50%;height:5px;margin-top:-2.5px;border-radius:4px;background:var(--pink);transform-origin:0 50%}
-#gAng{position:absolute;left:50%;top:50%;width:50%;height:4px;margin-top:-2px;border-radius:3px;background:#2fe07a;transform-origin:0 50%;opacity:0;box-shadow:0 0 6px #2fe07a}
-#gTick{position:absolute;top:14%;bottom:14%;width:4px;margin-left:-2px;border-radius:3px;background:#2fe07a;opacity:0;box-shadow:0 0 6px #2fe07a}
+#gAng{position:absolute;left:50%;top:50%;width:50%;height:3px;margin-top:-1.5px;border-radius:3px;background:#2fe07a;transform-origin:0 50%;opacity:0}
+#gTick{position:absolute;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;box-sizing:border-box;border-radius:50%;border:3px solid #2fe07a;background:transparent;opacity:0}
 #knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0005;opacity:.92}
 #stick.on{background:#ffffff66}
 #go{right:max(16px,env(safe-area-inset-right));width:84px;height:84px;background:#ff7fb688;border-color:#fff;font-family:var(--display);font-size:22px;font-weight:400}
@@ -674,7 +674,7 @@ function updateHud(force){
   if(force)$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,LIVES-lives));
 }
 // ===== スティックの角度ガイド（合わせたい角度）=====
-// ガイドの線＝いまの地面（空中なら着地する地面）の角度。つまみをこの縦の目印に合わせると、その角度になる
+// ガイドの線＝いまの地面（空中なら着地する地面）の角度。つまみをこの輪に重ねると、その角度になる
 let gAngEl=null,gTickEl=null;
 function guideAngle(){
   if(mode!=='play'&&mode!=='pause')return null;
@@ -688,15 +688,15 @@ function guideAngle(){
 function updateGuide(){
   if(!gAngEl){gAngEl=$('gAng');gTickEl=$('gTick');}
   const g=guideAngle();
-  if(!g){gAngEl.style.opacity=gTickEl.style.opacity=0;return;}
+  if(!g){gAngEl.style.opacity=0;gTickEl.style.opacity=0;return;}
   const er=Math.abs(P.a-g.a),pf=g.dn?PERF_DOWN:PERF,wd=g.dn?WIDE_DOWN:(P.st==='air'?LAND:WIDE);
   const col=er<=pf?'#2fe07a':er<=wd?'#ffd23d':'#ff5a5a';
   const nx=clamp(-g.a/STICK_DEG,-1,1);
-  gAngEl.style.opacity=gTickEl.style.opacity=.95;
+  gAngEl.style.opacity=.38;gTickEl.style.opacity=er<=pf?1:.85; // 線はうすく、輪ははっきり
   gAngEl.style.transform=`rotate(${-g.a/D2R}deg)`;
   gTickEl.style.left=`calc(50% + ${nx*38}px)`;
-  gAngEl.style.background=gTickEl.style.background=col;
-  gAngEl.style.boxShadow=gTickEl.style.boxShadow=`0 0 ${er<=pf?9:5}px ${col}`;
+  gAngEl.style.background=col;gTickEl.style.borderColor=col;
+  gTickEl.style.boxShadow=er<=pf?`0 0 9px ${col}`:'none';
 }
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');toastT=1.4;}
 
