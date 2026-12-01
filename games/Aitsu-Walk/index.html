@@ -32,7 +32,7 @@ canvas,.pad{touch-action:none}
   color:#fff;font-size:12px;line-height:1.1;box-shadow:0 4px 0 #0004}
 .pad svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .pad.on{background:#ffffffa0;color:var(--ink)}
-#stick{position:fixed;z-index:3;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;
+#stick{position:fixed;z-index:3;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:160px;height:160px;border-radius:50%;
   background:#ffffff33;border:3px solid #ffffffb0;display:none;box-shadow:0 4px 0 #0004;touch-action:none}
 #stick::before{content:"";position:absolute;left:50%;top:50%;width:50%;height:0;border-top:2px dashed #ffffffa0;transform:translateY(-1px)}
 #stick .lbl{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:11px;color:#fff;opacity:.9}
@@ -71,13 +71,13 @@ canvas,.pad{touch-action:none}
 </div>
 <div id="toast"></div>
 
-<div id="stick"><div id="gauge"></div><div id="knob"></div><div class="lbl">かたむき</div></div>
+<div id="stick"><div id="gauge"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
 <div class="pad" id="go">GO!</div>
 
 <div class="menu show" id="title">
   <div class="logo"><small>あいつの</small><h1>ナナメウォーク</h1></div>
   <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
-  左のスティックを倒した向きに、あいつがかたむく。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
+  左のスティックを<b>左に倒すと角度が上がり、右に倒すと下がる</b>。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
   <b>GO!</b>で加速。
   坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
   空中でも角度を変えて、着地の地面に合わせよう。</div>
@@ -139,13 +139,14 @@ const LIVES=3;
 const pad={up:false,down:false,go:false}, key={up:false,down:false,go:false};
 const inp={get go(){return pad.go||key.go}};
 const stick={active:false,ang:0};
+const STICK_DEG=50*D2R; // スティックを端まで倒したときの角度（左＝上げる・右＝下げる）
 {
-  const el=$('stick'),kn=$('knob'),R=66;let pid=null;
+  const el=$('stick'),kn=$('knob'),R=52;let pid=null;
   const move=e=>{
     const r=el.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-    const len=Math.hypot(dx,dy),k=len>R?R/len:1;
-    kn.style.transform=`translate(${dx*k}px,${dy*k}px)`;
-    if(len>R*.22){stick.active=true;stick.ang=clamp(Math.atan2(-dy,Math.max(Math.abs(dx),1)),-AMAX,AMAX);}
+    const nx=clamp(dx/R,-1,1);
+    kn.style.transform=`translate(${nx*R}px,0)`;
+    stick.active=true;stick.ang=-nx*STICK_DEG; // 左に倒す＝角度が上がる、右＝下がる
   };
   el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;el.classList.add('on');try{el.setPointerCapture(pid)}catch(_){}move(e);});
   el.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e);});
@@ -159,7 +160,7 @@ function bindPad(el,k){
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,off));
 }
 bindPad($('go'),'go');
-const KEYS={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowRight:'go',KeyD:'go',Space:'go',KeyZ:'go'};
+const KEYS={ArrowUp:'up',KeyW:'up',ArrowLeft:'up',KeyA:'up',ArrowDown:'down',KeyS:'down',ArrowRight:'go',KeyD:'go',Space:'go',KeyZ:'go'};
 addEventListener('keydown',e=>{
   if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
   if(e.code==='Enter'&&mode==='title')start();
@@ -268,7 +269,7 @@ function cliffJump(d){
 }
 function genChunk(){
   const d=chunkN++;
-  const maxA=Math.min(20+d*1.8,48),minA=Math.min(12+d*.6,24);
+  const maxA=Math.min(20+d*1.8,46),minA=Math.min(12+d*.6,24);
   const rest=Math.max(150,360-d*12);
   flat(rest);
   let kind;
