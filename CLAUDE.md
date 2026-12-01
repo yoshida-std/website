@@ -3,7 +3,7 @@
 GitHub Pages で公開しているリポジトリ（公開元は `main`）。
 公開URL: `https://yoshida-std.github.io/website/`
 
-- `games/` … ブラウザゲーム（Aitsu-bom, Taijiros-yan, umi, Mogurush, judge2, Susume-Yusha, Horihori-Robo, Knife-Master, Chibiupa-Tank）
+- `games/` … ブラウザゲーム（Aitsu-bom, Taijiros-yan, umi, Mogurush, judge2, Susume-Yusha, Horihori-Robo, Knife-Master, Chibiupa-Tank, Aitsu-Walk）
 - `tools/` … 制作ツール（ys_*。`ys_promptManager` はAI指示文の管理（スマホ用、IndexedDB保存、画像→文の2段階コピー、生成物の記録、共有）。`ys_spriteSheetEditer` は すすめ！ゆうしゃ のキャラの絵のエディタ）
 - `portfolio/` … ヨシダスタジオのポートフォリオサイト（下の「ポートフォリオ」）
 - `common/line-promo/` … ゲームから LINE スタンプ／絵文字へ誘導する共通部品（下の「LINEスタンプ誘導」）
@@ -101,3 +101,4 @@ GitHub Pages で公開しているリポジトリ（公開元は `main`）。
 - `games/Susume-Yusha/CLAUDE.md` … すすめ！ゆうしゃ
 - `games/Knife-Master/CLAUDE.md` … ナイフマスター（某有名なカンフーゲームのナイフ使いが主人公の横画面アクション。ポートフォリオに公開済み）
 - `games/Chibiupa-Tank/CLAUDE.md` … ちびうぱのエサキャッチ！（水槽を泳ぐちびうぱでエサをキャッチする横画面ゲーム。全10ステージと「とことん」、ランキング、ポンプ・うんち・スポイト・ヌマエビ。ポートフォリオに公開済み）
+- `games/Aitsu-Walk/CLAUDE.md` … あいつが走る！（地面の角度に合わせてかたむけないと進めない、横スクロールの距離競争ゲーム。制作中でポートフォリオには未掲載）

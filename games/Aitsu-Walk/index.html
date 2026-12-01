@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>あいつが走る！</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b2350">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{--font:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN",sans-serif;--display:"Mochiy Pop One","M PLUS Rounded 1c",sans-serif;
+  --pink:#ff7fb6;--mint:#7fd6b0;--sky:#7cb8ff;--ink:#3d2f6b}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;
+  -webkit-touch-callout:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;background:#2b2350;font-family:var(--font);font-weight:800;color:#fff}
+button{touch-action:manipulation;font-family:inherit}
+img{-webkit-user-drag:none}
+canvas,.pad{touch-action:none}
+#c,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none;z-index:2}
+#glerr{position:fixed;z-index:9;inset:0;background:#2b2350;display:none;align-items:center;justify-content:center;text-align:center;font-size:16px;line-height:1.7;padding:20px}
+#hud{position:fixed;z-index:3;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
+  display:none;gap:8px;align-items:flex-start;pointer-events:none}
+.chip{background:#2b235099;border-radius:14px;padding:3px 12px;font-size:12px;line-height:1.2;white-space:nowrap}
+.chip b{font-size:22px;font-variant-numeric:tabular-nums;font-family:var(--display);font-weight:400}
+#lives{font-size:20px;color:var(--pink);letter-spacing:2px}
+#hud .sp{flex:1}
+#pauseBtn{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:0;background:#2b235099;color:#fff;font-size:15px;font-weight:800}
+#toast{position:fixed;z-index:3;left:0;right:0;top:28%;text-align:center;font-family:var(--display);font-size:34px;color:#fff;
+  text-shadow:0 3px 0 #ff7fb6,0 0 12px #0006;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.on{opacity:1}
+.pad{position:fixed;z-index:3;bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;
+  background:#ffffff40;border:3px solid #ffffffb0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;font-size:12px;line-height:1.1;box-shadow:0 4px 0 #0004}
+.pad svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.pad.on{background:#ffffffa0;color:var(--ink)}
+#stick{position:fixed;z-index:3;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;
+  background:#ffffff33;border:3px solid #ffffffb0;display:none;box-shadow:0 4px 0 #0004;touch-action:none}
+#stick::before{content:"";position:absolute;left:50%;top:50%;width:50%;height:0;border-top:2px dashed #ffffffa0;transform:translateY(-1px)}
+#stick .lbl{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:9px;color:#fff;opacity:.9}
+#gauge{position:absolute;left:50%;top:50%;width:50%;height:5px;margin-top:-2.5px;border-radius:4px;background:var(--pink);transform-origin:0 50%}
+#knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0005;opacity:.92}
+#stick.on{background:#ffffff66}
+#go{right:max(16px,env(safe-area-inset-right));width:84px;height:84px;background:#ff7fb688;border-color:#fff;font-family:var(--display);font-size:22px;font-weight:400}
+#go.on{background:#ff7fb6;color:#fff}
+.menu{position:fixed;z-index:5;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  background:#2b2350cc;text-align:center;padding:12px;box-sizing:border-box}
+.menu.show{display:flex}
+.logo small{display:block;font-size:20px;letter-spacing:4px;color:#ffd84d;font-family:var(--display);font-weight:400}
+.logo h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(40px,12vh,68px);line-height:1.1;color:#fff;text-shadow:0 4px 0 var(--pink),0 0 18px #0006}
+.how{font-size:clamp(11px,3.1vh,14px);line-height:1.55;color:#fff;background:#ffffff1f;border-radius:14px;padding:6px 14px;max-width:560px}
+.btn{border:0;border-radius:999px;padding:10px 30px;font-size:18px;font-weight:800;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c9578a;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c9578a}
+.btn.sub{background:#7a6cc0;box-shadow:0 5px 0 #4f4390;font-size:15px;padding:8px 22px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.big{font-family:var(--display);font-weight:400;font-size:clamp(34px,10vh,52px)}
+#rank{font-size:13px;line-height:1.6;background:#ffffff1f;border-radius:12px;padding:4px 16px;min-width:200px}
+#rank .me{color:#ffd84d}
+.copy{font-size:10px;color:#ffffffa0;margin-top:2px}
+#rot{position:fixed;z-index:9;inset:0;background:#2b2350;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:1.6}
+@media (orientation:portrait){#rot{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="fx"></canvas>
+<div id="glerr">3D表示（WebGL）が使えませんでした。<br>ブラウザを更新するか、別のブラウザで開いてください。</div>
+
+<div id="hud">
+  <div class="chip"><b id="dist">0</b> m</div>
+  <div class="chip">BEST <b id="best" style="font-size:16px">0</b> m</div>
+  <div class="chip">レーン <b id="laneNum" style="font-size:16px">2</b>/4</div>
+  <div class="sp"></div>
+  <div class="chip" id="lives">♥♥♥</div>
+  <button id="pauseBtn" aria-label="ポーズ">❚❚</button>
+</div>
+<div id="toast"></div>
+
+<div id="stick"><div id="gauge"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
+<div class="pad" id="go">GO!</div>
+
+<div class="menu show" id="title">
+  <div class="logo"><h1>あいつが走る！</h1></div>
+  <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
+  左のスティックを<b>左に倒すと角度が上がり、右に倒すと下がる</b>。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
+  <b>GO!</b>で加速。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。
+  坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
+  空中でも角度を変えて、着地の地面に合わせよう。</div>
+  <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
+  <div style="font-size:14px">ベスト <span id="titleBest">0</span> m</div>
+  <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
+</div>
+
+<div class="menu" id="pauseMenu">
+  <div class="big">ポーズ</div>
+  <div class="row"><button class="btn" id="resumeBtn">つづける</button><button class="btn sub" id="bgmBtn2">BGM: ON</button><button class="btn sub" id="toTitle1">タイトルへ</button></div>
+</div>
+
+<div class="menu" id="overMenu">
+  <div class="big">ゲームオーバー</div>
+  <div style="font-size:18px"><span id="overDist" class="big" style="font-size:44px">0</span> m <span id="newRec" style="color:#ffd84d"></span></div>
+  <div id="rank"></div>
+  <div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div>
+</div>
+
+<div id="rot">スマホを<br>よこ向きにしてね<br>↻</div>
+
+<script src="three.min.js"></script>
+<script>
+// ===== スマホ向けの抑止（ダブルタップ拡大・ピンチ・長押し・スクロール）=====
+const KEEP='button,.menu';
+document.addEventListener('touchstart',e=>{if(e.touches.length>1||!e.target.closest(KEEP))e.preventDefault();},{passive:false});
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTouchEnd<350&&!e.target.closest(KEEP))e.preventDefault();lastTouchEnd=t;},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{e.preventDefault();},{passive:false});
+
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const D2R=Math.PI/180;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+// ===== 調整値 =====
+const VH=360;                 // 画面の縦の世界サイズ
+const GRAV=850;               // 重力
+const VMAX=520, VMIN=130;      // 走る速さ（GOなしでも歩く速さ VMIN）
+const ACC=420, DEC=260;       // 加速・減速
+const PERF=3*D2R;            // ぴったり（最高速まで出せるズレ）
+const WIDE=26*D2R;            // 歩けるズレの限界（これを超えると進めない）
+const PERF_DOWN=6*D2R;        // 下り坂のぴったり（上りよりあまい）
+const WIDE_DOWN=55*D2R;       // 下り坂で歩けるズレの限界
+const TOL=10*D2R;             // 着地でこのズレまでは減速しない
+const LAND=50*D2R;            // 着地できるズレ（超えるとクラッシュ）
+const ROT=420*D2R;            // かたむく速さ（スティックの向きへ）
+const ROT_KEY=170*D2R;        // キーボードで角度を変える速さ
+const AMAX=80*D2R;            // かたむけられる限界
+const METER=40;               // 1m = 40px
+const START=120;              // スタート位置
+const HERO=1.35;              // あいつの大きさ
+const LIVES=3;
+const VCREST=330;             // 上り坂の頂上で飛び上がれる速さ
+const CREST_DROP=8*D2R;       // 頂上の角の角度の変わり方（これ以上で飛ぶ）
+
+// ===== 入力 =====
+const pad={up:false,down:false,go:false}, key={up:false,down:false,go:false};
+const inp={get go(){return pad.go||key.go}};
+const stick={active:false,ang:0,armed:true};
+const STICK_DEG=50*D2R; // スティックを端まで倒したときの角度（左＝上げる・右＝下げる）
+{
+  const el=$('stick'),kn=$('knob'),R=38;let pid=null;
+  const move=e=>{
+    const r=el.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const nx=clamp(dx/R,-1,1),ny=clamp(dy/R,-1,1),m=Math.hypot(nx,ny),k=m>1?1/m:1;
+    kn.style.transform=`translate(${nx*k*R}px,${ny*k*R}px)`;
+    stick.active=true;stick.ang=-nx*STICK_DEG; // 左に倒す＝角度が上がる、右＝下がる
+    // 上下にはじく＝となりのレーンへ（上＝奥、下＝手前）
+    if(Math.abs(ny)>.6&&stick.armed){stick.armed=false;tryLane(ny<0?1:-1);}
+    else if(Math.abs(ny)<.3)stick.armed=true;
+  };
+  el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;el.classList.add('on');try{el.setPointerCapture(pid)}catch(_){}move(e);});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e);});
+  const end=e=>{if(e.pointerId!==pid)return;pid=null;stick.active=false;stick.armed=true;el.classList.remove('on');kn.style.transform='';};
+  ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,end));
+}
+function bindPad(el,k){
+  const on=e=>{e.preventDefault();pad[k]=true;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){}};
+  const off=()=>{pad[k]=false;el.classList.remove('on')};
+  el.addEventListener('pointerdown',on);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,off));
+}
+bindPad($('go'),'go');
+// キー: ←/A=角度を上げる、→/D=下げる、↑/W=奥のレーン、↓/S=手前のレーン、Space/Z/X=GO
+const KEYS={ArrowLeft:'up',KeyA:'up',ArrowRight:'down',KeyD:'down',Space:'go',KeyZ:'go',KeyX:'go'};
+addEventListener('keydown',e=>{
+  if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
+  if(!e.repeat&&(e.code==='ArrowUp'||e.code==='KeyW')){tryLane(1);e.preventDefault();}
+  if(!e.repeat&&(e.code==='ArrowDown'||e.code==='KeyS')){tryLane(-1);e.preventDefault();}
+  if(e.code==='Enter'&&mode==='title')start();
+  if((e.code==='KeyP'||e.code==='Escape')&&(mode==='play'||mode==='pause'))togglePause();
+});
+addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;});
+
+// ===== 音（WebAudio の合成音）=====
+let ac=null,master=null,bgmOn=true,bgmTimer=0,bgmStep=0,bgmNext=0;
+function ensureAudio(){
+  if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);}
+  if(ac.state==='suspended')ac.resume();
+}
+function tone(f,t0,d,type,vol,f2){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
+  g.gain.setValueAtTime(vol||.1,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.02);
+}
+function se(n){
+  if(!ac)return;const t=ac.currentTime;
+  if(n==='step')tone(rnd(150,190),t,.05,'triangle',.06);
+  else if(n==='jump'){tone(300,t,.22,'square',.08,700);}
+  else if(n==='land'){tone(160,t,.12,'triangle',.14,70);}
+  else if(n==='crash'){tone(260,t,.5,'sawtooth',.12,50);tone(120,t,.4,'square',.08,40);}
+  else if(n==='splash'){tone(500,t,.35,'sine',.12,90);}
+  else if(n==='lane'){tone(420,t,.1,'triangle',.08,640);}
+  else if(n==='bump'){tone(130,t,.12,'square',.09,70);}
+  else if(n==='ding'){tone(880,t,.12,'square',.07);tone(1320,t+.1,.25,'square',.07);}
+  else if(n==='ok'){tone(660,t,.08,'square',.07);tone(990,t+.08,.12,'square',.07);}
+}
+const MEL=[0,null,2,null,4,null,7,4, 2,null,4,2,0,null,null,null, 0,null,2,null,4,null,7,9, 7,null,4,null,2,null,null,null];
+const BASS=[0,-3,-7,-5];
+function bgmTick(){
+  if(!ac||!bgmOn||mode==='pause'||document.hidden)return;
+  const sp=60/136/2;
+  if(bgmNext<ac.currentTime)bgmNext=ac.currentTime+.05;
+  while(bgmNext<ac.currentTime+.25){
+    const s=bgmStep%32,bar=Math.floor(s/8);
+    const m=MEL[s];
+    if(m!==null)tone(440*Math.pow(2,(72+m-69)/12),bgmNext,sp*1.6,'square',.035);
+    if(s%2===0)tone(440*Math.pow(2,(40+BASS[bar]-69)/12),bgmNext,sp*1.8,'triangle',.11);
+    if(s%4===2)tone(8000,bgmNext,.03,'square',.012);
+    bgmNext+=sp;bgmStep++;
+  }
+}
+setInterval(bgmTick,60);
+function setBgm(v){bgmOn=v;const t='BGM: '+(v?'ON':'OFF');$('bgmBtn1').textContent=t;$('bgmBtn2').textContent=t;bgmStep=0;}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(ac)ac.suspend();if(mode==='play')togglePause();}else if(ac&&mode!=='pause')ac.resume();
+});
+
+// ===== 地形（4レーン。レーンごとに独立した地形）=====
+const NL=4;                   // レーンの数
+const LANE_D=84;              // レーンの間隔（奥行き）
+const LANE_W=LANE_D;          // 走路の幅（奥行き）。レーンの間隔と同じ＝溝なしでつながる
+const LANE_T=.22;             // レーンを移る時間（秒）
+const lanes=[];               // {segs}（4レーンとも同じ上り下り。ところどころ、あるレーンだけ穴や壁）
+const course={segs:[],x:-400,y:0,n:0,copied:0}; // 共通コース（生成の続きと、レーンへ配った数）
+let segs=null,genX=0,genY=0,chunkN=0; // 生成中の作業用（genInCourse の中だけ使う）
+function addSeg(x0,y0,x1,y1){segs.push({x0,y0,x1,y1,ang:Math.atan2(y0-y1,x1-x0),mesh:null});}
+function flat(len){
+  const l=segs[segs.length-1];
+  if(l&&l.ang===0&&l.x1===genX&&l.y1===genY){l.x1+=len;genX+=len;return;} // 続く平地は1本にまとめる
+  addSeg(genX,genY,genX+len,genY);genX+=len;
+}
+function slope(len,deg){ // deg: 上りが正
+  const a=deg*D2R,dx=len*Math.cos(a),dy=len*Math.sin(a);
+  addSeg(genX,genY,genX+dx,genY-dy);genX+=dx;genY-=dy;
+}
+function genInCourse(fn){
+  segs=course.segs;genX=course.x;genY=course.y;chunkN=course.n;
+  fn();
+  course.x=genX;course.y=genY;course.n=chunkN;segs=null;
+}
+function gAt(s,x){return s.y0+(s.y1-s.y0)*((x-s.x0)/(s.x1-s.x0));}
+function segAtL(l,x){
+  const a=lanes[l].segs;let lo=0,hi=a.length-1,r=-1;
+  while(lo<=hi){const m=(lo+hi)>>1;if(a[m].x0<=x){r=m;lo=m+1}else hi=m-1;}
+  if(r<0)return null;const s=a[r];return x<=s.x1?s:null;
+}
+function segAt(x){return segAtL(P.lane,x);}
+// 角度 a・速さ v で飛び出して、drop だけ低い地面に着くまでに進む距離
+function flightRange(v,a,drop){
+  let x=0,y=0,vx=v*Math.cos(a),vy=-v*Math.sin(a);const dt=1/240;
+  for(let i=0;i<4800;i++){vy+=GRAV*dt;x+=vx*dt;y+=vy*dt;if(vy>0&&y>=drop)return x;}
+  return x;
+}
+const vAvail=L=>Math.min(VMAX,Math.sqrt(2*ACC*L)); // 長さ L を走って出せる最高速
+
+function hill(minA,maxA,sc){
+  const base=genY;
+  slope(rnd(140,260)*sc,rnd(minA,maxA));
+  if(Math.random()<.4)slope(rnd(80,150),rnd(minA,maxA));
+  if(Math.random()<.5)flat(rnd(50,130));
+  const a2=rnd(minA,maxA);slope((base-genY)/Math.sin(a2*D2R),-a2);
+}
+function valley(minA,maxA){
+  const base=genY;slope(rnd(150,260),-rnd(minA,maxA));
+  flat(rnd(70,150));
+  const a2=rnd(minA,maxA);slope((genY-base)/Math.sin(a2*D2R),a2);
+}
+function rampJump(d,minA,maxA,tight){
+  const th=rnd(Math.max(minA,18),maxA),L=rnd(230,380),vA=vAvail(L);
+  const f=Math.min(.8,rnd(.5,.74)+d*.008);
+  slope(L,th);
+  const drop=rnd(10,110),a=th*D2R;
+  const gap=flightRange(f*vA,a,drop),over=flightRange(vA,a,drop)-gap;
+  genX+=gap;genY+=drop;
+  if(tight){ // せまい足場のあとにもう1つ穴
+    flat(Math.max(160,over*.55+70));
+    const d2=rnd(10,50),g2=flightRange(130,0,d2); // 着地で減速しても渡れる幅
+    genX+=g2;genY+=d2;flat(320);
+  }else{
+    flat(Math.max(320,over*1.3+170));
+    if(d>=3&&genY<150&&Math.random()<.4)slope(rnd(250,400),-rnd(10,maxA*.8));
+  }
+}
+function cliffJump(d){
+  const run=Math.max(300,0);flat(run);
+  const drop=Math.min(rnd(30,170),Math.max(10,220-genY)),f=rnd(.5,.85);
+  const vA=vAvail(run),gap=flightRange(f*vA,0,drop),over=flightRange(vA,0,drop)-gap;
+  genX+=gap;genY+=drop;flat(Math.max(300,over*1.3+170));
+}
+function genChunk(){
+  const d=chunkN++;
+  const maxA=Math.min(20+d*1.8,46),minA=Math.min(12+d*.6,24);
+  const rest=Math.max(200,400-d*12);
+  flat(rest);
+  let kind;
+  if(genY<-250)kind='descend';
+  else if(genY>140)kind='climb';
+  else{
+    const o=[['hill',3],['valley',2.5]];
+    if(d>=1)o.push(['ramp',4]);
+    if(d>=2)o.push(['cliff',3]);
+    if(d>=3)o.push(['saw',2]);
+    if(d>=4)o.push(['tight',3]);
+    let sum=o.reduce((s,x)=>s+x[1],0),r=Math.random()*sum;kind=o[0][0];
+    for(const x of o){if(r<x[1]){kind=x[0];break}r-=x[1];}
+    if(d===0)kind=Math.random()<.5?'hill':'valley';
+  }
+  if(kind==='hill')hill(minA,maxA,1);
+  else if(kind==='valley')valley(minA,maxA);
+  else if(kind==='saw'){hill(minA,maxA,.7);flat(rnd(50,90));hill(minA,maxA,.7);}
+  else if(kind==='ramp'){if(genY-300<-420)kind='descend';else rampJump(d,minA,maxA,false);}
+  else if(kind==='tight'){if(genY-300<-420)kind='descend';else rampJump(d,minA,maxA,true);}
+  else if(kind==='cliff')cliffJump(d);
+  if(kind==='descend'){const a=rnd(minA,maxA);slope((-genY)/Math.sin(a*D2R)+0,-a);}
+  if(kind==='climb'){const a=rnd(minA,maxA);slope((genY+20)/Math.sin(a*D2R),a);}
+  flat(rnd(60,120));
+}
+// 平らな所に、あるレーンだけ穴・壁をつくる（通れるレーンが必ず残る）
+function makeHazard(ms,prev){
+  const len=ms.x1-ms.x0;
+  if(ms.ang!==0||ms.x0<900||len<360)return null;
+  // ジャンプの着地点にはつくらない: 手前が崖・穴なら450px、上り坂の頂上なら380px、それ以外は150pxあける
+  let safe=150;
+  if(!prev||prev.x1!==ms.x0||ms.y0-prev.y1>6)safe=450;
+  else if(prev.ang>.1)safe=380;
+  if(Math.random()>.28+Math.min(.3,course.n*.015))return null; // 進むほど増える（最大 .58）
+  const set=new Set(),cnt=Math.random()<.65?1:2;
+  while(set.size<cnt)set.add((Math.random()*NL)|0);
+  const end=ms.x1-150; // 終わりの150pxはあけておく
+  if(Math.random()<.5){ // 穴: 速さがあれば飛び越せる細い穴（助走は300px以上）
+    const g=rnd(52,72),lo=ms.x0+Math.max(300,safe),room=end-lo-g;if(room<0)return null;
+    return {type:'pit',set,p:lo+rnd(0,room),g};
+  }
+  const lo=ms.x0+safe,w=Math.min(rnd(90,170),end-lo);if(w<80)return null; // 壁: 高い段差
+  return {type:'wall',set,p:lo+rnd(0,end-lo-w),w,h:rnd(40,80)};
+}
+function emitToLanes(ms,prev){
+  const hz=makeHazard(ms,prev);
+  for(let l=0;l<NL;l++){
+    const A=lanes[l].segs,add=(x0,y0,x1,y1,k)=>A.push({x0,y0,x1,y1,ang:Math.atan2(y0-y1,x1-x0),mesh:null,hz:k||null});
+    if(hz&&hz.set.has(l)){
+      if(hz.type==='pit'){add(ms.x0,ms.y0,hz.p,ms.y0);add(hz.p+hz.g,ms.y0,ms.x1,ms.y1);}
+      else{add(ms.x0,ms.y0,hz.p,ms.y0);add(hz.p,ms.y0-hz.h,hz.p+hz.w,ms.y0-hz.h,'wall');add(hz.p+hz.w,ms.y0,ms.x1,ms.y1);}
+    }else add(ms.x0,ms.y0,ms.x1,ms.y1);
+  }
+}
+function ensureGen(x){
+  genInCourse(()=>{while(genX<x+2400)genChunk();});
+  // 次の区間ができたものから、レーンへ配る
+  while(course.copied<course.segs.length-1){
+    const i=course.copied++;emitToLanes(course.segs[i],course.segs[i-1]||null);
+  }
+  for(let l=0;l<NL;l++){
+    const a=lanes[l].segs;let k=0;
+    while(k<a.length-4&&a[k].x1<x-1600)k++;
+    if(k>0){for(let i=0;i<k;i++)dropMesh(a[i]);a.splice(0,k);}
+  }
+  let k=0;while(k<course.copied-2&&course.segs[k].x1<x-1700)k++;
+  if(k>0){course.segs.splice(0,k);course.copied-=k;}
+}
+
+// ===== ゲームの状態 =====
+let mode='title'; // title / play / pause / over
+const P={lane:1,swTo:-1,swT:0,zv:0,tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
+let lead=.35,lives=LIVES,bestX=0,cp=START+100,cpLane=1,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
+let ranks=[];
+try{ranks=JSON.parse(localStorage.getItem('aitsuWalk.rank')||'[]').filter(n=>typeof n==='number');}catch(_){}
+const bestM=()=>ranks.length?ranks[0]:0;
+function saveRank(m){
+  const isNew=m>0&&m>bestM();
+  if(m>0){ranks.push(m);ranks.sort((a,b)=>b-a);ranks=ranks.slice(0,5);}
+  try{localStorage.setItem('aitsuWalk.rank',JSON.stringify(ranks));}catch(_){}
+  return isNew;
+}
+const distM=()=>Math.max(0,Math.floor((bestX-START)/METER));
+
+function resetWorld(){
+  for(const L of lanes)for(const sg of L.segs)dropMesh(sg);
+  lanes.length=0;
+  for(let l=0;l<NL;l++)lanes.push({segs:[]});
+  Object.assign(course,{segs:[],x:-400,y:0,n:0,copied:0});
+  genInCourse(()=>flat(900));
+  Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0});
+  ensureGen(START);
+  lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+280;
+  camY=P.y;timeAll=0;lastMilestone=0;
+}
+function start(){
+  ensureAudio();resetWorld();mode='play';
+  $('title').classList.remove('show');$('overMenu').classList.remove('show');$('pauseMenu').classList.remove('show');
+  showPlayUI(true);updateHud(true);se('ok');
+}
+function showPlayUI(on){
+  $('hud').style.display=on?'flex':'none';
+  $('stick').style.display=on?'block':'none';$('go').style.display=on?'flex':'none';
+}
+function toTitle(){
+  mode='title';resetWorld();showPlayUI(false);
+  $('pauseMenu').classList.remove('show');$('overMenu').classList.remove('show');$('title').classList.add('show');
+  $('titleBest').textContent=bestM();
+}
+function togglePause(){
+  if(mode==='play'){mode='pause';$('pauseMenu').classList.add('show');if(ac)ac.suspend();}
+  else if(mode==='pause'){mode='play';$('pauseMenu').classList.remove('show');if(ac)ac.resume();}
+}
+function gameOver(){
+  mode='over';showPlayUI(false);
+  const m=distM(),isNew=saveRank(m);
+  $('overDist').textContent=m;$('newRec').textContent=isNew?'NEW RECORD!':'';
+  let h='',marked=false;
+  ranks.forEach((r,i)=>{const me=!marked&&r===m;if(me)marked=true;h+=`<div class="${me?'me':''}">${i+1}位　${r} m${me?' ◀':''}</div>`;});
+  $('rank').innerHTML=h||'';
+  $('overMenu').classList.add('show');
+}
+$('startBtn').onclick=start;$('retryBtn').onclick=start;
+$('resumeBtn').onclick=togglePause;$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();togglePause();});
+$('toTitle1').onclick=toTitle;$('toTitle2').onclick=toTitle;
+$('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
+
+// ===== 1フレーム分の動き =====
+function steer(dt){
+  const kr=(key.up?1:0)-(key.down?1:0);
+  if(kr)P.tgt=clamp(P.tgt+kr*ROT_KEY*dt,-AMAX,AMAX);
+  if(stick.active)P.tgt=stick.ang;
+  const d=P.tgt-P.a,m=ROT*dt;
+  P.a+=Math.abs(d)<=m?d:Math.sign(d)*m;
+}
+function respawn(){
+  P.lane=cpLane;P.swTo=-1;P.zv=laneZ(P.lane);
+  P.x=cp;const s=segAt(cp);P.y=s?gAt(s,cp):P.gy0;
+  Object.assign(P,{a:0,tgt:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0});
+  wy=P.y+280;camY=P.y;
+}
+// ===== レーンの移動 =====
+function tryLane(dir){
+  if(mode!=='play'||P.swTo>=0||P.st==='crash')return;
+  const t=P.lane+dir;if(t<0||t>=NL)return;
+  P.swTo=t;P.swT=0;se('lane');
+}
+function finishSwitch(){
+  const t=P.swTo;P.swTo=-1;
+  if(P.st==='air'){P.lane=t;return;} // 空中で移ったら、新しいレーンで着地判定
+  const cs=segAt(P.x),s=segAtL(t,P.x),ang=cs?cs.ang:0;
+  if(!s){ // 穴の上: 落ちる
+    P.lane=t;P.st='air';P.vx=P.v*Math.cos(ang);P.vy=-P.v*Math.sin(ang);P.v=0;airT=0;return;
+  }
+  const dy=gAt(s,P.x)-P.y;
+  if(dy<-10){P.v*=.4;se('bump');return;} // となりの地面が高くて、ぶつかる（もとのレーンにもどる）
+  P.lane=t;
+  if(dy>6){P.st='air';P.vx=P.v*Math.cos(ang);P.vy=-P.v*Math.sin(ang);P.v=0;airT=0;} // となりが低い: 落ちる
+  else{P.y=gAt(s,P.x);P.gy0=P.y;}
+}
+function crash(kind){
+  P.swTo=-1;P.st='crash';P.kind=kind;P.t=0;
+  if(kind==='splash'){P.vx*=.2;P.vy=Math.max(P.vy*.3,40);se('splash');}
+  else{P.vy=-260;P.vx=-70;P.spin=rnd(5,8)*(Math.random()<.5?-1:1);se('crash');shake=.35;}
+}
+function takeoff(seg,adv){
+  P.x=seg.x1;P.y=seg.y1;P.st='air';P.vx=adv*Math.cos(seg.ang);P.vy=-adv*Math.sin(seg.ang);P.v=0;airT=0;
+  if(adv>60)se('jump');
+}
+// いま合わせるべき地面の角度。下り坂の手前（120px以内）では、手前の地面と下り坂のどちらに合わせてもよい（先に傾けておける）
+function groundRef(seg,x){
+  let ang=seg.ang,dn=seg.ang<-.02;
+  if(seg.x1-x<120){
+    const n=segAt(seg.x1+.01);
+    if(n&&n.x0<=seg.x1+.5&&Math.abs(n.y0-seg.y1)<=6&&n.ang<seg.ang-.02){
+      dn=true;if(Math.abs(P.a-n.ang)<Math.abs(P.a-seg.ang))ang=n.ang;
+    }
+  }
+  return {ang,dn};
+}
+function stepGround(dt){
+  let seg=segAt(P.x);
+  if(!seg){P.st='air';P.vx=P.v;P.vy=0;return;}
+  const ref=groundRef(seg,P.x),dn=ref.dn,perf=dn?PERF_DOWN:PERF,wide=dn?WIDE_DOWN:WIDE; // 下りは判定をあまく
+  const err=Math.abs(P.a-ref.ang),ok=err<=wide;
+  const q=1-clamp((err-perf)/(wide-perf),0,1);
+  const base=dn?300:150; // 下りはずれても速さが落ちにくい
+  const vcap=base+(VMAX-base)*Math.pow(q,1.5); // ぴったりほど高い上限
+  if(ok){
+    P.blocked=0;
+    if(P.v>vcap)P.v=Math.max(vcap,P.v-(dn?250:700)*dt);
+    else if(inp.go)P.v=Math.min(vcap,P.v+ACC*dt);
+    else P.v=P.v>VMIN?Math.max(VMIN,P.v-DEC*dt):Math.min(VMIN,P.v+ACC*dt);
+  }else{P.v=Math.max(0,P.v-1400*dt);P.blocked+=dt;}
+  const adv=ok?P.v:0;
+  P.phase+=dt*(ok?8+P.v/28:(P.blocked>0?14:0));
+  P.stepAcc+=adv*dt;if(P.stepAcc>38){P.stepAcc=0;se('step');}
+  const nx=P.x+adv*dt*Math.cos(seg.ang);
+  if(nx>=seg.x1){
+    const nxt=segAt(seg.x1+.01);
+    if(nxt&&nxt.x0<=seg.x1+.5){
+      const dy=nxt.y0-seg.y1;
+      if(dy>6){takeoff(seg,adv);return;}
+      if(dy<-6){ // 壁（高い段差）: 速いとクラッシュ、遅ければ止まるだけ（レーンを移れば抜けられる）
+        P.x=seg.x1-.01;P.y=gAt(seg,P.x);
+        if(adv>=180){crash('wall');return;}
+        P.v=0;return;
+      }
+      // 上り坂の頂上の角: 速ければ、坂の角度のまま飛び上がる
+      if(seg.ang>.1&&seg.ang-nxt.ang>CREST_DROP&&adv>=VCREST){takeoff(seg,adv);return;}
+      P.x=nx;
+    }else{takeoff(seg,adv);return;}
+  }else P.x=nx;
+  const s2=segAt(P.x)||seg;P.y=gAt(s2,P.x);P.gy0=P.y;
+  // チェックポイント: 平らな足場に入ったらその頭
+  if(s2.ang===0&&!s2.hz&&s2!==cpSeg&&s2.x1-s2.x0>=120&&P.x>=s2.x0+10){cpSeg=s2;cp=s2.x0+30;cpLane=P.lane;}
+}
+function stepAir(dt){
+  airT+=dt;
+  steer(dt);
+  const n=Math.max(1,Math.ceil(dt*180)),h=dt/n;
+  for(let i=0;i<n;i++){
+    P.vy+=GRAV*h;const py=P.y;P.x+=P.vx*h;P.y+=P.vy*h;
+    const seg=segAt(P.x);
+    if(seg){
+      const gy=gAt(seg,P.x);
+      if(P.y>=gy){
+        if(py<=gy+10){land(seg,gy);return;}
+        crash('wall');return;
+      }
+    }
+    if(P.y>wy){crash('splash');return;}
+  }
+}
+function land(seg,gy){
+  const err=Math.abs(P.a-seg.ang);
+  if(err>LAND){P.y=gy;crash('hard');return;}
+  const dot=P.vx*Math.cos(seg.ang)-P.vy*Math.sin(seg.ang);
+  P.v=clamp(dot,0,VMAX);if(err>WIDE)P.v*=.35;else if(err>TOL)P.v*=.6;
+  P.y=gy;P.gy0=gy;P.st='ground';P.blocked=0;se('land');
+  if(airT>.5)shake=.12;
+}
+function stepCrash(dt){
+  P.t+=dt;
+  if(P.kind==='splash'){P.vy*=.96;P.y+=P.vy*dt;P.x+=P.vx*dt;P.vx*=.97;}
+  else{P.vy+=GRAV*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;P.a+=P.spin*dt;}
+  if(P.t>(P.kind==='splash'?1:1.25)){
+    lives--;updateHud(true);
+    if(lives<=0)gameOver();else respawn();
+  }
+}
+function updateHud(force){
+  const m=distM();
+  if(force||$('dist').textContent!=m)$('dist').textContent=m;
+  $('best').textContent=Math.max(bestM(),m);
+  $('laneNum').textContent=(P.swTo>=0?P.swTo:P.lane)+1;
+  if(force)$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,LIVES-lives));
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');toastT=1.4;}
+
+function update(dt){
+  timeAll+=dt;
+  if(mode==='play'){
+    ensureGen(P.x);
+    if(P.st==='ground'){
+      steer(dt);
+      stepGround(dt);
+    }else if(P.st==='air')stepAir(dt);
+    else stepCrash(dt);
+    if(P.swTo>=0){P.swT+=dt;if(P.swT>=LANE_T)finishSwitch();}
+    if(P.st!=='crash'&&P.x>bestX)bestX=P.x;
+    const m=distM();
+    if(m>=lastMilestone+100){lastMilestone=Math.floor(m/100)*100;toast(lastMilestone+'m!');se('ding');}
+    updateHud(false);
+  }else if(mode==='title'){
+    P.a=.3*Math.sin(timeAll*2);P.phase+=dt*3;
+  }
+  // 水面とカメラの追従
+  const wyT=P.gy0+280;wy+=(wyT-wy)*Math.min(1,3*dt);
+  const sp=Math.abs(P.st==='air'?P.vx:P.v)/VMAX;
+  lead+=(clamp(sp,0,1)-lead)*Math.min(1,2*dt);
+  const ty=Math.min(P.y,P.gy0+120);
+  camY+=(ty-camY)*Math.min(1,6*dt);
+  // あいつの奥行き（レーン間はなめらかに）
+  if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1),e=k*k*(3-2*k);P.zv=laneZ(P.lane)+(laneZ(P.swTo)-laneZ(P.lane))*e;}
+  else P.zv=laneZ(P.lane);
+  $('gauge').style.transform=`rotate(${-P.a/D2R}deg)`;
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
+  if(shake>0)shake-=dt;
+}
+
+// ===== 描画（Three.js。斜め上からの俯瞰）=====
+const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
+let cssW=0,cssH=0,dpr=1;
+let renderer=null,scene,camera,terrain,waterMesh,heroGroup,heroMesh,heroTex,hcv,hctx,shadowGroup,shadowMesh;
+const laneMats=[],laneSides=[];
+const laneZ=l=>-l*LANE_D;
+const CAM={ahead:130,dy:360,dz:570,yaw:40,tz:54,fov:36,look:0,speedAhead:80}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
+const camTarget=new THREE.Vector3(),camPos=new THREE.Vector3(),vtmp=new THREE.Vector3();
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);cssW=innerWidth;cssH=innerHeight;
+  fx.width=Math.round(cssW*dpr);fx.height=Math.round(cssH*dpr);
+  if(renderer){renderer.setPixelRatio(Math.min(dpr,1.75));renderer.setSize(cssW,cssH,false);camera.aspect=cssW/cssH;camera.updateProjectionMatrix();}
+}
+function initGL(){
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}
+  catch(e){$('glerr').style.display='flex';return false;}
+  renderer.setClearColor(0xd8efff);
+  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd8efff,1000,3200);
+  camera=new THREE.PerspectiveCamera(40,16/9,10,8000);
+  scene.add(new THREE.AmbientLight(0xffffff,.7));
+  const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-400,900,700);scene.add(dl);
+  terrain=new THREE.Group();scene.add(terrain);
+  for(let l=0;l<NL;l++){laneMats.push(new THREE.MeshLambertMaterial({vertexColors:true})); // 天面
+    laneSides.push(new THREE.MeshLambertMaterial({vertexColors:true}));}               // 側面（前面・左右）
+  waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({color:0x4aa8e0}));
+  waterMesh.rotation.x=-Math.PI/2;scene.add(waterMesh);
+  // あいつ（絵を貼った板。地面にめり込んで見えないよう、奥行きの判定なしで重ねる）
+  hcv=document.createElement('canvas');hcv.width=hcv.height=160;hctx=hcv.getContext('2d');
+  heroTex=new THREE.CanvasTexture(hcv);heroTex.generateMipmaps=false;heroTex.minFilter=THREE.LinearFilter;
+  const hm=new THREE.MeshBasicMaterial({map:heroTex,transparent:true,depthTest:false,fog:false});
+  heroMesh=new THREE.Mesh(new THREE.PlaneGeometry(160/HK,160/HK),hm);
+  heroMesh.position.y=18.75;heroMesh.renderOrder=10;
+  heroGroup=new THREE.Group();heroGroup.add(heroMesh);scene.add(heroGroup);
+  // 影
+  shadowGroup=new THREE.Group();
+  shadowMesh=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
+  shadowMesh.rotation.x=-Math.PI/2;shadowMesh.scale.set(26,11,1);
+  shadowGroup.add(shadowMesh);scene.add(shadowGroup);
+  resize();
+  return true;
+}
+const SLAB=170;       // 走路の厚み
+const HERO_VIEW=1.3; // 画面で見やすいよう、あいつの板を大きめに
+const HK=2.4; // あいつの板：1ワールド単位あたりの画素数
+
+// 地面の1区間 → 立体（上面・前面・左右の側面）
+function buildSegMesh(l,sg){
+  const z=laneZ(l),zf=z+LANE_W/2,zb=z-LANE_W/2;
+  const t0=-sg.y0,t1=-sg.y1,bot=-(Math.max(sg.y0,sg.y1)+SLAB),bd=14; // 走路の厚み SLAB（水の上にうく）
+  const pos=[],col=[],idx=[];
+  const quad=(a,b,c,d,k)=>{const i=pos.length/3;for(const v of [a,b,c,d]){pos.push(v[0],v[1],v[2]);col.push(k[0],k[1],k[2]);}idx.push(i,i+1,i+2,i,i+2,i+3);};
+  let G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
+  if(sg.hz==='wall'){G1=[.98,.55,.45];G2=[.84,.36,.30];SO=[.86,.42,.36];SO2=[.76,.34,.30];SS=[.62,.28,.25];} // 壁は赤っぽい色
+  const x0=sg.x0,x1=sg.x1;
+  const LN=[.94,1,.96],ew=2.5; // レーンの境目に、細い白線（溝のかわり）
+  quad([x0,t0,zf],[x1,t1,zf],[x1,t1,zf-ew],[x0,t0,zf-ew],LN);                   // 上：手前の線
+  quad([x0,t0,zf-ew],[x1,t1,zf-ew],[x1,t1,zb+ew],[x0,t0,zb+ew],G1);             // 上：走路
+  quad([x0,t0,zb+ew],[x1,t1,zb+ew],[x1,t1,zb],[x0,t0,zb],LN);                   // 上：奥の線
+  quad([x0,t0,zf],[x0,t0-bd,zf],[x1,t1-bd,zf],[x1,t1,zf],G2);                   // 前：草
+  const nb=Math.max(1,Math.floor((Math.max(sg.y0,sg.y1)+SLAB-Math.max(-t0,-t1)-bd)/30)); // 前：土（しま）
+  for(let k=0;k<5;k++){
+    const a=t0-bd-k*30,b=t1-bd-k*30,last=k===4;
+    quad([x0,a,zf],[x0,last?bot:a-30,zf],[x1,last?bot:b-30,zf],[x1,b,zf],k%2?SO2:SO);
+  }
+  quad([x0,t0,zb],[x0,t0-bd,zb],[x0,t0-bd,zf],[x0,t0,zf],G2);                   // 左：草
+  quad([x0,t0-bd,zb],[x0,bot,zb],[x0,bot,zf],[x0,t0-bd,zf],SS);                 // 左：土
+  quad([x1,t1,zf],[x1,t1-bd,zf],[x1,t1-bd,zb],[x1,t1,zb],G2);                   // 右：草
+  quad([x1,t1-bd,zf],[x1,bot,zf],[x1,bot,zb],[x1,t1-bd,zb],SS);                 // 右：土
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  g.addGroup(0,18,0);g.addGroup(18,idx.length-18,1); // 0=天面（最初の3面）、1=側面
+  const m=new THREE.Mesh(g,[laneMats[l],laneSides[l]]);terrain.add(m);return m;
+}
+function dropMesh(sg){if(sg.mesh){terrain.remove(sg.mesh);sg.mesh.geometry.dispose();sg.mesh=null;}}
+function syncMeshes(){
+  const a=P.x-1100,b=P.x+2800;
+  for(let l=0;l<lanes.length;l++){
+    for(const sg of lanes[l].segs){
+      const vis=sg.x1>a&&sg.x0<b;
+      if(vis&&!sg.mesh)sg.mesh=buildSegMesh(l,sg);
+      else if(!vis&&sg.mesh)dropMesh(sg);
+    }
+  }
+}
+
+function heroDraw(g,sc,phase,moving,air){
+  g.save();g.scale(sc,sc);
+  g.lineWidth=2;g.lineJoin='round';g.strokeStyle='#000';
+  const blob=f=>{g.fillStyle='#fff';f();g.fill();g.stroke();};
+  let ph=moving?Math.sin(phase):0;if(air)ph=.9;
+  const lx=ph*3,rx=-ph*3,ly=-Math.max(0,ph)*2,ry=-Math.max(0,-ph)*2;
+  g.fillStyle='#000';g.beginPath();g.ellipse(-5+lx,14.6+ly,4.6,1.5,0,0,7);g.ellipse(6+rx,14.6+ry,4.2,1.5,0,0,7);g.fill();
+  blob(()=>{g.beginPath();g.ellipse(-4.5+lx,12+ly,3.2,2.6,.3,0,7);});
+  blob(()=>{g.beginPath();g.ellipse(6+rx,12+ry,2.8,2.6,-.3,0,7);});
+  blob(()=>{g.beginPath();g.ellipse(-10.5-ph*1.2,4+ph*1.2,3.4,3,0,0,7);});
+  blob(()=>{g.beginPath();g.ellipse(11.5+ph*1.2,3.5-ph*1.2,3.4,3,0,0,7);});
+  blob(()=>{g.beginPath();g.moveTo(-8,-6);g.bezierCurveTo(-13,0,-11,9,-5,11.5);g.bezierCurveTo(0,13.5,6,13,9.5,9);
+    g.bezierCurveTo(12,5,11.5,-3,10,-7);g.closePath();});
+  blob(()=>{g.beginPath();g.moveTo(-8,-6);g.bezierCurveTo(-6,-15,8,-16,11,-6);g.bezierCurveTo(5,-8,-2,-7,-8,-6);g.closePath();});
+  g.fillStyle='#000';g.beginPath();g.moveTo(-6,-8.5);g.bezierCurveTo(-10,-10,-15,-9.5,-15,-7.5);g.bezierCurveTo(-14.5,-5.5,-11,-4.5,-8,-5);g.closePath();g.fill();g.stroke();
+  for(const ex of [-4.6,1.2]){
+    g.fillStyle='#fff';g.beginPath();g.ellipse(ex,-1.5,2.8,3.2,0,0,7);g.fill();g.lineWidth=1.6;g.stroke();
+    g.beginPath();g.moveTo(ex-2.8,-1.6);g.lineTo(ex+2.8,-1.6);g.stroke();
+    g.fillStyle='#000';g.beginPath();g.arc(ex+.3,-1,1.4,0,Math.PI);g.fill();
+  }
+  g.restore();
+}
+// ワールド（x, y下向き, z）→ 画面の座標
+function toScreen(x,y,z){
+  vtmp.set(x,-y,z).project(camera);
+  return [(vtmp.x*.5+.5)*cssW,(-vtmp.y*.5+.5)*cssH,vtmp.z];
+}
+
+function render(){
+  if(!renderer)return;
+  syncMeshes();
+  // カメラ（斜め上から。速いほど先を広く見る）
+  const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
+  const shx=shake>0?(Math.random()-.5)*10:0,shy=shake>0?(Math.random()-.5)*8:0;
+  const cxp=P.x+CAM.ahead+CAM.speedAhead*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
+  if(camera.fov!==CAM.fov){camera.fov=CAM.fov;camera.updateProjectionMatrix();}
+  camPos.set(cxp+shx,-camY+CAM.dy+shy,zc+CAM.dz);
+  camTarget.set(cxp+CAM.yaw,-camY+CAM.look+shy,zc-CAM.tz);
+  camera.position.copy(camPos);camera.lookAt(camTarget);
+  // 水・レーンの明るさ
+  waterMesh.position.set(P.x+900,-wy,laneZ(1.5)-600);
+  const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
+  for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
+  // あいつ
+  const moving=P.st==='ground'&&(P.v>1||P.blocked>0)||mode==='title';
+  hctx.clearRect(0,0,160,160);hctx.save();hctx.translate(80,76);
+  heroDraw(hctx,HERO*HK,P.phase,moving,P.st==='air');
+  hctx.restore();heroTex.needsUpdate=true;
+  heroGroup.position.set(P.x,-P.y,P.zv+2);heroGroup.rotation.z=P.a;heroGroup.scale.setScalar(HERO_VIEW);
+  // 影（いるレーンの地面の上）
+  const gs=P.st==='crash'&&P.kind==='splash'?null:segAt(P.x);
+  if(gs){const gy=gAt(gs,P.x);shadowGroup.visible=true;shadowGroup.position.set(P.x,-gy+1.2,P.zv);shadowGroup.rotation.z=gs.ang;
+    const hgt=clamp((gy-P.y)/160,0,1);shadowMesh.scale.set(26*(1-.4*hgt),11*(1-.4*hgt),1);shadowMesh.material.opacity=.3*(1-.6*hgt);}
+  else shadowGroup.visible=false;
+  renderer.render(scene,camera);
+  drawOverlay();
+}
+// 画面に重ねる2D（目安線・ことば・速さの線）
+function drawOverlay(){
+  fctx.setTransform(dpr,0,0,dpr,0,0);fctx.clearRect(0,0,cssW,cssH);
+  fctx.lineCap='round';
+  // 目安線（地面の角度と、いまの角度）
+  if((mode==='play'||mode==='pause')&&P.st==='ground'){
+    const s=segAt(P.x);
+    if(s){
+      const rf=groundRef(s,P.x),er=Math.abs(P.a-rf.ang),dn=rf.dn,pf=dn?PERF_DOWN:PERF,wd=dn?WIDE_DOWN:WIDE;
+      const zf=P.zv+LANE_W/2+1,c=Math.cos(s.ang),n=Math.sin(s.ang);
+      const a=toScreen(P.x-34*c,P.y+34*n+3,zf),b=toScreen(P.x+34*c,P.y-34*n+3,zf);
+      fctx.lineWidth=er<=pf?6:4;fctx.strokeStyle=er<=pf?'#2fb86a':er<=wd?'#f0b020':'#ff5a5a';
+      fctx.beginPath();fctx.moveTo(a[0],a[1]);fctx.lineTo(b[0],b[1]);fctx.stroke();
+    }
+  }
+  // クラッシュ・水しぶき
+  if(P.st==='crash'&&P.kind!=='splash'){
+    fctx.fillStyle='#ffd84d';
+    for(let i=0;i<4;i++){const a=timeAll*6+i*Math.PI/2,q=toScreen(P.x+Math.cos(a)*22,P.y-48,P.zv+Math.sin(a)*10);fctx.beginPath();fctx.arc(q[0],q[1],4,0,7);fctx.fill();}
+  }
+  if(P.st==='crash'&&P.kind==='splash'){
+    const q=toScreen(P.x,wy,P.zv);fctx.strokeStyle='#fff';fctx.lineWidth=3;
+    for(let i=0;i<3;i++){const r=(P.t*60+i*14)%50;fctx.globalAlpha=1-r/50;fctx.beginPath();fctx.ellipse(q[0],q[1],r*.9,r*.3,0,0,7);fctx.stroke();}
+    fctx.globalAlpha=1;
+  }
+  // 速さの線（速いほど増えて長くなる）
+  const sp=clamp((Math.abs(P.st==='air'?P.vx:P.v)/VMAX-.45)/.55,0,1);
+  if(sp>0&&mode==='play'&&P.st!=='crash'){
+    fctx.strokeStyle='#ffffff';fctx.lineWidth=2;
+    const n=Math.round(14*sp);
+    for(let i=0;i<n;i++){
+      const spd=900+(i*137%500),len=(40+(i*61%80))*(.5+sp);
+      const x=cssW-((timeAll*spd+i*377)%(cssW+len*2))+len,y=((i*89+17)%100)/100*cssH*.75+cssH*.05;
+      fctx.globalAlpha=.22+.25*sp;fctx.beginPath();fctx.moveTo(x,y);fctx.lineTo(x+len,y);fctx.stroke();
+    }
+    fctx.globalAlpha=1;
+  }
+  if(mode==='play'&&P.st==='ground'&&P.blocked>.5){
+    const q=toScreen(P.x,P.y-64,P.zv);
+    fctx.fillStyle='#fff';fctx.strokeStyle='#ff5a5a';fctx.lineWidth=3;fctx.font='800 15px "M PLUS Rounded 1c",sans-serif';fctx.textAlign='center';fctx.textBaseline='middle';
+    fctx.strokeText('かたむけて！',q[0],q[1]);fctx.fillText('かたむけて！',q[0],q[1]);
+  }
+}
+addEventListener('resize',resize);
+const glOk=initGL();
+
+let last=0;
+function loop(t){
+  const dt=Math.min(.033,(t-last)/1000||0);last=t;
+  if(innerHeight<=innerWidth&&mode!=='pause'&&mode!=='over')update(dt);
+  render();requestAnimationFrame(loop);
+}
+$('titleBest').textContent=bestM();
+resetWorld();
+if(glOk)requestAnimationFrame(loop);
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+})();
+</script>
+</body>
+</html>
