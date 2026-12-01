@@ -601,7 +601,7 @@ let cssW=0,cssH=0,dpr=1;
 let renderer=null,scene,camera,terrain,waterMesh,heroGroup,heroMesh,heroTex,hcv,hctx,shadowGroup,shadowMesh;
 const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
-const CAM={ahead:130,dy:470,dz:450,yaw:40,tz:60,fov:36,look:-10,speedAhead:80}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
+const CAM={ahead:130,dy:360,dz:570,yaw:40,tz:54,fov:36,look:0,speedAhead:80}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
 const camTarget=new THREE.Vector3(),camPos=new THREE.Vector3(),vtmp=new THREE.Vector3();
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);cssW=innerWidth;cssH=innerHeight;
