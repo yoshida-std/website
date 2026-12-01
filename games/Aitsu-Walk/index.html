@@ -714,14 +714,13 @@ function buildHero(){
   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(14.2,11.6,13.6);cap.add(dome);
   const brim=ell(8,1.25,8.2,white);brim.position.set(12.6,-.6,0);brim.rotation.z=.1;cap.add(brim);
   const btn=ell(2.1,1.7,2.1,white);btn.position.y=11.4;cap.add(btn);
-  // 顔の前のふくらみ（ヨッシーのような、丸い口先。小さな鼻の穴つき）
-  const snout=ell(7.2,5.2,6.6,white);snout.position.set(13,35,0);model.add(snout);
-  for(const z of [-2.4,2.4]){const nos=ell(.95,.55,.85,new THREE.MeshBasicMaterial({color:0x222222}));nos.position.set(15.7,39.4,z);model.add(nos);}
+  // 顔の前のふくらみ（シートのような、顔の前面がぷっくり丸く出ている形。鼻はなし）
+  const cheek=ell(9.6,7.4,11,white);cheek.position.set(5.6,34.2,0);model.add(cheek); // 大きな楕円を顔に深くうめて、なめらかに前へふくらませる
   // 目（顔の板。やられのときは > < に差し替える）
   const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
   const mkEye=(z,ry)=>{ // 体のカーブ（上ほどほそい）にそって、うしろへ傾ける
     const m=new THREE.Mesh(new THREE.PlaneGeometry(10.4,10.4),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    m.position.set(11.8,43.6,z);m.rotation.order='YXZ';m.rotation.set(-.08,ry,0);model.add(m);return m;};
+    m.position.set(12.4,43.6,z);m.rotation.order='YXZ';m.rotation.set(-.2,ry,0);model.add(m);return m;};
   const eyeL=mkEye(-3.25,Math.PI/2+.24),eyeR=mkEye(3.25,Math.PI/2-.24); // 両目はくっつけて（目のふち同士がまん中で接する）
   return {root,model,armL,armR,legL,legR,cap,eyeL,eyeR,texN,texL,texR,face:'n'};
 }
