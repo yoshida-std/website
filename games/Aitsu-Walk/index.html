@@ -1175,7 +1175,7 @@ function eyeTex(kind){ // 'n'=ふつう（半目）、'l'='>'、'r'='<'（やら
   }
   const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t;
 }
-const HEAD_YAW=10*Math.PI/180,HEAD_SIDE=.2,HEAD_FWD=.4; // 頭は進行方向へ10度傾ける。真上から見た頭の形（楕円）：横 +20%・前へ +40%
+const HEAD_YAW=20*Math.PI/180,HEAD_SIDE=.2,HEAD_FWD=.4; // 頭は進行方向へ20度傾ける。真上から見た頭の形（楕円）：横 +20%・前へ +40%
 // 顔のふくらみ：体の面そのものを前へふくらませる（別の丸をくっつけないので、継ぎ目が出ない）
 function bulgeBody(geo,segs,npts){
   const p=geo.attributes.position;
@@ -1222,8 +1222,8 @@ function buildHero(){
   const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
   const mkEye=(x,ry)=>{ // 頭の正面（+z＝手前・カメラ側）の面に、左右をくっつけてはる
     const m=new THREE.Mesh(new THREE.PlaneGeometry(11.6,11.6),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    m.position.set(x,43.4,24);m.rotation.order='YXZ';m.rotation.set(-.28,ry,0);head.add(m);return m;};
-  const eyeL=mkEye(-3.7,-.3),eyeR=mkEye(3.7,.3); // 体は進行方向（+x）、頭だけ正面（手前）を向く。画面で左が eyeL
+    m.position.set(x,43.4,25.2);m.rotation.order='YXZ';m.rotation.set(-.28,ry,0);head.add(m);return m;};
+  const eyeL=mkEye(-3.7,-.4),eyeR=mkEye(3.7,.4); // 体は進行方向（+x）、頭だけ正面（手前）を向く。画面で左が eyeL
   return {root,model,armL,armR,legL,legR,cap,eyeL,eyeR,texN,texL,texR,face:'n'};
 }
 let squashK=0;
