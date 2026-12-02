@@ -51,6 +51,9 @@ canvas,.pad{touch-action:none}
 .how{font-size:clamp(10px,2.9vh,14px);line-height:1.45;color:#fff;background:#ffffff1f;border-radius:14px;padding:6px 14px;max-width:560px}
 .btn{border:0;border-radius:999px;padding:10px 30px;font-size:18px;font-weight:800;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c9578a;cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c9578a}
+.btn.mode{border-radius:18px;padding:8px 12px;font-size:14px;line-height:1.25;display:flex;flex-direction:column;align-items:center;min-width:112px}
+.btn.mode small{font-size:11px;opacity:.92;margin-top:2px}
+.btn.mode.sel{outline:3px solid #ffe14d;outline-offset:2px}
 .btn.tiny{font-size:11px;padding:3px 12px;margin-left:8px;box-shadow:0 3px 0 #4f4390}
 .btn.sub{background:#7a6cc0;box-shadow:0 5px 0 #4f4390;font-size:15px;padding:8px 22px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -68,8 +71,8 @@ canvas,.pad{touch-action:none}
 <div id="glerr">3D表示（WebGL）が使えませんでした。<br>ブラウザを更新するか、別のブラウザで開いてください。</div>
 
 <div id="hud">
-  <div class="chip"><b id="dist">0</b> m</div>
-  <div class="chip">BEST <b id="best" style="font-size:16px">0</b> m</div>
+  <div class="chip" id="chipA"><b>0</b> m</div>
+  <div class="chip" id="chipB">BEST <b style="font-size:16px">0</b> m</div>
   <div class="chip">レーン <b id="laneNum" style="font-size:16px">2</b>/4</div>
   <div class="sp"></div>
   <div class="chip" id="lives">♥♥♥</div>
@@ -81,13 +84,16 @@ canvas,.pad{touch-action:none}
 
 <div class="menu show" id="title">
   <div class="logo"><h1>あいつが走る！</h1></div>
-  <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b><br>
-  左のスティックを<b>左に倒すと角度が上がり、右に倒すと下がる</b>。<b>ぴったり合うほど速く走れる</b>（少しズレても進める）。<br>
-  常に全力で走る（アクセルは踏みっぱなし）。スティックを<b>上下にはじく</b>と、となりの<b>レーン</b>へ移れる。上り下りは4レーン同じで、ときどき<b>あるレーンだけ穴や壁（赤い段差）</b>がある。コースには、<b>草（スピードダウン）</b>・<b>光る矢印（加速）</b>・<b>踏み台（大ジャンプ）</b>もある。
-  坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
-  空中でも角度を変えて、着地の地面に合わせよう。</div>
-  <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
-  <div style="font-size:14px">ベスト <span id="titleBest">0</span> m <button class="btn sub tiny" id="padDbgBtn1">パッド確認: OFF</button><button class="btn sub tiny" id="padMapBtn1">パッド設定</button></div>
+  <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b>（ぴったり合うほど速い）<br>
+  左のスティックで角度（<b>左で上げる・右で下げる</b>）。<b>上下にはじく</b>と、となりのレーンへ。<br>
+  草は遅く、光る矢印は加速、踏み台は大ジャンプ。坂が途中で切れていたら、スピードしだいで飛ぶ。</div>
+  <div style="font-size:12px;opacity:.9">ルールをえらんでスタート</div>
+  <div class="row" id="modeRow">
+    <button class="btn mode" data-m="ta"><b>1000m</b><b>タイムアタック</b><small id="bestTa">ベスト --</small></button>
+    <button class="btn mode" data-m="run"><b>ひたすら</b><b>距離をきそう</b><small id="bestRun">ベスト 0 m</small></button>
+    <button class="btn mode" data-m="race"><b>100人のグレーと</b><b>レース</b><small id="bestRace">ベスト --</small></button>
+  </div>
+  <div class="row"><button class="btn sub tiny" id="bgmBtn1">BGM: ON</button><button class="btn sub tiny" id="padDbgBtn1">パッド確認: OFF</button><button class="btn sub tiny" id="padMapBtn1">パッド設定</button></div>
   <div class="copy" id="padHint" style="display:none"></div>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </div>
@@ -98,8 +104,9 @@ canvas,.pad{touch-action:none}
 </div>
 
 <div class="menu" id="overMenu">
-  <div class="big">ゲームオーバー</div>
-  <div style="font-size:18px"><span id="overDist" class="big" style="font-size:44px">0</span> m <span id="newRec" style="color:#ffd84d"></span></div>
+  <div class="big" id="overTitle">ゲームオーバー</div>
+  <div style="font-size:18px"><span id="overDist" class="big" style="font-size:44px">0</span> <span id="overUnit">m</span> <span id="newRec" style="color:#ffd84d"></span></div>
+  <div id="overSub" style="font-size:13px"></div>
   <div id="rank"></div>
   <div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div>
 </div>
@@ -148,6 +155,7 @@ const DPAD_RATE=80*D2R;       // 十字キーを押している間、角度が�
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
 const START=120;              // スタート位置
+const FACE={run:-.05}; // 走るときの顔の向き（0＝まっすぐ進行方向。マイナスで、カメラ側へ向く）
 const HERO_M=1.4;             // あいつの3Dモデルの大きさ（全体の高さは約 56 × この値）
 const LIVES=3;
 const VCREST=330;             // 上り坂の頂上で飛び上がれる速さ
@@ -160,6 +168,24 @@ const SPRING_VY=550;          // 踏み台で上へ飛ぶ速さ（大ジャン�
 const SPRING_VX_K=1.45;       // 踏み台で、いまの速さの何倍で前へ飛ぶか
 const SPRING_VX_MIN=500, SPRING_VX_MAX=820; // 前へ飛ぶ速さの下限・上限
 const VFAST=VMAX*1.3;         // 加速で出せる速さの限界
+// ===== ルール（3つ）=====
+// ta   : 1000m タイムアタック（毎回同じコース。ゴールまでの時間。ミスは時間がへる）
+// run  : ひたすら距離（ランダムなコース。だんだん難しくなる。ライフ3）
+// race : 100人のグレーのあいつとレース（コースは ta と同じ。ゴールした順位）
+const COURSE_SEED=71717;      // ta と race は、この種で、毎回同じコースにする
+const GOAL_M=1000, GOAL_X=START+GOAL_M*METER;
+const RULES={
+  ta:{id:'ta',name:'1000m タイムアタック',goal:true,fixed:true,countdown:true,lives:false,rivals:false,dmax:9},
+  run:{id:'run',name:'ひたすら距離',goal:false,fixed:false,countdown:false,lives:true,rivals:false,dmax:1e9},
+  race:{id:'race',name:'100人のグレーとレース',goal:true,fixed:true,countdown:true,lives:false,rivals:true,dmax:9}
+};
+const MODE_ORDER=['ta','run','race'];
+let RULE=RULES.run;
+// 固定コース用の乱数。地形・穴や壁・アイテム（レーンごと）は、それぞれ別の乱数で作る
+// （作る順番が、プレイのしかたで変わっても、同じコースになるように）
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let trand=Math.random,hrand=Math.random,irands=[Math.random,Math.random,Math.random,Math.random];
+const trnd=(a,b)=>a+trand()*(b-a),hrnd=(a,b)=>a+hrand()*(b-a),irand=l=>irands[l](),irnd=(l,a,b)=>a+irands[l]()*(b-a);
 
 // ===== 入力 =====
 const pad={up:false,down:false,go:true}, key={up:false,down:false}; // GOボタンはなし。常にアクセルを踏んでいる
@@ -194,7 +220,9 @@ addEventListener('keydown',e=>{
   if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
   if(!e.repeat&&(e.code==='ArrowUp'||e.code==='KeyW')){tryLane(1);e.preventDefault();}
   if(!e.repeat&&(e.code==='ArrowDown'||e.code==='KeyS')){tryLane(-1);e.preventDefault();}
-  if(e.code==='Enter'&&mode==='title')start();
+  if(e.code==='Enter'&&mode==='title')start(selMode);
+  if(mode==='title'&&(e.code==='ArrowLeft'||e.code==='KeyA'))cycleSel(-1);
+  if(mode==='title'&&(e.code==='ArrowRight'||e.code==='KeyD'))cycleSel(1);
   if((e.code==='KeyP'||e.code==='Escape')&&(mode==='play'||mode==='pause'))togglePause();
 });
 addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;});
@@ -221,6 +249,9 @@ function se(n){
   else if(n==='boost'){tone(500,t,.28,'sawtooth',.07,1500);tone(760,t+.05,.28,'square',.05,1900);}
   else if(n==='spring'){tone(170,t,.4,'sine',.18,760);tone(480,t+.03,.3,'triangle',.09,1300);}
   else if(n==='grass'){tone(rnd(120,170),t,.14,'sawtooth',.04,80);}
+  else if(n==='cd'){tone(660,t,.16,'square',.09);}
+  else if(n==='go'){tone(990,t,.35,'square',.1);tone(1320,t+.04,.3,'triangle',.08);}
+  else if(n==='goal'){[0,.12,.24,.4].forEach((d,i)=>tone([660,880,1100,1320][i],t+d,.3,'square',.08));}
   else if(n==='lane'){tone(420,t,.1,'triangle',.08,640);}
   else if(n==='bump'){tone(130,t,.12,'square',.09,70);}
   else if(n==='ding'){tone(880,t,.12,'square',.07);tone(1320,t+.1,.25,'square',.07);}
@@ -287,40 +318,41 @@ const vAvail=L=>Math.min(VMAX,Math.sqrt(2*ACC*L)); // 長さ L を走って出�
 
 function hill(minA,maxA,sc){
   const base=genY;
-  slope(rnd(140,260)*sc,rnd(minA,maxA));
-  if(Math.random()<.4)slope(rnd(80,150),rnd(minA,maxA));
-  if(Math.random()<.5)flat(rnd(50,130));
-  const a2=rnd(minA,maxA);slope((base-genY)/Math.sin(a2*D2R),-a2);
+  slope(trnd(140,260)*sc,trnd(minA,maxA));
+  if(trand()<.4)slope(trnd(80,150),trnd(minA,maxA));
+  if(trand()<.5)flat(trnd(50,130));
+  const a2=trnd(minA,maxA);slope((base-genY)/Math.sin(a2*D2R),-a2);
 }
 function valley(minA,maxA){
-  const base=genY;slope(rnd(150,260),-rnd(minA,maxA));
-  flat(rnd(70,150));
-  const a2=rnd(minA,maxA);slope((genY-base)/Math.sin(a2*D2R),a2);
+  const base=genY;slope(trnd(150,260),-trnd(minA,maxA));
+  flat(trnd(70,150));
+  const a2=trnd(minA,maxA);slope((genY-base)/Math.sin(a2*D2R),a2);
 }
 function rampJump(d,minA,maxA,tight){
-  const th=rnd(Math.max(minA,18),maxA),L=rnd(230,380),vA=vAvail(L);
-  const f=Math.min(.8,rnd(.5,.74)+d*.008);
+  const th=trnd(Math.max(minA,18),maxA),L=trnd(230,380),vA=vAvail(L);
+  const f=Math.min(.8,trnd(.5,.74)+d*.008);
   slope(L,th);
-  const drop=rnd(10,110),a=th*D2R;
+  const drop=trnd(10,110),a=th*D2R;
   const gap=flightRange(f*vA,a,drop),over=flightRange(vA,a,drop)-gap;
   genX+=gap;genY+=drop;
   if(tight){ // せまい足場のあとにもう1つ穴
     flat(Math.max(200,over*1.1+190)); // 常に全力で走るので、最高速（ブースト中の速さも）で飛んでも足場におさまる長さ
-    const d2=rnd(10,50),g2=flightRange(130,0,d2); // 着地で減速しても渡れる幅
+    const d2=trnd(10,50),g2=flightRange(130,0,d2); // 着地で減速しても渡れる幅
     genX+=g2;genY+=d2;flat(320);
   }else{
     flat(Math.max(320,over*1.3+170));
-    if(d>=3&&genY<150&&Math.random()<.4)slope(rnd(250,400),-rnd(10,maxA*.8));
+    if(d>=3&&genY<150&&trand()<.4)slope(trnd(250,400),-trnd(10,maxA*.8));
   }
 }
 function cliffJump(d){
   const run=Math.max(300,0);flat(run);
-  const drop=Math.min(rnd(30,170),Math.max(10,220-genY)),f=rnd(.5,.85);
+  const drop=Math.min(trnd(30,170),Math.max(10,220-genY)),f=trnd(.5,.85);
   const vA=vAvail(run),gap=flightRange(f*vA,0,drop),over=flightRange(vA,0,drop)-gap;
   genX+=gap;genY+=drop;flat(Math.max(300,over*1.3+170));
 }
 function genChunk(){
-  const d=chunkN++;
+  if(RULE.goal&&genX>=GOAL_X-2600&&genX<GOAL_X+760){flat(GOAL_X+760-genX);return;} // ゴール前後は、まっすぐな平地（穴も壁も坂もない）
+  const d=Math.min(chunkN++,RULE.dmax); // 固定コースは、難しさに上限
   const maxA=Math.min(20+d*1.8,46),minA=Math.min(12+d*.6,24);
   const rest=Math.max(200,400-d*12);
   flat(rest);
@@ -333,38 +365,39 @@ function genChunk(){
     if(d>=2)o.push(['cliff',3]);
     if(d>=3)o.push(['saw',2]);
     if(d>=4)o.push(['tight',3]);
-    let sum=o.reduce((s,x)=>s+x[1],0),r=Math.random()*sum;kind=o[0][0];
+    let sum=o.reduce((s,x)=>s+x[1],0),r=trand()*sum;kind=o[0][0];
     for(const x of o){if(r<x[1]){kind=x[0];break}r-=x[1];}
-    if(d===0)kind=Math.random()<.5?'hill':'valley';
+    if(d===0)kind=trand()<.5?'hill':'valley';
   }
   if(kind==='hill')hill(minA,maxA,1);
   else if(kind==='valley')valley(minA,maxA);
-  else if(kind==='saw'){hill(minA,maxA,.7);flat(rnd(50,90));hill(minA,maxA,.7);}
+  else if(kind==='saw'){hill(minA,maxA,.7);flat(trnd(50,90));hill(minA,maxA,.7);}
   else if(kind==='ramp'){if(genY-300<-420)kind='descend';else rampJump(d,minA,maxA,false);}
   else if(kind==='tight'){if(genY-300<-420)kind='descend';else rampJump(d,minA,maxA,true);}
   else if(kind==='cliff')cliffJump(d);
-  if(kind==='descend'){const a=rnd(minA,maxA);slope((-genY)/Math.sin(a*D2R)+0,-a);}
-  if(kind==='climb'){const a=rnd(minA,maxA);slope((genY+20)/Math.sin(a*D2R),a);}
-  flat(rnd(60,120));
+  if(kind==='descend'){const a=trnd(minA,maxA);slope((-genY)/Math.sin(a*D2R)+0,-a);}
+  if(kind==='climb'){const a=trnd(minA,maxA);slope((genY+20)/Math.sin(a*D2R),a);}
+  flat(trnd(60,120));
 }
 // 平らな所に、あるレーンだけ穴・壁をつくる（通れるレーンが必ず残る）
 function makeHazard(ms,prev){
+  if(RULE.goal&&ms.x1>GOAL_X-420&&ms.x0<GOAL_X+720)return null; // ゴールのまわりには、つくらない
   const len=ms.x1-ms.x0;
   if(ms.ang!==0||ms.x0<900||len<360)return null;
   // ジャンプの着地点にはつくらない: 手前が崖・穴なら450px、上り坂の頂上なら380px、それ以外は150pxあける
   let safe=150;
   if(!prev||prev.x1!==ms.x0||ms.y0-prev.y1>6)safe=450;
   else if(prev.ang>.1)safe=380;
-  if(Math.random()>.28+Math.min(.3,course.n*.015))return null; // 進むほど増える（最大 .58）
-  const set=new Set(),cnt=Math.random()<.65?1:2;
-  while(set.size<cnt)set.add((Math.random()*NL)|0);
+  if(hrand()>.28+Math.min(.3,Math.min(course.n,RULE.dmax)*.015))return null; // 進むほど増える（最大 .58）
+  const set=new Set(),cnt=hrand()<.65?1:2;
+  while(set.size<cnt)set.add((hrand()*NL)|0);
   const end=ms.x1-150; // 終わりの150pxはあけておく
-  if(Math.random()<.5){ // 穴: 速さがあれば飛び越せる細い穴（助走は300px以上）
-    const g=rnd(52,72),lo=ms.x0+Math.max(300,safe),room=end-lo-g;if(room<0)return null;
-    return {type:'pit',set,p:lo+rnd(0,room),g};
+  if(hrand()<.5){ // 穴: 速さがあれば飛び越せる細い穴（助走は300px以上）
+    const g=hrnd(52,72),lo=ms.x0+Math.max(300,safe),room=end-lo-g;if(room<0)return null;
+    return {type:'pit',set,p:lo+hrnd(0,room),g};
   }
-  const lo=ms.x0+safe,w=Math.min(rnd(90,170),end-lo);if(w<80)return null; // 壁: 高い段差
-  return {type:'wall',set,p:lo+rnd(0,end-lo-w),w,h:rnd(40,80)};
+  const lo=ms.x0+safe,w=Math.min(hrnd(90,170),end-lo);if(w<80)return null; // 壁: 高い段差
+  return {type:'wall',set,p:lo+hrnd(0,end-lo-w),w,h:hrnd(40,80)};
 }
 function emitToLanes(ms,prev){
   const hz=makeHazard(ms,prev);
@@ -400,6 +433,7 @@ function takeoffX(a,i){
 function placeInSeg(l,a,i){
   const L=lanes[l],sg=a[i],prev=a[i-1],n=a[i+1],nn=a[i+2];
   if(sg.hz||sg.x0<700)return;
+  if(RULE.goal&&sg.x1>GOAL_X-420&&sg.x0<GOAL_X+720)return; // ゴールのまわりには、置かない
   const len=sg.x1-sg.x0;
   // ジャンプの着地点をさける（手前が崖・穴・壁なら300px、上り坂の頂上のあとなら200px）
   const buf=(!prev||prev.x1<sg.x0-1||Math.abs(sg.y0-prev.y1)>6)?300:(prev.ang>.1?200:0);
@@ -407,19 +441,19 @@ function placeInSeg(l,a,i){
   // 光る矢印床: 上り坂の前に多い（坂の途中で切れる「ジャンプ台」の坂の前は、飛びすぎるので除く）
   if(sg.ang===0&&len>=200&&n&&n.x0<=sg.x1+1&&Math.abs(n.y0-sg.y1)<=6&&n.ang>.22){
     const ramp=nn&&(nn.x0-n.x1>85||nn.y0-n.y1>6);
-    if(!ramp&&Math.random()<.8){const w=64,x0=sg.x1-w-rnd(25,70);if(x0>=sg.x0+buf+10)cand.push({t:'boost',x0,x1:x0+w});}
-  }else if(sg.ang===0&&len>=320&&Math.random()<.1){
-    const x0=rnd(sg.x0+buf+30,sg.x1-130);if(x0>sg.x0)cand.push({t:'boost',x0,x1:x0+64});
+    if(!ramp&&irand(l)<.8){const w=64,x0=sg.x1-w-irnd(l,25,70);if(x0>=sg.x0+buf+10)cand.push({t:'boost',x0,x1:x0+w});}
+  }else if(sg.ang===0&&len>=320&&irand(l)<.1){
+    const x0=irnd(l,sg.x0+buf+30,sg.x1-130);if(x0>sg.x0)cand.push({t:'boost',x0,x1:x0+64});
   }
   // 踏み台: 平らな所。飛んだ先（150〜950px先）に穴・壁・段差がない所にだけ
-  if(sg.ang===0&&len>=480&&Math.random()<.26){
+  if(sg.ang===0&&len>=480&&irand(l)<.26){
     const lo=sg.x0+buf+140,hi=sg.x1-90;
-    if(hi>lo){const xs=rnd(lo,hi);if(noGap(a,xs+150,xs+1650))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
+    if(hi>lo){const xs=irnd(l,lo,hi);if(noGap(a,xs+150,xs+1650))cand.push({t:'spring',x0:xs-24,x1:xs+24});}
   }
   // 草: 平らな所にも坂にも
-  if(len>=150&&Math.random()<.24){
-    const w=rnd(100,190),lo=sg.x0+buf+30,hi=sg.x1-30-w;
-    if(hi>lo){const x0=rnd(lo,hi);cand.push({t:'grass',x0,x1:x0+w});}
+  if(len>=150&&irand(l)<.24){
+    const w=irnd(l,100,190),lo=sg.x0+buf+30,hi=sg.x1-30-w;
+    if(hi>lo){const x0=irnd(l,lo,hi);cand.push({t:'grass',x0,x1:x0+w});}
   }
   cand.sort((p,q)=>p.x0-q.x0);
   const tx=takeoffX(a,i);
@@ -433,12 +467,12 @@ function placeInSeg(l,a,i){
 function placeAllItems(){
   for(let l=0;l<NL;l++){
     const a=lanes[l].segs;if(!a.length)continue;
-    const limit=a[a.length-1].x1-1500; // 先の地形が1500pxぶんできてから置く（踏み台の着地先をしらべるため）
+    const limit=a[a.length-1].x1-1700; // 先の地形が1700pxぶんできてから置く（踏み台の着地先 xs+1650 まで、確かめられるように。固定コースを、毎回同じにするため）
     for(let i=0;i<a.length;i++){const sg=a[i];if(sg.itemsDone)continue;if(sg.x1>limit)break;sg.itemsDone=true;placeInSeg(l,a,i);}
   }
 }
 function ensureGen(x){
-  genInCourse(()=>{while(genX<x+3600)genChunk();});
+  genInCourse(()=>{while(genX<x+4300)genChunk();});
   // 次の区間ができたものから、レーンへ配る
   while(course.copied<course.segs.length-1){
     const i=course.copied++;emitToLanes(course.segs[i],course.segs[i-1]||null);
@@ -459,6 +493,9 @@ let mode='title'; // title / play / pause / over
 const floaters=[]; // 画面に出す、ひとこと（ブースト！など）
 const P={autoAim:false,boostT:0,grassPrev:false,lane:1,swTo:-1,swT:0,zv:0,tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
 let lead=.35,lives=LIVES,bestX=0,cp=START+100,cpLane=1,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
+let selMode='run';try{selMode=localStorage.getItem('aitsuWalk.sel')||'run';}catch(_){}
+if(!RULES[selMode])selMode='run';
+let cd=0,cdShown=-1,runT=0,misses=0;const hudCache=['','','',''];
 let ranks=[];
 try{ranks=JSON.parse(localStorage.getItem('aitsuWalk.rank')||'[]').filter(n=>typeof n==='number');}catch(_){}
 const bestM=()=>ranks.length?ranks[0]:0;
@@ -469,8 +506,23 @@ function saveRank(m){
   return isNew;
 }
 const distM=()=>Math.max(0,Math.floor((bestX-START)/METER));
+const loadList=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}};
+const saveList=(k,l)=>{try{localStorage.setItem(k,JSON.stringify(l));}catch(_){}};
+const KEY_TA='aitsuWalk.rank.ta',KEY_RACE='aitsuWalk.rank.race';
+function fmtT(t){t=Math.max(0,t);const m=Math.floor(t/60),sec=t-m*60;return m+':'+(sec<10?'0':'')+sec.toFixed(2);}
+function refreshTitleBests(){
+  const ta=loadList(KEY_TA).filter(n=>typeof n==='number'),rc=loadList(KEY_RACE).filter(o=>o&&typeof o.r==='number');
+  $('bestTa').textContent=ta.length?'ベスト '+fmtT(ta[0]):'ベスト --';
+  $('bestRun').textContent='ベスト '+bestM()+' m';
+  $('bestRace').textContent=rc.length?'ベスト '+rc[0].r+'位':'ベスト --';
+  for(const b of document.querySelectorAll('#modeRow .mode'))b.classList.toggle('sel',b.dataset.m===selMode);
+}
+function cycleSel(d){selMode=MODE_ORDER[(MODE_ORDER.indexOf(selMode)+d+MODE_ORDER.length)%MODE_ORDER.length];try{localStorage.setItem('aitsuWalk.sel',selMode);}catch(_){}refreshTitleBests();se('lane');}
 
 function resetWorld(){
+  const seed=RULE.fixed?COURSE_SEED:((Math.random()*2147483647)|0); // 固定コース（ta・race）は、いつも同じ種
+  trand=mulberry32(seed);hrand=mulberry32(seed^0x5bd1e995);irands=[0,1,2,3].map(l=>mulberry32(seed+977*(l+1)));
+  rivals.length=0;removeGate();
   for(const L of lanes){for(const sg of L.segs)dropMesh(sg);for(const it of L.items)dropItemMesh(it);}
   lanes.length=0;
   for(let l=0;l<NL;l++)lanes.push({segs:[],items:[],lastX1:-1e9});
@@ -482,8 +534,14 @@ function resetWorld(){
   lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+WATER_DEPTH;
   camY=P.y;timeAll=0;lastMilestone=0;
 }
-function start(){
-  ensureAudio();resetWorld();mode='play';
+function start(r){
+  ensureAudio();
+  RULE=RULES[typeof r==='string'&&RULES[r]?r:selMode];
+  selMode=RULE.id;try{localStorage.setItem('aitsuWalk.sel',selMode);}catch(_){}
+  resetWorld();cd=RULE.countdown?3:0;cdShown=-1;runT=0;misses=0;
+  if(RULE.rivals)initRivals();
+  for(let i=0;i<hudCache.length;i++)hudCache[i]='';
+  mode='play';
   $('title').classList.remove('show');$('overMenu').classList.remove('show');$('pauseMenu').classList.remove('show');
   showPlayUI(true);updateHud(true);se('ok');
 }
@@ -494,24 +552,47 @@ function showPlayUI(on){
 function toTitle(){
   mode='title';resetWorld();showPlayUI(false);
   $('pauseMenu').classList.remove('show');$('overMenu').classList.remove('show');$('title').classList.add('show');
-  $('titleBest').textContent=bestM();
+  refreshTitleBests();
 }
 function togglePause(){
   if(mode==='play'){mode='pause';$('pauseMenu').classList.add('show');if(ac)ac.suspend();}
   else if(mode==='pause'){mode='play';$('pauseMenu').classList.remove('show');if(ac)ac.resume();}
 }
 function gameOver(){
-  mode='over';showPlayUI(false);
+  mode='over';showPlayUI(false);$('toast').classList.remove('on');toastT=0;
   const m=distM(),isNew=saveRank(m);
+  $('overTitle').textContent='ゲームオーバー';$('overUnit').textContent='m';$('overSub').textContent='';
   $('overDist').textContent=m;$('newRec').textContent=isNew?'NEW RECORD!':'';
   let h='',marked=false;
   ranks.forEach((r,i)=>{const me=!marked&&r===m;if(me)marked=true;h+=`<div class="${me?'me':''}">${i+1}位　${r} m${me?' ◀':''}</div>`;});
   $('rank').innerHTML=h||'';
   $('overMenu').classList.add('show');
 }
-$('startBtn').onclick=start;$('retryBtn').onclick=start;
+for(const b of document.querySelectorAll('#modeRow .mode'))b.onclick=()=>start(b.dataset.m);
+$('retryBtn').onclick=()=>start(RULE.id);
 $('resumeBtn').onclick=togglePause;$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();togglePause();});
 $('toTitle1').onclick=toTitle;$('toTitle2').onclick=toTitle;
+// ゴール: 結果を出して、記録（ルールごと）に残す
+function finishGoal(){
+  mode='over';showPlayUI(false);se('goal');rumble(320,.5,.6);$('toast').classList.remove('on');toastT=0;
+  let big,unit,newRec=false,rows='',sub=`ミス ${misses}回`;
+  if(RULE.id==='ta'){
+    const t=runT;let l=loadList(KEY_TA).filter(n=>typeof n==='number');
+    newRec=!l.length||t<l[0];l.push(t);l.sort((a,b)=>a-b);l=l.slice(0,5);saveList(KEY_TA,l);
+    big=fmtT(t);unit='';let marked=false;
+    l.forEach((v,i)=>{const me=!marked&&v===t;if(me)marked=true;rows+=`<div class="${me?'me':''}">${i+1}位　${fmtT(v)}${me?' ◀':''}</div>`;});
+  }else{
+    const r=1+rivals.filter(v=>v.fin!==null).length,t=runT;
+    let l=loadList(KEY_RACE).filter(o=>o&&typeof o.r==='number');
+    newRec=!l.length||r<l[0].r||(r===l[0].r&&t<l[0].t);
+    l.push({r,t});l.sort((a,b)=>a.r-b.r||a.t-b.t);l=l.slice(0,5);saveList(KEY_RACE,l);
+    big=r;unit=`位 / ${RIVALS_N+1}人`;sub=`タイム ${fmtT(t)}　ミス ${misses}回`;let marked=false;
+    l.forEach((v,i)=>{const me=!marked&&v.r===r&&v.t===t;if(me)marked=true;rows+=`<div class="${me?'me':''}">${i+1}. ${v.r}位（${fmtT(v.t)}）${me?' ◀':''}</div>`;});
+  }
+  $('overTitle').textContent='ゴール！';$('overDist').textContent=big;$('overUnit').textContent=unit;
+  $('newRec').textContent=newRec?'NEW RECORD!':'';$('overSub').textContent=sub;$('rank').innerHTML=rows;
+  $('overMenu').classList.add('show');
+}
 $('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 
 // ===== 1フレーム分の動き =====
@@ -553,9 +634,10 @@ function pollPad(){
   const dz=v=>Math.abs(v)<PAD_DZ?0:(Math.abs(v)-PAD_DZ)/(1-PAD_DZ)*Math.sign(v);
   const ax=dz(g.axes[0]||0),ay=g.axes[1]||0;
   const dir=padDir(g),pd=gp.prevDir;gp.dir=dir;
-  const eU=dir.u&&!pd.u,eD=dir.d&&!pd.d;gp.prevDir={l:dir.l,r:dir.r,u:dir.u,d:dir.d};
+  const eU=dir.u&&!pd.u,eD=dir.d&&!pd.d,eL=dir.l&&!pd.l,eR=dir.r&&!pd.r;gp.prevDir={l:dir.l,r:dir.r,u:dir.u,d:dir.d};
   // ボタン（押した瞬間だけ）
   const eA=edge(0),eB=edge(1),eStart=edge(9),eLB=edge(4),eRB=edge(5);
+  if(mode==='title'){if(eL||eLB)cycleSel(-1);if(eR||eRB)cycleSel(1);} // タイトル: ルールをえらぶ（十字キー左右・LB/RB）。Aでスタート
   if(eStart){if(mode==='play'||mode==='pause')togglePause();else if(mode==='title')start();}
   if(eA){if(mode==='title'||mode==='over')start();else if(mode==='pause')togglePause();}
   if(eB){if(mode==='over'||mode==='pause')toTitle();}
@@ -810,16 +892,28 @@ function stepCrash(dt){
     if(g&&P.y>gAt(g,P.x)){P.y=gAt(g,P.x);if(P.vy>0)P.vy*=-.3;P.vx*=.9;P.spin*=.97;} // 地面でバウンドして止まる
   }
   if(P.t>(P.kind==='splash'?1:1.25)){
-    lives--;updateHud(true);
-    if(lives<=0)gameOver();else respawn();
+    if(RULE.lives){lives--;updateHud(true);if(lives<=0)gameOver();else respawn();}
+    else{misses++;respawn();updateHud(true);} // ta・race: ライフはない。やり直すぶん、時間がかかる
   }
 }
+function setChip(i,id,html){if(hudCache[i]!==html){hudCache[i]=html;$(id).innerHTML=html;}}
+function rankNow(){let c=1;for(const r of rivals)if(r.x>P.x)c++;return c;}
 function updateHud(force){
-  const m=distM();
-  if(force||$('dist').textContent!=m)$('dist').textContent=m;
-  $('best').textContent=Math.max(bestM(),m);
+  const m=distM(),rem=Math.max(0,Math.ceil((GOAL_X-P.x)/METER));
+  if(RULE.id==='run'){
+    setChip(0,'chipA',`<b>${m}</b> m`);
+    setChip(1,'chipB',`BEST <b style="font-size:16px">${Math.max(bestM(),m)}</b> m`);
+    setChip(3,'lives','♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,LIVES-lives)));
+  }else if(RULE.id==='ta'){
+    setChip(0,'chipA',`<b>${fmtT(runT)}</b>`);
+    setChip(1,'chipB',`のこり <b style="font-size:16px">${rem}</b> m`);
+    setChip(3,'lives',`ミス ${misses}`);
+  }else{
+    setChip(0,'chipA',`<b>${rankNow()}</b>位 <span style="font-size:11px">/${RIVALS_N+1}人</span>`);
+    setChip(1,'chipB',`<b style="font-size:15px">${fmtT(runT)}</b> のこり <b style="font-size:15px">${rem}</b> m`);
+    setChip(3,'lives',`ミス ${misses}`);
+  }
   $('laneNum').textContent=(P.swTo>=0?P.swTo:P.lane)+1;
-  if(force)$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,LIVES-lives));
 }
 // ===== スティックの角度ガイド（合わせたい角度）=====
 // ガイドの線＝いまの地面（空中なら着地する地面）の角度。つまみをこの輪に重ねると、その角度になる
@@ -853,15 +947,20 @@ function update(dt){
   for(const f of floaters)f.t+=dt;while(floaters.length&&floaters[0].t>floaters[0].life)floaters.shift();
   if(mode==='play'){
     ensureGen(P.x);
+    // 3・2・1・GO!（ta・race）。そのあいだ、あいつは動けない（角度はかたむけられる）
+    if(cd>0){cd-=dt;const n=Math.max(0,Math.ceil(cd));if(n!==cdShown){cdShown=n;if(n>0){toast(String(n));se('cd');}else{toast('GO!');se('go');}}if(cd<=0)cd=0;}
+    const go=cd<=0;
+    if(go){runT+=dt;if(RULE.rivals)stepRivals(dt);}
     if(P.st==='ground'){
       steer(dt);
-      stepGround(dt);
+      if(go)stepGround(dt);
     }else if(P.st==='air')stepAir(dt);
     else stepCrash(dt);
     if(P.swTo>=0){P.swT+=dt;if(P.swT>=LANE_T)finishSwitch();}
     if(P.st!=='crash'&&P.x>bestX)bestX=P.x;
     const m=distM();
-    if(m>=lastMilestone+100){lastMilestone=Math.floor(m/100)*100;toast(lastMilestone+'m!');se('ding');}
+    if(m>=lastMilestone+100&&mode==='play'){lastMilestone=Math.floor(m/100)*100;toast(lastMilestone+'m!');se('ding');}
+    if(RULE.goal&&mode==='play'&&P.st!=='crash'&&P.x>=GOAL_X)finishGoal();
     updateHud(false);
   }else if(mode==='title'){
     P.a=.3*Math.sin(timeAll*2);P.phase+=dt*3;
@@ -931,6 +1030,7 @@ function initGL(){
   waterMesh.rotation.x=-Math.PI/2;scene.add(waterMesh);
   // あいつ（3Dモデル）
   hero=buildHero();heroGroup=hero.root;scene.add(heroGroup);
+  buildRivalMesh();
   // 影
   shadowGroup=new THREE.Group();
   shadowMesh=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
@@ -1042,6 +1142,7 @@ function animateItems(){
 }
 function addFloater(text,color){floaters.push({text,color,x:P.x,y:P.y,z:P.zv,t:0,life:.95});}
 function syncMeshes(){
+  if(RULE.goal&&!gateGroup&&P.x>GOAL_X-3800&&segAtL(0,GOAL_X))buildGate();
   const a=P.x-1100,b=P.x+2800;
   for(let l=0;l<lanes.length;l++){
     for(const sg of lanes[l].segs){
@@ -1107,8 +1208,8 @@ function buildHero(){
 let squashK=0;
 // 状態に合わせてポーズをつける（待機・走る・足踏み・ジャンプ・やられ）
 function poseHero(){
-  const H=hero;let yaw=-.4,lean=0,bob=0,sq=0,aL=0,aR=0,lL=0,lR=0,abd=.42,face='n'; // yaw: 進行方向（+x）をむく。少しだけカメラ側
-  const idle=mode==='title';
+  const H=hero;let yaw=FACE.run,lean=0,bob=0,sq=0,aL=0,aR=0,lL=0,lR=0,abd=.42,face='n'; // yaw: 進行方向（+x）をむく。少しだけカメラ側
+  const idle=mode==='title'||(mode==='play'&&cd>0);
   if(idle){
     const b=Math.sin(timeAll*2.2);sq=.015*b;aL=aR=.08*b;yaw=-1.0;
   }else if(P.st==='crash'){
@@ -1137,6 +1238,146 @@ function poseHero(){
     H.eyeL.material.needsUpdate=true;H.eyeR.material.needsUpdate=true;}
 }
 
+// ===== 100人のグレーのあいつ（race）=====
+// 100体を、まとめて1回で描く（InstancedMesh）。形は、あいつの簡単なもの（洋梨の体・帽子・目・手足）をグレーで。
+const RIVALS_N=100;
+const RIVAL_T0=88;      // 一番速いグレーが、1000mを走りきる秒数。ほぼ完璧に走るボットが 85.7秒なので、それに近い値（つまずきの時間が加わって、実際の最速は約90秒）
+const RIVAL_SPREAD=1.2; // いちばん遅いグレーは、RIVAL_T0 × (1+この値) かかる
+const RIVAL_SCALE=1.1;
+const rivals=[];
+let rivalMesh=null,limbMesh=null,gateGroup=null;
+function buildRivalGeo(){
+  const pos=[],nor=[],col=[];
+  const M=new THREE.Matrix4(),sc=new THREE.Vector3(),q=new THREE.Quaternion(),ps=new THREE.Vector3(),eu=new THREE.Euler();
+  const add=(geo,c)=>{const g=geo.index?geo.toNonIndexed():geo;g.applyMatrix4(M);const p=g.attributes.position,n=g.attributes.normal;
+    for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));col.push(c[0],c[1],c[2]);}};
+  const ell=(rx,ry,rz,x,y,z,c,rz2)=>{M.compose(ps.set(x,y,z),q.setFromEuler(eu.set(0,0,rz2||0)),sc.set(rx,ry,rz));add(new THREE.SphereGeometry(1,7,4),c);};
+  const GB=[.6,.6,.62],GL=[.74,.74,.76];
+  // 体（洋梨）
+  const ctrl=[[.02,5.5],[9.6,7.5],[14.6,13],[16.4,20],[15.6,27],[14.8,33],[14.6,38],[14.8,42.5],[14.6,47],[12.5,51.5],[7.5,54.5],[.02,56.5]].map(v=>new THREE.Vector2(v[0],v[1]));
+  const pts=new THREE.SplineCurve(ctrl).getPoints(12).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y));
+  M.compose(ps.set(0,0,0),q.identity(),sc.set(1,1,.94));add(new THREE.LatheGeometry(pts,10),GB);
+  // 帽子
+  M.compose(ps.set(.4,48.4,0),q.setFromEuler(eu.set(0,0,.2)),sc.set(17,12.6,16.2));add(new THREE.SphereGeometry(1,10,4,0,Math.PI*2,0,Math.PI/2),GL);
+  ell(8.6,1.25,9.6,15.4,47.8,0,GL,.1);
+  ell(10.4,7.2,11.8,10.8,34.6,0,GB);          // 顔のふくらみ
+  ell(1.3,3,2.3,14,43.8,3.4,[.08,.08,.1]);ell(1.3,3,2.3,14,43.8,-3.4,[.08,.08,.1]); // 目
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  return g;
+}
+function buildRivalMesh(){
+  rivalMesh=new THREE.InstancedMesh(buildRivalGeo(),new THREE.MeshLambertMaterial({vertexColors:true}),RIVALS_N);
+  rivalMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);rivalMesh.frustumCulled=false;rivalMesh.visible=false;
+  rivalMesh.setColorAt(0,new THREE.Color(1,1,1)); // 色の置き場をつくる（色は、見える分だけ、毎フレーム入れなおす）
+  scene.add(rivalMesh);
+  // 手足（足2・腕2）。体とは別に描いて、走りに合わせて振る
+  limbMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,4),new THREE.MeshLambertMaterial({color:0x969698}),RIVALS_N*4);
+  limbMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);limbMesh.frustumCulled=false;limbMesh.visible=false;
+  limbMesh.setColorAt(0,new THREE.Color(1,1,1));
+  scene.add(limbMesh);
+}
+function initRivals(){
+  rivals.length=0;
+  const rr=mulberry32(COURSE_SEED^0xabc123),D=GOAL_X-START,idx=[...Array(RIVALS_N).keys()];
+  for(let i=RIVALS_N-1;i>0;i--){const j=(rr()*(i+1))|0;const t=idx[i];idx[i]=idx[j];idx[j]=t;} // 強さの順を、レーンにばらまく
+  const cnt=[0,0,0,0];
+  for(let k=0;k<RIVALS_N;k++){
+    const u=(idx[k]+.5)/RIVALS_N,f=1+RIVAL_SPREAD*Math.pow(u,1.15); // u=0 が一番速い
+    const lane=k%4,n=cnt[lane]++;
+    rivals.push({lane,zo:((n%3)-1)*22,x:START-44-Math.floor(n/3)*26,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
+  }
+}
+function stepRivals(dt){
+  for(const r of rivals){
+    if(r.x>=GOAL_X+900)continue;
+    if(r.stT>0){r.stT-=dt;continue;} // つまずいて、ちょっと止まる
+    r.x+=r.v*(1+.1*Math.sin(timeAll*.8+r.ph))*dt;
+    r.stNext-=dt;if(r.stNext<=0){r.stT=.7+Math.random()*1.1;r.stNext=14+Math.random()*22;}
+    if(r.fin===null&&r.x>=GOAL_X)r.fin=runT;
+  }
+}
+// レーンの地面の高さ（穴の上は、ジャンプのように弧をえがく）
+function groundYAt(l,x){
+  const a=lanes[l].segs;if(!a.length)return null;
+  let lo=0,hi=a.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(a[m].x0<=x){r=m;lo=m+1}else hi=m-1;}
+  if(r<0)return null;const sg=a[r];
+  if(x<=sg.x1)return {y:gAt(sg,x),ang:sg.ang};
+  const n=a[r+1];if(!n)return {y:sg.y1,ang:0};
+  const t=clamp((x-sg.x1)/Math.max(1,n.x0-sg.x1),0,1);
+  return {y:sg.y1+(n.y0-sg.y1)*t-70*4*t*(1-t),ang:.2-.4*t};
+}
+const rvDummy=new THREE.Object3D();
+const rvColor=new THREE.Color(),lcm=new THREE.Matrix4(),lmm=new THREE.Matrix4(),lp=new THREE.Vector3(),lq=new THREE.Quaternion(),ls=new THREE.Vector3(),le=new THREE.Euler();
+function setLimb(idx,x,y,z,sx,sy,sz,rz){ // 1体ぶんの座標（rvDummy）にそった、手足の置き場所
+  lcm.compose(lp.set(x,y,z),lq.setFromEuler(le.set(0,0,rz)),ls.set(sx,sy,sz));
+  lmm.multiplyMatrices(rvDummy.matrix,lcm);limbMesh.setMatrixAt(idx,lmm);limbMesh.setColorAt(idx,rvColor);
+}
+function syncRivals(){
+  if(!rivalMesh)return;
+  if(!RULE.rivals||!rivals.length||mode==='title'){rivalMesh.visible=false;limbMesh.visible=false;return;}
+  rivalMesh.visible=true;limbMesh.visible=true;
+  const dt=Math.min(.05,frameDt);
+  let j=0; // 見える分を、前につめて、その数だけ描く（見えない分は、描かない）
+  for(let i=0;i<RIVALS_N;i++){
+    const r=rivals[i];
+    const g=(r.x>P.x-900&&r.x<P.x+3300)?groundYAt(r.lane,r.x):null;
+    if(!g){r.init=false;continue;}
+    if(!r.init){r.y=g.y;r.a=g.ang;r.init=true;}
+    else{r.y+=(g.y-r.y)*Math.min(1,14*dt);r.a+=(g.ang-r.a)*Math.min(1,10*dt);}
+    const stumble=r.stT>0,run=cd>0?0:(stumble?0:1);
+    const bob=run?Math.abs(Math.sin(r.ph+timeAll*(r.v/26)))*2.6:0;
+    rvDummy.position.set(r.x,-r.y+bob,laneZ(r.lane)+r.zo);
+    rvDummy.rotation.order='ZYX';rvDummy.rotation.set(0,FACE.run,r.a-(stumble?.4:run?.1:0)); // 走るときは、少し前かがみ
+    rvDummy.scale.setScalar(RIVAL_SCALE);
+    rvDummy.updateMatrix();rivalMesh.setMatrixAt(j,rvDummy.matrix);
+    rvColor.setScalar(.86+((i*37)%17)/17*.26);rivalMesh.setColorAt(j,rvColor); // グレーの濃さを、少しずつ変える
+    // 手足: 走っているあいだ、足を交互に出し、腕を逆にふる（つまずいているときと、カウントダウン中は、止まる）
+    const amp=run,ph=r.ph+timeAll*(r.v/20),sw=Math.sin(ph),cw=Math.cos(ph),b4=j*4;
+    setLimb(b4,2.6+8*sw*amp,3.4+3.2*Math.max(0,cw)*amp,6.5,7.4,3.4,5,0);
+    setLimb(b4+1,2.6-8*sw*amp,3.4+3.2*Math.max(0,-cw)*amp,-6.5,7.4,3.4,5,0);
+    const aL=-.9*sw*amp,aR=.9*sw*amp;
+    setLimb(b4+2,8*Math.sin(aL),34-8*Math.cos(aL),17.4,3.4,9,3.4,aL);
+    setLimb(b4+3,8*Math.sin(aR),34-8*Math.cos(aR),-17.4,3.4,9,3.4,aR);
+    j++;
+  }
+  rivalMesh.count=j;rivalMesh.instanceMatrix.needsUpdate=true;rivalMesh.instanceColor.needsUpdate=true;
+  limbMesh.count=j*4;limbMesh.instanceMatrix.needsUpdate=true;limbMesh.instanceColor.needsUpdate=true;
+}
+// ===== ゴールの門（ta・race）=====
+function removeGate(){
+  if(!gateGroup)return;
+  scene.remove(gateGroup);
+  gateGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
+  gateGroup=null;
+}
+function buildGate(){
+  const sg=segAtL(0,GOAL_X);if(!sg)return;
+  const y=-gAt(sg,GOAL_X),zf=laneZ(0)+LANE_D/2,zb=laneZ(NL-1)-LANE_D/2,w=zf-zb;
+  gateGroup=new THREE.Group();gateGroup.position.set(GOAL_X,y,(zf+zb)/2);
+  // ゴールの線（白黒のしましま）
+  const cc=document.createElement('canvas');cc.width=cc.height=64;const cg=cc.getContext('2d');
+  cg.fillStyle='#fff';cg.fillRect(0,0,64,64);cg.fillStyle='#222';cg.fillRect(0,0,32,32);cg.fillRect(32,32,32,32);
+  const ct=new THREE.CanvasTexture(cc);ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set(2,Math.round(w/20)/2);ct.magFilter=THREE.NearestFilter;
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(40,w),new THREE.MeshBasicMaterial({map:ct,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+  line.rotation.x=-Math.PI/2;line.position.y=1.4;gateGroup.add(line);
+  // 門（2本の柱と、GOALの横断幕）
+  const bc=document.createElement('canvas');bc.width=1024;bc.height=170;const bg=bc.getContext('2d');
+  const gr=bg.createLinearGradient(0,0,0,170);gr.addColorStop(0,'#ff6f9c');gr.addColorStop(1,'#e23a78');bg.fillStyle=gr;bg.fillRect(0,0,1024,170);
+  for(let i=0;i<64;i++){bg.fillStyle=i%2?'#fff':'#222';bg.fillRect(i*16,0,16,14);bg.fillStyle=i%2?'#222':'#fff';bg.fillRect(i*16,156,16,14);}
+  bg.fillStyle='#fff';bg.font='400 112px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';bg.textAlign='center';bg.textBaseline='middle';
+  bg.lineWidth=12;bg.strokeStyle='#8a1f4e';bg.strokeText('GOAL',512,88);bg.fillText('GOAL',512,88);
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(w+40,64),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(bc),side:THREE.DoubleSide}));
+  banner.position.set(0,176,0);gateGroup.add(banner);
+  for(const sz of [-1,1]){
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(5,5,210,12),new THREE.MeshLambertMaterial({color:0xffffff}));
+    post.position.set(0,105,sz*(w/2+14));gateGroup.add(post);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(8,12,8),new THREE.MeshLambertMaterial({color:0xff4d88}));cap.position.set(0,212,sz*(w/2+14));gateGroup.add(cap);
+  }
+  scene.add(gateGroup);
+}
 // ワールド（x, y下向き, z）→ 画面の座標
 function toScreen(x,y,z){
   vtmp.set(x,-y,z).project(camera);
@@ -1145,7 +1386,7 @@ function toScreen(x,y,z){
 
 function render(){
   if(!renderer)return;
-  syncMeshes();
+  syncMeshes();syncRivals();
   // カメラ（斜め上から。速いほど先を広く見る）
   const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
   const shx=shake>0?(Math.random()-.5)*10:0,shy=shake>0?(Math.random()-.5)*8:0;
@@ -1233,7 +1474,7 @@ function loop(t){
   if(innerHeight<=innerWidth&&mode!=='pause'&&mode!=='over')update(dt);
   render();requestAnimationFrame(loop);
 }
-$('titleBest').textContent=bestM();
+refreshTitleBests();
 for(const id of ['padDbgBtn1','padDbgBtn2'])$(id).onclick=()=>setPadDebug(!padDbgOn);
 setPadDebug(padDbgOn);
 for(const id of ['padMapBtn1','padMapBtn2'])$(id).onclick=learnOpen;
@@ -1241,7 +1482,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
