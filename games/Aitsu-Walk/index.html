@@ -1201,7 +1201,7 @@ function buildHero(){
   const pts=new THREE.SplineCurve(ctrl).getPoints(72).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y));
   const body=new THREE.Mesh(bulgeBody(new THREE.LatheGeometry(pts,64),64,pts.length),white);body.scale.set(1,1,.94);model.add(body);
   // 腕（肩を支点にふる）
-  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(0,34,-15.2);armR.position.set(0,34,15.2);
+  const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-4.5,34,-14.8);armR.position.set(-4.5,34,14.8); // 肩は、せなか側（-x）へ寄せてある
   for(const a of [armL,armR]){const up=ell(3.4,8.5,3.4,white);up.position.y=-6.5;const hand=ell(4.2,4.2,4.2,white);hand.position.y=-14;a.add(up,hand);model.add(a);}
   // 足（つけねを支点にふる。ちいさな足）
   const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(0,11.4,-6.5);legR.position.set(0,11.4,6.5);
@@ -1353,8 +1353,8 @@ function syncRivals(){
     setLimb(b4,2.6+8*sw*amp,3.4+3.2*Math.max(0,cw)*amp,6.5,7.4,3.4,5,0);
     setLimb(b4+1,2.6-8*sw*amp,3.4+3.2*Math.max(0,-cw)*amp,-6.5,7.4,3.4,5,0);
     const aL=-.9*sw*amp,aR=.9*sw*amp;
-    setLimb(b4+2,8*Math.sin(aL),34-8*Math.cos(aL),17.4,3.4,9,3.4,aL);
-    setLimb(b4+3,8*Math.sin(aR),34-8*Math.cos(aR),-17.4,3.4,9,3.4,aR);
+    setLimb(b4+2,-4.5+8*Math.sin(aL),34-8*Math.cos(aL),17,3.4,9,3.4,aL);
+    setLimb(b4+3,-4.5+8*Math.sin(aR),34-8*Math.cos(aR),-17,3.4,9,3.4,aR);
     j++;
   }
   rivalMesh.count=j;rivalMesh.instanceMatrix.needsUpdate=true;rivalMesh.instanceColor.needsUpdate=true;
