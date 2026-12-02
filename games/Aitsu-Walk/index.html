@@ -48,7 +48,7 @@ canvas,.pad{touch-action:none}
 .menu.show{display:flex}
 .logo small{display:block;font-size:20px;letter-spacing:4px;color:#ffd84d;font-family:var(--display);font-weight:400}
 .logo h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(40px,12vh,68px);line-height:1.1;color:#fff;text-shadow:0 4px 0 var(--pink),0 0 18px #0006}
-.how{font-size:clamp(11px,3.1vh,14px);line-height:1.55;color:#fff;background:#ffffff1f;border-radius:14px;padding:6px 14px;max-width:560px}
+.how{font-size:clamp(10px,2.9vh,14px);line-height:1.45;color:#fff;background:#ffffff1f;border-radius:14px;padding:6px 14px;max-width:560px}
 .btn{border:0;border-radius:999px;padding:10px 30px;font-size:18px;font-weight:800;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c9578a;cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c9578a}
 .btn.sub{background:#7a6cc0;box-shadow:0 5px 0 #4f4390;font-size:15px;padding:8px 22px}
@@ -87,6 +87,7 @@ canvas,.pad{touch-action:none}
   空中でも角度を変えて、着地の地面に合わせよう。</div>
   <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
   <div style="font-size:14px">ベスト <span id="titleBest">0</span> m</div>
+  <div class="copy" id="padHint" style="display:none"></div>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </div>
 
@@ -506,10 +507,51 @@ $('toTitle1').onclick=toTitle;$('toTitle2').onclick=toTitle;
 $('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 
 // ===== 1フレーム分の動き =====
+// ===== ゲームパッド（Gamepad API。標準配置を想定）=====
+// 左スティック左右＝角度（左で上げる・右で下げる。倒した量がそのまま角度）／十字キー左右＝角度を少しずつ
+// スティック上下をはじく・十字キー上下・LB/RB＝レーン（上・LB＝奥、下・RB＝手前）／A＝スタート・もういちど・つづける／B＝タイトルへ／Start＝ポーズ
+const PAD_DZ=.16;            // スティックの遊び
+const gp={connected:false,engaged:false,ang:0,armed:true,prev:{},dpadRot:0};
+function activePad(){
+  const l=navigator.getGamepads?navigator.getGamepads():[];
+  for(const g of l)if(g&&g.connected)return g;
+  return null;
+}
+function rumble(ms,strong,weak){ // 対応しているパッドだけ、ぶるっと震える
+  try{const g=activePad(),v=g&&g.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak});}catch(_){}
+}
+function pollPad(){
+  const g=activePad();
+  if(!g){if(gp.connected){gp.connected=false;gp.engaged=false;const h=$('padHint');if(h)h.style.display='none';}gp.dpadRot=0;return;}
+  if(!gp.connected){gp.connected=true;const h=$('padHint');if(h){h.style.display='';h.textContent='🎮 ゲームパッド接続中: 左スティック＝角度／スティック上下・LB/RB＝レーン／A＝スタート／Start＝ポーズ';}}
+  const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=i=>{const n=B(i),o=!!gp.prev[i];gp.prev[i]=n;return n&&!o;};
+  const dz=v=>Math.abs(v)<PAD_DZ?0:(Math.abs(v)-PAD_DZ)/(1-PAD_DZ)*Math.sign(v);
+  const ax=dz(g.axes[0]||0),ay=g.axes[1]||0;
+  // ボタン（押した瞬間だけ）
+  const eA=edge(0),eB=edge(1),eStart=edge(9),eUp=edge(12),eDown=edge(13),eLB=edge(4),eRB=edge(5);
+  if(eStart){if(mode==='play'||mode==='pause')togglePause();else if(mode==='title')start();}
+  if(eA){if(mode==='title'||mode==='over')start();else if(mode==='pause')togglePause();}
+  if(eB){if(mode==='over'||mode==='pause')toTitle();}
+  if(mode==='play'){
+    if(eUp||eLB)tryLane(1);
+    if(eDown||eRB)tryLane(-1);
+    // スティックの上下をはじいたら、レーン移動（0.65を超えて倒し、0.3未満にもどすまで、くり返さない）
+    if(Math.abs(ay)>.65&&gp.armed){gp.armed=false;tryLane(ay<0?1:-1);}
+    else if(Math.abs(ay)<.3)gp.armed=true;
+  }
+  // 角度
+  gp.dpadRot=(B(14)?1:0)-(B(15)?1:0); // 左で上げる・右で下げる
+  if(gp.dpadRot)gp.engaged=false;       // 十字キーを使っているあいだは、スティックの値で上書きしない
+  else if(Math.abs(ax)>0)gp.engaged=true;
+  gp.ang=clamp(-ax*STICK_DEG,-AMAX,AMAX);
+}
+addEventListener('gamepadconnected',()=>{pollPad();});
 function steer(dt){
-  const kr=(key.up?1:0)-(key.down?1:0);
+  const kr=(key.up?1:0)-(key.down?1:0)+gp.dpadRot;
   if(kr)P.tgt=clamp(P.tgt+kr*ROT_KEY*dt,-AMAX,AMAX);
-  if(stick.active)P.tgt=stick.ang;
+  if(stick.active){P.tgt=stick.ang;gp.engaged=false;}       // タッチのスティックを使ったら、パッドのスティックは外す
+  else if(key.up||key.down)gp.engaged=false;                  // キーボードを使ったときも
+  else if(gp.engaged)P.tgt=gp.ang;                             // パッドの左スティック（まん中にもどすと水平）
   // 光る矢印床のブースト中は、地面の角度に自動で合わせる（地上だけ。少し先の地面を先読みして、坂の根元で止まらないようにする）
   if(P.boostT>0&&P.st==='ground'){
     const s0=segAt(P.x),s1=segAt(P.x+Math.max(P.v,200)*.09);
@@ -549,6 +591,7 @@ function finishSwitch(){
   else{P.y=gAt(s,P.x);P.gy0=P.y;}
 }
 function crash(kind){
+  rumble(kind==='splash'?200:320,kind==='splash'?.3:1,kind==='splash'?.5:.6);
   P.swTo=-1;P.boostT=0;P.st='crash';P.kind=kind;P.t=0;
   if(kind==='splash'){P.vx*=.2;P.vy=Math.max(P.vy*.3,40);se('splash');}
   else{P.vy=-260;P.vx=-70;P.spin=rnd(5,8)*(Math.random()<.5?-1:1);se('crash');shake=.35;}
@@ -583,10 +626,10 @@ function stepGround(dt){
     if(P.x>it.x1)continue;
     if(it.t==='grass')onGrass=true;
     else if(it.t==='boost'){
-      if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');addFloater('ブースト！','#ffe14d');}
+      if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');rumble(160,.15,.7);addFloater('ブースト！','#ffe14d');}
     }else if(it.t==='spring'&&it.cd<=0){ // 踏み台: 大きく飛ばす
       P.st='air';P.vx=clamp(P.v*SPRING_VX_K,SPRING_VX_MIN,SPRING_VX_MAX);P.vy=-SPRING_VY;P.v=0;airT=0;
-      it.cd=.8;it.press=1;se('spring');addFloater('ボヨーン！','#ff6b8a');shake=.15;
+      it.cd=.8;it.press=1;se('spring');rumble(220,.7,.4);addFloater('ボヨーン！','#ff6b8a');shake=.15;
       return;
     }
   }
@@ -1077,13 +1120,14 @@ const glOk=initGL();
 let last=0;
 function loop(t){
   const dt=Math.min(.033,(t-last)/1000||0);last=t;frameDt=dt;
+  pollPad(); // ゲームパッド（一時停止・ゲームオーバー中も、Aボタンなどを読む）
   if(innerHeight<=innerWidth&&mode!=='pause'&&mode!=='over')update(dt);
   render();requestAnimationFrame(loop);
 }
 $('titleBest').textContent=bestM();
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
