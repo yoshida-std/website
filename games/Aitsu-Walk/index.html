@@ -1175,21 +1175,21 @@ function eyeTex(kind){ // 'n'=ふつう（半目）、'l'='>'、'r'='<'（やら
   }
   const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t;
 }
+const HEAD_YAW=10*Math.PI/180,HEAD_SIDE=.2,HEAD_FWD=.4; // 頭は進行方向へ10度傾ける。真上から見た頭の形（楕円）：横 +20%・前へ +40%
 // 顔のふくらみ：体の面そのものを前へふくらませる（別の丸をくっつけないので、継ぎ目が出ない）
 function bulgeBody(geo,segs,npts){
   const p=geo.attributes.position;
+  const cs=Math.cos(HEAD_YAW),sn=Math.sin(HEAD_YAW),R=14.8;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const dy=(y-40.5)/11.8;
     if(Math.abs(dy)>=1)continue;
-    const cy=Math.cos(dy*Math.PI/2),cy2=cy*cy;
-    // 真横（頭の左右 ±x）へも、前と同じようにふくらませる（x が大きく z が小さい所ほど強い）
-    const r2=x*x+z*z||1,side=x*x/r2;
-    let nx=x*(1+.4*cy2*side);
-    // 前（+z）へ突き出す
-    let nz=z;
-    if(z>0){const dz=x/16.5;if(Math.abs(dz)<1){const cz=Math.cos(dz*Math.PI/2);nz=z+9*cy2*cz*cz;}}
-    p.setX(i,nx);p.setZ(i,nz);
+    const cy=Math.cos(dy*Math.PI/2),w=cy*cy;
+    // 頭の向き（進行方向へ HEAD_YAW 傾けた）で、横 a と前 b に分ける
+    const a=x*cs-z*sn,b=x*sn+z*cs;
+    // 真上から見て楕円：横は少しだけ広げ（HEAD_SIDE）、前へ長くのばす（うしろは体のまま）
+    const a2=a*(1+HEAD_SIDE*w),b2=b+w*HEAD_FWD*(b+R);
+    p.setX(i,x+(a2-a)*cs+(b2-b)*sn);p.setZ(i,z-(a2-a)*sn+(b2-b)*cs);
   }
   geo.computeVertexNormals();
   if(segs){const n=geo.attributes.normal; // 回転の継ぎ目（0番と最後）の法線をそろえる
@@ -1212,7 +1212,8 @@ function buildHero(){
   const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(0,11.4,-6.5);legR.position.set(0,11.4,6.5);
   for(const l of [legL,legR]){const th=ell(4.8,5.5,4.8,white);th.position.y=-3.5;const ft=ell(7.4,3.4,5,white);ft.position.set(2.6,-8,0);l.add(th,ft);model.add(l);}
   // 帽子（半球のドームと、大きなつば。継ぎ目の線はなし。てっぺんにボタン）
-  const cap=new THREE.Group();cap.position.set(0,47.4,-.4);cap.rotation.set(0,-Math.PI/2,.2);model.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
+  const head=new THREE.Group();head.rotation.y=HEAD_YAW;model.add(head); // 帽子と目は、頭といっしょに進行方向へ傾ける
+  const cap=new THREE.Group();cap.position.set(0,47.4,-.4);cap.rotation.set(0,-Math.PI/2,.2);head.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(17,12.6,18);cap.add(dome);
   const brim=ell(8.6,1.25,10.4,white);brim.position.set(15.4,-.6,0);brim.rotation.z=.1;cap.add(brim);
   const btn=ell(2.3,1.8,2.3,white);btn.position.y=12.4;cap.add(btn);
@@ -1221,7 +1222,7 @@ function buildHero(){
   const texN=eyeTex('n'),texL=eyeTex('l'),texR=eyeTex('r');
   const mkEye=(x,ry)=>{ // 頭の正面（+z＝手前・カメラ側）の面に、左右をくっつけてはる
     const m=new THREE.Mesh(new THREE.PlaneGeometry(11.6,11.6),new THREE.MeshBasicMaterial({map:texN,transparent:true,alphaTest:.05,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    m.position.set(x,43.4,21.2);m.rotation.order='YXZ';m.rotation.set(-.28,ry,0);model.add(m);return m;};
+    m.position.set(x,43.4,24);m.rotation.order='YXZ';m.rotation.set(-.28,ry,0);head.add(m);return m;};
   const eyeL=mkEye(-3.7,-.3),eyeR=mkEye(3.7,.3); // 体は進行方向（+x）、頭だけ正面（手前）を向く。画面で左が eyeL
   return {root,model,armL,armR,legL,legR,cap,eyeL,eyeR,texN,texL,texR,face:'n'};
 }
@@ -1278,9 +1279,9 @@ function buildRivalGeo(){
   const pts=new THREE.SplineCurve(ctrl).getPoints(20).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y));
   M.compose(ps.set(0,0,0),q.identity(),sc.set(1,1,.94));add(bulgeBody(new THREE.LatheGeometry(pts,16),16,pts.length),GB);
   // 帽子
-  M.compose(ps.set(0,47.4,-.4),q.setFromEuler(eu.set(0,-Math.PI/2,.2)),sc.set(17,12.6,18));add(new THREE.SphereGeometry(1,10,4,0,Math.PI*2,0,Math.PI/2),GL);
-  ell(8.6,1.25,10.4,0,47.8,15.4,GL,.1,-Math.PI/2);
-  ell(2.5,3,1.3,-3.2,43.6,21,[.08,.08,.1],0,-.3);ell(2.5,3,1.3,3.2,43.6,21,[.08,.08,.1],0,.3); // 目
+  M.compose(ps.set(0,47.4,-.4),q.setFromEuler(eu.set(0,-Math.PI/2+HEAD_YAW,.2)),sc.set(17,12.6,18));add(new THREE.SphereGeometry(1,10,4,0,Math.PI*2,0,Math.PI/2),GL);
+  ell(8.6,1.25,10.4,15.4*Math.sin(HEAD_YAW),47.8,15.4*Math.cos(HEAD_YAW),GL,.1,-Math.PI/2+HEAD_YAW);
+  for(const ex of [-3.2,3.2]){const hs=Math.sin(HEAD_YAW),hc=Math.cos(HEAD_YAW),ez=24;ell(2.5,3,1.3,ex*hc+ez*hs,43.6,-ex*hs+ez*hc,[.08,.08,.1],0,Math.sign(ex)*.3+HEAD_YAW);} // 目
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
