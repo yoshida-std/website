@@ -1181,10 +1181,10 @@ function bulgeBody(geo,segs,npts){
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     if(x<=0)continue;
-    const dy=(y-40.5)/11.8,dz=z/12.5;
+    const dy=(y-40.5)/11.8,dz=z/16.5;
     if(Math.abs(dy)>=1||Math.abs(dz)>=1)continue;
     const cy=Math.cos(dy*Math.PI/2),cz=Math.cos(dz*Math.PI/2);
-    p.setX(i,x+8.2*cy*cy*cz*cz);
+    p.setX(i,x+9*cy*cy*cz*cz);
   }
   geo.computeVertexNormals();
   if(segs){const n=geo.attributes.normal; // 回転の継ぎ目（0番と最後）の法線をそろえる
