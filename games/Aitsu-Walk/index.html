@@ -87,14 +87,14 @@ canvas,.pad{touch-action:none}
   坂が途中で切れていたら、その角度でジャンプ。飛ぶ距離は走るスピードしだい。<br>
   空中でも角度を変えて、着地の地面に合わせよう。</div>
   <div class="row"><button class="btn" id="startBtn">スタート</button><button class="btn sub" id="bgmBtn1">BGM: ON</button></div>
-  <div style="font-size:14px">ベスト <span id="titleBest">0</span> m <button class="btn sub tiny" id="padDbgBtn1">パッド確認: OFF</button></div>
+  <div style="font-size:14px">ベスト <span id="titleBest">0</span> m <button class="btn sub tiny" id="padDbgBtn1">パッド確認: OFF</button><button class="btn sub tiny" id="padMapBtn1">パッド設定</button></div>
   <div class="copy" id="padHint" style="display:none"></div>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </div>
 
 <div class="menu" id="pauseMenu">
   <div class="big">ポーズ</div>
-  <div class="row"><button class="btn" id="resumeBtn">つづける</button><button class="btn sub" id="bgmBtn2">BGM: ON</button><button class="btn sub tiny" id="padDbgBtn2">パッド確認: OFF</button><button class="btn sub" id="toTitle1">タイトルへ</button></div>
+  <div class="row"><button class="btn" id="resumeBtn">つづける</button><button class="btn sub" id="bgmBtn2">BGM: ON</button><button class="btn sub tiny" id="padDbgBtn2">パッド確認: OFF</button><button class="btn sub tiny" id="padMapBtn2">パッド設定</button><button class="btn sub" id="toTitle1">タイトルへ</button></div>
 </div>
 
 <div class="menu" id="overMenu">
@@ -102,6 +102,12 @@ canvas,.pad{touch-action:none}
   <div style="font-size:18px"><span id="overDist" class="big" style="font-size:44px">0</span> m <span id="newRec" style="color:#ffd84d"></span></div>
   <div id="rank"></div>
   <div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div>
+</div>
+
+<div class="menu" id="padLearn" style="z-index:6">
+  <div class="big" style="font-size:24px">パッド設定</div>
+  <div class="how" id="plMsg" style="min-width:min(520px,90vw)"></div>
+  <div class="row"><button class="btn sub" id="plReset">設定を消す</button><button class="btn" id="plClose">とじる</button></div>
 </div>
 
 <div id="rot">スマホを<br>よこ向きにしてね<br>↻</div>
@@ -535,12 +541,14 @@ function padDir(g){
       d.l=ax[6]<-.5?1:0;d.r=ax[6]>.5?1:0;d.u=ax[7]<-.5?1:0;d.d=ax[7]>.5?1:0;
     }
   }
+  if(padMap){const n=inNow(g);if(inMatch(n,padMap.up))d.l=1;if(inMatch(n,padMap.down))d.r=1;} // パッド設定で教えた入力
   return d;
 }
 function pollPad(){
   const g=activePad();
-  if(!g){if(gp.connected){gp.connected=false;gp.engaged=false;const h=$('padHint');if(h)h.style.display='none';}gp.dpadRot=0;updatePadDebug(null,null);return;}
+  if(!g){if(gp.connected){gp.connected=false;gp.engaged=false;const h=$('padHint');if(h)h.style.display='none';}gp.dpadRot=0;if(learn.on)learnShow();updatePadDebug(null,null);return;}
   if(!gp.connected){gp.connected=true;const h=$('padHint');if(h){h.style.display='';h.textContent='🎮 ゲームパッド接続中: 左スティック＝角度／スティック上下・LB/RB＝レーン／A＝スタート／Start＝ポーズ';}}
+  if(learn.on){learnPoll(g);updatePadDebug(g,gp.dir);return;} // パッド設定中は、ゲームの操作は止める
   const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=i=>{const n=B(i),o=!!gp.prev[i];gp.prev[i]=n;return n&&!o;};
   const dz=v=>Math.abs(v)<PAD_DZ?0:(Math.abs(v)-PAD_DZ)/(1-PAD_DZ)*Math.sign(v);
   const ax=dz(g.axes[0]||0),ay=g.axes[1]||0;
@@ -590,11 +598,60 @@ function updatePadDebug(g,dir){
   let t=`getGamepads: ${navigator.getGamepads?'あり':'なし'} / gamepad権限: ${pol}\n`;
   if(!g)t+='パッド未検出（パッドのボタンを押してみてください）';
   else{
-    const pressed=[];g.buttons.forEach((b,i)=>{if(b&&b.pressed)pressed.push(i);});
+    const pressed=[];g.buttons.forEach((b,i)=>{if(b&&(b.pressed||b.value>.3))pressed.push(b.pressed?i:`${i}(値${b.value.toFixed(2)})`);});
     t+=`${(g.id||'').slice(0,46)}\nmapping: ${g.mapping||'(なし)'}  buttons:${g.buttons.length} axes:${g.axes.length}\naxes: ${Array.from(g.axes).map(v=>v.toFixed(2)).join(' ')}\npressed: ${pressed.join(',')||'-'}\n十字キー読み取り: 左${dir.l} 右${dir.r} 上${dir.u} 下${dir.d}   角度ねらい ${(P.tgt*57.3).toFixed(0)}°\n`;
   }
   t+='ログ: '+(padLog.slice(-5).join(' / ')||'（まだなし）');
   padDbgEl.textContent=t;
+}
+// ===== パッド設定: 「角度を上げる」「角度を下げる」に使う入力（ボタンでも、十字キーでも、軸でも）を、押して教える =====
+// 十字キーが、標準のボタン（14・15）ではなく、軸で届くパッドや、左右が区別できないパッドのためのもの
+let padMap=null;try{padMap=JSON.parse(localStorage.getItem('aitsuWalk.padMap')||'null');}catch(_){}
+const learn={on:false,step:0,rest:null,cand:null,got:[null,null],stable:0,lastIn:null,hold:false,done:false,res:''};
+const inNow=g=>({b:Array.from(g.buttons,b=>!!(b&&b.pressed)),a:Array.from(g.axes)});
+const inMatch=(n,m)=>!!m&&(m.t==='b'?!!n.b[m.i]:Math.abs((n.a[m.i]===undefined?0:n.a[m.i])-m.v)<.25);
+const inText=m=>!m?'（未設定）':m.t==='b'?`ボタン${m.i}`:`軸${m.i} = ${m.v.toFixed(2)}`;
+const inSame=(p,q)=>!!p&&!!q&&p.t===q.t&&p.i===q.i&&(p.t==='b'||Math.abs(p.v-q.v)<.25);
+function learnOpen(){Object.assign(learn,{on:true,step:0,rest:null,cand:null,got:[null,null],stable:performance.now(),lastIn:null,hold:false,done:false,res:''});$('padLearn').classList.add('show');learnShow();}
+function learnClose(){learn.on=false;$('padLearn').classList.remove('show');}
+function learnShow(){
+  const e=$('plMsg');if(!e)return;
+  const cur=`いまの設定: 角度を上げる＝${inText(padMap&&padMap.up)}／下げる＝${inText(padMap&&padMap.down)}`;
+  let t;
+  if(!activePad())t='パッドが見つかりません。パッドのボタンを、どれか1つ押してください。';
+  else if(learn.res==='ok')t=`設定しました。\n上げる＝${inText(padMap.up)}／下げる＝${inText(padMap.down)}\n（ゲームにもどって、試してください）`;
+  else if(learn.res==='same')t=`2つの入力が同じでした（${inText(learn.last0)} と ${inText(learn.last1)}）。\nこのパッドは、この2つを区別できません。別のボタンで、もう一度お願いします。`;
+  else if(learn.res==='reset')t='設定を消しました。';
+  else if(!learn.rest)t='パッドから手をはなして、そのまま少しお待ちください…';
+  else if(learn.step===0)t='【角度を上げる】入力を、押してください。\n（十字キーの左、または、好きなボタン）';
+  else t=`【角度を下げる】入力を、押してください。\n（十字キーの右、または、好きなボタン）\n1つめ: ${inText(learn.got[0])}`;
+  e.textContent=t+'\n\n'+cur;e.style.whiteSpace='pre-wrap';
+}
+function learnPoll(g){
+  if(learn.done)return;
+  const n=inNow(g),t=performance.now();
+  if(!learn.rest){ // 何も押していない状態が0.5秒つづいたら、それを基準にする
+    const moved=!learn.lastIn||n.b.some((x,i)=>x!==learn.lastIn.b[i])||n.a.some((v,i)=>Math.abs(v-learn.lastIn.a[i])>.15);
+    if(moved||n.b.some(x=>x))learn.stable=t;
+    learn.lastIn=n;
+    if(t-learn.stable>500){learn.rest=n;learn.step=0;learn.cand=null;learnShow();}
+    return;
+  }
+  const atRest=n.b.every((x,i)=>!x||learn.rest.b[i])&&n.a.every((v,i)=>Math.abs(v-learn.rest.a[i])<.3);
+  if(learn.hold){if(atRest){learn.hold=false;learnShow();}return;} // 前に押した入力を、はなすのを待つ
+  let f=null;
+  n.b.forEach((x,i)=>{if(!f&&x&&!learn.rest.b[i])f={t:'b',i};});
+  if(!f)n.a.forEach((v,i)=>{if(!f&&Math.abs(v-learn.rest.a[i])>.6)f={t:'a',i,v};});
+  if(!f){learn.cand=null;return;}
+  if(!learn.cand||!inSame(learn.cand.m,f)){learn.cand={m:f,t0:t};return;}
+  learn.cand.m=f;
+  if(t-learn.cand.t0<150)return; // 150ms つづいたら、その入力に決める
+  learn.got[learn.step]=f;learn.cand=null;learn.hold=true;learn.step++;
+  if(learn.step>=2){
+    if(inSame(learn.got[0],learn.got[1])){learn.res='same';learn.last0=learn.got[0];learn.last1=learn.got[1];learn.step=0;learn.got=[null,null];}
+    else{padMap={up:learn.got[0],down:learn.got[1]};try{localStorage.setItem('aitsuWalk.padMap',JSON.stringify(padMap));}catch(_){}learn.res='ok';learn.done=true;}
+  }else learn.res='';
+  learnShow();
 }
 addEventListener('gamepadconnected',()=>{pollPad();});
 function steer(dt){
@@ -1179,6 +1236,9 @@ function loop(t){
 $('titleBest').textContent=bestM();
 for(const id of ['padDbgBtn1','padDbgBtn2'])$(id).onclick=()=>setPadDebug(!padDbgOn);
 setPadDebug(padDbgOn);
+for(const id of ['padMapBtn1','padMapBtn2'])$(id).onclick=learnOpen;
+$('plClose').onclick=learnClose;
+$('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
 window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
