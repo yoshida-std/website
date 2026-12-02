@@ -137,8 +137,7 @@ const TOL=10*D2R;             // 着地でこのズレまでは減速しない
 const LAND=50*D2R;            // 着地できるズレ（超えるとクラッシュ）
 const ROT=540*D2R;            // かたむく速さ（スティックの向きへ。軽く動くよう 420→540）
 const ROT_KEY=170*D2R;        // キーボードで角度を変える速さ
-const DPAD_DEG=30*D2R;        // ゲームパッドの十字キーで倒れる角度（左で +、右で −。離すと水平にもどる）
-const DPAD_RATE=60*D2R;       // 十字キーで倒れていく速さ（毎秒の角度）。以前は170°/秒で急すぎた。ゆるやかに倒れる
+const DPAD_RATE=80*D2R;       // 十字キーを押している間、角度が変わる速さ（毎秒）。離すと、その角度を保つ（キーボードと同じ。以前は170°/秒で急すぎた）
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
 const START=120;              // スタート位置
@@ -513,7 +512,7 @@ $('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 // 左スティック左右＝角度（左で上げる・右で下げる。倒した量がそのまま角度）／十字キー左右＝角度を少しずつ
 // スティック上下をはじく・十字キー上下・LB/RB＝レーン（上・LB＝奥、下・RB＝手前）／A＝スタート・もういちど・つづける／B＝タイトルへ／Start＝ポーズ
 const PAD_DZ=.16;            // スティックの遊び
-const gp={connected:false,engaged:false,ang:0,armed:true,prev:{},dpadRot:0,dpadOn:false,dAng:0};
+const gp={connected:false,engaged:false,ang:0,armed:true,prev:{},prevDir:{l:0,r:0,u:0,d:0},dir:{l:0,r:0,u:0,d:0},dpadRot:0};
 function activePad(){
   const l=navigator.getGamepads?navigator.getGamepads():[];
   for(const g of l)if(g&&g.connected)return g;
@@ -522,6 +521,21 @@ function activePad(){
 function rumble(ms,strong,weak){ // 対応しているパッドだけ、ぶるっと震える
   try{const g=activePad(),v=g&&g.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak});}catch(_){}
 }
+// 十字キーの向き（ボタン12〜15、または、十字キーを「軸」で出すパッド（ハットスイッチ axes[9]、または axes[6]/[7]））
+function padDir(g){
+  const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed);
+  const d={l:B(14)?1:0,r:B(15)?1:0,u:B(12)?1:0,d:B(13)?1:0};
+  if(!(d.l||d.r||d.u||d.d)&&g.mapping!=='standard'){
+    const ax=g.axes||[],hat=ax[9];
+    if(typeof hat==='number'&&Math.abs(hat)<=1.01){ // ハット: -1=上、-0.71=右上、-0.43=右、-0.14=右下、0.14=下、0.43=左下、0.71=左、1=左上
+      const i=Math.round((hat+1)*3.5);
+      d.u=(i===7||i===0||i===1)?1:0;d.r=(i>=1&&i<=3)?1:0;d.d=(i>=3&&i<=5)?1:0;d.l=(i>=5&&i<=7)?1:0;
+    }else if(ax.length>=8&&(Math.abs(ax[6])>.5||Math.abs(ax[7])>.5)){ // 一部のパッドは axes[6]=左右・axes[7]=上下
+      d.l=ax[6]<-.5?1:0;d.r=ax[6]>.5?1:0;d.u=ax[7]<-.5?1:0;d.d=ax[7]>.5?1:0;
+    }
+  }
+  return d;
+}
 function pollPad(){
   const g=activePad();
   if(!g){if(gp.connected){gp.connected=false;gp.engaged=false;const h=$('padHint');if(h)h.style.display='none';}gp.dpadRot=0;return;}
@@ -529,30 +543,41 @@ function pollPad(){
   const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=i=>{const n=B(i),o=!!gp.prev[i];gp.prev[i]=n;return n&&!o;};
   const dz=v=>Math.abs(v)<PAD_DZ?0:(Math.abs(v)-PAD_DZ)/(1-PAD_DZ)*Math.sign(v);
   const ax=dz(g.axes[0]||0),ay=g.axes[1]||0;
+  const dir=padDir(g),pd=gp.prevDir;gp.dir=dir;
+  const eU=dir.u&&!pd.u,eD=dir.d&&!pd.d;gp.prevDir={l:dir.l,r:dir.r,u:dir.u,d:dir.d};
   // ボタン（押した瞬間だけ）
-  const eA=edge(0),eB=edge(1),eStart=edge(9),eUp=edge(12),eDown=edge(13),eLB=edge(4),eRB=edge(5);
+  const eA=edge(0),eB=edge(1),eStart=edge(9),eLB=edge(4),eRB=edge(5);
   if(eStart){if(mode==='play'||mode==='pause')togglePause();else if(mode==='title')start();}
   if(eA){if(mode==='title'||mode==='over')start();else if(mode==='pause')togglePause();}
   if(eB){if(mode==='over'||mode==='pause')toTitle();}
   if(mode==='play'){
-    if(eUp||eLB)tryLane(1);
-    if(eDown||eRB)tryLane(-1);
+    if(eU||eLB)tryLane(1);
+    if(eD||eRB)tryLane(-1);
     // スティックの上下をはじいたら、レーン移動（0.65を超えて倒し、0.3未満にもどすまで、くり返さない）
     if(Math.abs(ay)>.65&&gp.armed){gp.armed=false;tryLane(ay<0?1:-1);}
     else if(Math.abs(ay)<.3)gp.armed=true;
   }
-  // 角度
-  gp.dpadRot=(B(14)?1:0)-(B(15)?1:0); // 左＝+1（角度を上げる）、右＝−1（下げる）
-  if(gp.dpadRot)gp.dpadOn=true;
-  if(gp.dpadRot||Math.abs(ax)>0)gp.engaged=true; // 十字キーでも、スティックでも、パッドが角度をにぎる
-  // 十字キー: 押した向きへ、ゆっくり倒れる。離すと水平へゆっくりもどる（スティックと同じ向き）
-  {const want=gp.dpadRot*DPAD_DEG,dt=Math.min(.05,frameDt),m=(gp.dpadRot?DPAD_RATE:DPAD_RATE*2)*dt,d=want-gp.dAng;gp.dAng+=Math.abs(d)<=m?d:Math.sign(d)*m;} // 実際の経過時間で動かす。離したときの水平へのもどりは、倒れるときの2倍の速さ
-  gp.ang=Math.abs(ax)>0?clamp(-ax*STICK_DEG,-AMAX,AMAX):gp.dAng;
+  // 角度: 十字キー左右＝押している間、角度が変わる（左で上げる・右で下げる。離すと、その角度を保つ）／左スティック＝倒した量がそのまま角度
+  gp.dpadRot=(dir.l?1:0)-(dir.r?1:0);
+  if(gp.dpadRot)gp.engaged=false;          // 十字キーを使っているあいだは、スティックの値で上書きしない
+  else if(Math.abs(ax)>0)gp.engaged=true;  // スティックを倒したら、スティックの角度にする（まん中にもどすと水平）
+  gp.ang=clamp(-ax*STICK_DEG,-AMAX,AMAX);
+  updatePadDebug(g,dir);
+}
+// 確認用の表示（URL に ?padDebug を付けると、パッドの読み取り値が画面に出る）
+let padDbgEl=null,padDbgT=0;
+function updatePadDebug(g,dir){
+  if(!/padDebug/.test(location.search))return;
+  const now=performance.now();if(now-padDbgT<100)return;padDbgT=now;
+  if(!padDbgEl){padDbgEl=document.createElement('pre');padDbgEl.style.cssText='position:fixed;z-index:20;left:8px;top:60px;margin:0;padding:6px 8px;background:#000a;color:#9ff;font:10px/1.35 monospace;pointer-events:none;max-width:60vw;white-space:pre-wrap';document.body.appendChild(padDbgEl);}
+  const pressed=[];g.buttons.forEach((b,i)=>{if(b&&b.pressed)pressed.push(i);});
+  padDbgEl.textContent=`${(g.id||'').slice(0,48)}\nmapping: ${g.mapping||'(none)'}  buttons:${g.buttons.length} axes:${g.axes.length}\naxes: ${Array.from(g.axes).map(v=>v.toFixed(2)).join(' ')}\npressed: ${pressed.join(',')||'-'}\nキー: 左${dir.l} 右${dir.r} 上${dir.u} 下${dir.d}  角度ねらい ${(P.tgt*57.3).toFixed(0)}°`;
 }
 addEventListener('gamepadconnected',()=>{pollPad();});
 function steer(dt){
   const kr=(key.up?1:0)-(key.down?1:0);
   if(kr)P.tgt=clamp(P.tgt+kr*ROT_KEY*dt,-AMAX,AMAX);
+  if(gp.dpadRot)P.tgt=clamp(P.tgt+gp.dpadRot*DPAD_RATE*dt,-AMAX,AMAX); // ゲームパッドの十字キー
   if(stick.active){P.tgt=stick.ang;gp.engaged=false;}       // タッチのスティックを使ったら、パッドのスティックは外す
   else if(key.up||key.down)gp.engaged=false;                  // キーボードを使ったときも
   else if(gp.engaged)P.tgt=gp.ang;                             // パッドの左スティック（まん中にもどすと水平）
