@@ -155,6 +155,7 @@ const DPAD_RATE=80*D2R;       // 十字キーを押している間、角度が�
 const AMAX=80*D2R;            // かたむけられる限界
 const METER=40;               // 1m = 40px
 const START=120;              // スタート位置
+const FACE={run:-.05}; // 走るときの顔の向き（0＝まっすぐ進行方向。マイナスで、カメラ側へ向く）
 const HERO_M=1.4;             // あいつの3Dモデルの大きさ（全体の高さは約 56 × この値）
 const LIVES=3;
 const VCREST=330;             // 上り坂の頂上で飛び上がれる速さ
@@ -1207,7 +1208,7 @@ function buildHero(){
 let squashK=0;
 // 状態に合わせてポーズをつける（待機・走る・足踏み・ジャンプ・やられ）
 function poseHero(){
-  const H=hero;let yaw=-.4,lean=0,bob=0,sq=0,aL=0,aR=0,lL=0,lR=0,abd=.42,face='n'; // yaw: 進行方向（+x）をむく。少しだけカメラ側
+  const H=hero;let yaw=FACE.run,lean=0,bob=0,sq=0,aL=0,aR=0,lL=0,lR=0,abd=.42,face='n'; // yaw: 進行方向（+x）をむく。少しだけカメラ側
   const idle=mode==='title'||(mode==='play'&&cd>0);
   if(idle){
     const b=Math.sin(timeAll*2.2);sq=.015*b;aL=aR=.08*b;yaw=-1.0;
@@ -1329,7 +1330,7 @@ function syncRivals(){
     const stumble=r.stT>0,run=cd>0?0:(stumble?0:1);
     const bob=run?Math.abs(Math.sin(r.ph+timeAll*(r.v/26)))*2.6:0;
     rvDummy.position.set(r.x,-r.y+bob,laneZ(r.lane)+r.zo);
-    rvDummy.rotation.order='ZYX';rvDummy.rotation.set(0,-.35,r.a-(stumble?.4:run?.1:0)); // 走るときは、少し前かがみ
+    rvDummy.rotation.order='ZYX';rvDummy.rotation.set(0,FACE.run,r.a-(stumble?.4:run?.1:0)); // 走るときは、少し前かがみ
     rvDummy.scale.setScalar(RIVAL_SCALE);
     rvDummy.updateMatrix();rivalMesh.setMatrixAt(j,rvDummy.matrix);
     rvColor.setScalar(.86+((i*37)%17)/17*.26);rivalMesh.setColorAt(j,rvColor); // グレーの濃さを、少しずつ変える
@@ -1481,7 +1482,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
