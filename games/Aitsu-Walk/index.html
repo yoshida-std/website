@@ -917,7 +917,7 @@ function stepGround(dt){
       return;
     }
   }
-  if(onGrass&&!P.grassPrev){se('grass');addFloater('もさもさ…','#7fe08a');}
+  if(onGrass&&!P.grassPrev){se('grass');fxGrass();}
   P.grassPrev=onGrass;
   const boosting=P.boostT>0;
   if(boosting)vcap*=BOOST_K;
@@ -982,6 +982,9 @@ function fxBoost(){ // 矢印床を踏んだ：黄色い輪が体をつつみ、
   landFx.push({kind:'ring',x:P.x,y:P.y+26,z:P.zv,t:0,life:.5,c:'#ffe14d',r:56,ratio:1.5});
   landFx.push({kind:'ring',x:P.x,y:P.y+26,z:P.zv,t:-.07,life:.5,c:'#ffffff',r:38,ratio:1.5});
   for(let i=0;i<16;i++)landFx.push({kind:'line',x:P.x,y:P.y+30,z:P.zv,t:0,life:.35+Math.random()*.2,dx:-(500+Math.random()*600),oy:(Math.random()-.5)*90,len:34+Math.random()*50,c:i%3?'#ffe14d':'#ffffff',r:2.5});
+}
+function fxGrass(){ // 草に入った: 緑のほこり6個＋葉っぱの粒
+  for(let i=0;i<6;i++){const sgn=i%2?1:-1;landFx.push({kind:'puff',x:P.x,y:P.y+6,z:P.zv,t:0,life:.45+Math.random()*.25,dx:sgn*(30+Math.random()*70),dy:-(10+Math.random()*25),r:7+Math.random()*7,c:'#7fe08a'});}
 }
 function fxSpring(it){ // 踏み台：床にピンクの輪とほこり、上へ星が飛ぶ
   const y=P.y;
