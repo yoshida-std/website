@@ -128,7 +128,7 @@
 - ta・race のチェックポイント復帰と run のライフ復帰の両方で効く（`respawn()` はクラッシュ後にしか呼ばれない）。
 
 ## 看板（試作。LINEアニメスタンプの APNG を貼る）
-- コースの奥（いちばん奥のレーンのさらに奥）に、木の看板を150mごとに立てる（最初はスタートの60m先。`SIGN_X0`・`SIGN_STEP`）。ゴールの30m手前より先には立てない。全ルール共通。`updateSigns(lo,hi)` が `syncMeshes` から毎フレーム呼ばれ、画面の範囲だけ作る・消す。`resetWorld` で `removeSigns()`。
+- コースの奥（いちばん奥のレーンのさらに奥）に、木の看板を50mごとに立てる（最初はスタートの50m先。`SIGN_X0`・`SIGN_STEP`）。ゴールの30m手前より先には立てない。全ルール共通。`updateSigns(lo,hi)` が `syncMeshes` から毎フレーム呼ばれ、画面の範囲だけ作る・消す。`resetWorld` で `removeSigns()`。
 - 絵は `sign-aitsu.png`（ユーザー提供の APNG（180×180・18コマ・1コマ56ms）を、6×3のシートに並べたもの。PIL で `im.seek(i)` して貼る）。Three.js のテクスチャは APNG を動かせないので、1枚のテクスチャの `repeat`/`offset` を時間でずらして動かす（全部の看板で共有）。コマ送りは `performance.now()` 基準。
 - 絵を変えるときは、シートを作り直して `SIGN_COLS/ROWS/N/FRAME_S` を合わせる。
 - 確認用 Artifact には `sign-aitsu.png` も `files` で載せる。

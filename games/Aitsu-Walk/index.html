@@ -1765,7 +1765,7 @@ function buildGate(){
 }
 // ===== 看板（LINEアニメスタンプの APNG を、1コマずつ並べたシート sign-aitsu.png にして、貼ってある絵をずらして動かす）=====
 const SIGN_COLS=6,SIGN_ROWS=3,SIGN_N=18,SIGN_FRAME_S=.056; // 18コマ、1コマ 56ms
-const SIGN_X0=START+2400,SIGN_STEP=6000;                   // 最初はスタートの60m先。そこから150mごと
+const SIGN_X0=START+50*METER,SIGN_STEP=50*METER;        // スタートの50m先から、50mごと
 const signs=new Map();let signRes=null;
 function signRes_(){
   if(signRes)return signRes;
