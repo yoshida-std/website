@@ -153,7 +153,7 @@ canvas,.pad{touch-action:none}
     </div>
     <div class="resRank"><div class="resRankH">ベスト5</div><div id="rank"></div></div>
   </div>
-  <div class="resFoot"><span class="resTag" id="resTag"></span><div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div></div>
+  <div class="resFoot"><span class="resTag" id="resTag"></span><div class="row"><button class="btn" id="saveBtn" style="background:#ffb400;box-shadow:0 5px 0 #b87d00">画像を保存</button><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div></div>
 </div>
 
 <div class="menu" id="optMenu" style="z-index:7">
@@ -632,8 +632,73 @@ function togglePause(){
   if(mode==='play'){mode='pause';$('pauseMenu').classList.add('show');if(ac)ac.suspend();}
   else if(mode==='pause'){mode='play';$('pauseMenu').classList.remove('show');if(ac)ac.resume();}
 }
+// リザルトの画像を作って保存する（スマホ: 共有シートから「画像を保存」・SNS へ。PC: ダウンロード）
+let lastRes=null;
+const RLOGO=new Image(),RHERO=new Image();RLOGO.src='logo.png';RHERO.src='aitsu-help.png';
+function rrect(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);}
+async function drawResultImage(){
+  const o=lastRes;if(!o)return null;
+  try{await Promise.all([document.fonts.load('400 40px "Mochiy Pop One"'),document.fonts.load('800 20px "M PLUS Rounded 1c"')]);}catch(_){}
+  const W=1200,H=630,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const FD='"Mochiy Pop One","M PLUS Rounded 1c",sans-serif',FB='"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
+  // 背景
+  let g=c.createRadialGradient(W/2,H*.42,40,W/2,H*.42,W*.62);g.addColorStop(0,'#5b3fa3');g.addColorStop(1,'#2b2350');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle='#ffffff14';for(let i=0;i<18;i++){const a0=i*Math.PI/9,a1=a0+Math.PI/18;c.beginPath();c.moveTo(W/2,H*.45);c.arc(W/2,H*.45,1400,a0,a1);c.closePath();c.fill();}
+  // カード
+  const cx=70,cy=60,cw=W-140,ch=440;
+  c.fillStyle='#0004';rrect(c,cx,cy+10,cw,ch,34);c.fill();
+  c.strokeStyle='#ff7fb6';c.lineWidth=8;rrect(c,cx-6,cy-6,cw+12,ch+12,38);c.stroke();
+  g=c.createLinearGradient(0,cy,0,cy+ch);g.addColorStop(0,'#fffdf2');g.addColorStop(1,'#ffeaf4');c.fillStyle=g;rrect(c,cx,cy,cw,ch,32);c.fill();
+  c.strokeStyle='#ffd84d';c.lineWidth=7;rrect(c,cx,cy,cw,ch,32);c.stroke();
+  // あいつ
+  if(RHERO.complete&&RHERO.naturalWidth){const hh=350,hw=hh*RHERO.naturalWidth/RHERO.naturalHeight;c.drawImage(RHERO,cx+24,cy+ch-hh-18,hw,hh);}
+  // ロゴとルール名
+  const mx=cx+310;
+  let lw=0;if(RLOGO.complete&&RLOGO.naturalWidth){const lh=92;lw=lh*RLOGO.naturalWidth/RLOGO.naturalHeight;c.drawImage(RLOGO,mx,cy+22,lw,lh);}
+  c.font=`800 24px ${FB}`;const rw=c.measureText(o.rule).width+34;c.fillStyle='#7a6cc0';rrect(c,mx+lw+14,cy+46,rw,40,20);c.fill();
+  c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';c.fillText(o.rule,mx+lw+31,cy+67);
+  // 見出し
+  c.fillStyle='#ff4d88';c.font=`400 46px ${FD}`;c.textBaseline='alphabetic';c.fillText(o.title,mx,cy+168);
+  if(o.newRec){c.save();c.translate(mx+160,cy+138);c.rotate(-.06);c.font=`400 32px ${FD}`;const nw=c.measureText('NEW RECORD!').width+30;c.fillStyle='#ff4d88';rrect(c,0,-30,nw,48,12);c.fill();c.fillStyle='#fff';c.textBaseline='middle';c.fillText('NEW RECORD!',15,-5);c.restore();c.textBaseline='alphabetic';}
+  // 大きな結果（幅にあわせて小さくする）
+  const big=String(o.big),avail=cx+cw-34-mx;let fs=180;
+  c.font=`400 ${fs}px ${FD}`;let bw=c.measureText(big).width;c.font=`400 46px ${FD}`;let uw=o.unit?c.measureText(o.unit).width+14:0;
+  if(bw+uw>avail){fs=Math.floor(fs*avail/(bw+uw));c.font=`400 ${fs}px ${FD}`;bw=c.measureText(big).width;}
+  c.font=`400 ${fs}px ${FD}`;c.lineJoin='round';c.lineWidth=14;c.strokeStyle='#fff';c.fillStyle='#ffd84d';c.strokeText(big,mx,cy+346);c.fillText(big,mx,cy+346);
+  c.fillStyle='#ff4d88';c.strokeText(big,mx,cy+340);c.fillText(big,mx,cy+340);
+  if(o.unit){c.font=`400 46px ${FD}`;c.fillStyle='#2b2350';c.fillText(o.unit,mx+bw+14,cy+340);}
+  // ミス・ベストなどの丸
+  c.textBaseline='middle';c.font=`800 26px ${FB}`;let px=mx;
+  for(const t of (o.chips||[])){const w=c.measureText(t).width+34;c.fillStyle='#2b2350';rrect(c,px,cy+372,w,44,22);c.fill();c.fillStyle='#fff';c.fillText(t,px+17,cy+395);px+=w+10;}
+  // ベスト5
+  const rx=cx+cw-254,ry=cy+24;c.fillStyle='#fff';rrect(c,rx,ry,230,190,18);c.fill();c.strokeStyle='#ffd84d';c.lineWidth=4;rrect(c,rx,ry,230,190,18);c.stroke();
+  c.fillStyle='#7a6cc0';c.font=`800 20px ${FB}`;c.fillText('ベスト5',rx+18,ry+26);
+  c.font=`800 21px ${FB}`;(o.rows||[]).forEach((r,i)=>{const yy=ry+60+i*31;if(r.me){c.fillStyle='#fff0a8';rrect(c,rx+8,yy-16,214,29,9);c.fill();}c.fillStyle=r.me?'#ff4d88':'#2b2350';c.fillText(r.t,rx+18,yy);});
+  // 下の文字
+  const d=o.date;c.fillStyle='#ffffffd0';c.font=`800 28px ${FB}`;c.textAlign='left';c.fillText(`#あいつが走る　${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,cx,H-62);
+  c.font=`800 20px ${FB}`;c.fillStyle='#ffffff99';c.fillText('©YoshidaStudio, ©PANICPUMPKIN',cx,H-28);
+  return cv;
+}
+let saveMsgT=0;
+async function saveResultImage(){
+  const btn=$('saveBtn');btn.disabled=true;
+  try{
+    const cv=await drawResultImage();if(!cv)return;
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const file=new File([blob],'aitsu-result.png',{type:'image/png'});
+    let done=false;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],text:'#あいつが走る'});done=true;}catch(e){if(e&&e.name==='AbortError'){btn.disabled=false;return;}}
+    }
+    if(!done){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aitsu-result.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+    btn.textContent='保存しました ✓';clearTimeout(saveMsgT);saveMsgT=setTimeout(()=>{btn.textContent='画像を保存';},2200);
+  }catch(_){btn.textContent='保存できませんでした';clearTimeout(saveMsgT);saveMsgT=setTimeout(()=>{btn.textContent='画像を保存';},2200);}
+  btn.disabled=false;
+}
+$('saveBtn').onclick=saveResultImage;
 // リザルトの画面（1枚の絵として共有しやすい形）に、中身を入れる
 function showResult(o){
+  lastRes=Object.assign({rule:RULE.name,date:new Date()},o);
   $('overRule').textContent=RULE.name;
   $('overTitle').textContent=o.title;$('overDist').textContent=o.big;$('overUnit').textContent=o.unit||'';
   $('newRec').textContent=o.newRec?'NEW RECORD!':'';
@@ -1934,7 +1999,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
