@@ -141,6 +141,7 @@ canvas,.pad{touch-action:none}
 .btn.share{background:#ffb400;box-shadow:0 4px 0 #b87d00;padding:6px 16px;font-size:clamp(12px,3.6vh,14px)}
 .btn.share:active{box-shadow:0 1px 0 #b87d00}
 .copy{font-size:10px;color:#ffffffa0;margin-top:2px}
+.optRow small.ver{display:block;font-size:10px;opacity:.7;font-weight:400}
 #rot{position:fixed;z-index:9;inset:0;background:#2b2350;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:20px;font-weight:800;line-height:1.5}
 #rot img{width:min(46vw,200px);height:auto;border-radius:22%;box-shadow:0 8px 24px #0006,0 0 0 4px #ffffff40}
 #rot i{font-style:normal;font-size:34px;display:inline-block;animation:rotSpin 2.4s ease-in-out infinite}
@@ -179,7 +180,7 @@ canvas,.pad{touch-action:none}
     </div>
     <div class="row"><button class="btn sub" id="helpBtn1">説明</button><button class="btn sub" id="optBtn1">オプション</button></div>
     <div class="copy" id="padHint" style="display:none"></div>
-    <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
+    <div class="copy">©YoshidaStudio, ©PANICPUMPKIN　<span class="ver"></span></div>
   </div>
 </div>
 
@@ -209,7 +210,7 @@ canvas,.pad{touch-action:none}
     <div class="optRow"><span>BGM</span><button class="btn sub" id="bgmBtn">ON</button></div>
     <div class="optRow"><span>画面の角度</span><button class="btn sub" id="camBtn">標準</button></div>
     <div class="optRow"><span>ゲームパッド</span><button class="btn sub" id="padMapBtn">設定</button></div>
-    <div class="optRow"><span>最新にする</span><button class="btn sub" id="updBtn">アップデート</button></div>
+    <div class="optRow"><span>最新にする<small class="ver"></small></span><button class="btn sub" id="updBtn">アップデート</button></div>
   </div>
   <div class="copy">パッド：A＝BGM　Y＝パッド設定　B＝もどる</div>
   <button class="btn" id="optClose">もどる</button>
@@ -928,6 +929,9 @@ function finishGoal(){
 }
 $('bgmBtn').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 $('camBtn').onclick=()=>{setCamLv(camLv+1);se('lane');};
+// バージョン（タイトルとオプションに出す）。ゲームを変えたら、ここを今日の日付に上げる
+const GAME_VERSION='2026.12.03';
+for(const e of document.querySelectorAll('.ver'))e.textContent='ver '+GAME_VERSION;
 // アップデート：サーバーから最新の index.html などを取りなおして（ブラウザに残った古いものを使わない）、読みこみなおす
 let updating=false;
 $('updBtn').onclick=async()=>{
