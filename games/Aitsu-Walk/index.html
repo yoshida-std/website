@@ -303,9 +303,23 @@ addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;});
 
 // ===== 音（WebAudio の合成音）=====
 let ac=null,master=null,bgmOn=true,bgmTimer=0,bgmStep=0,bgmNext=0;
+let bgmBuf=null,bgmSrc=null,bgmGain=null,bgmLoading=false; // ゲーム中の BGM（bgm.mp3。ユーザー提供）
+const BGM_VOL=.35;
 function ensureAudio(){
   if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);}
   if(ac.state==='suspended')ac.resume();
+  loadBgm();
+}
+function loadBgm(){ // bgm.mp3 を読んで、デコードする（読めなかったら、合成の BGM のまま）
+  if(bgmBuf||bgmLoading||!ac)return;bgmLoading=true;
+  fetch('bgm.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
+    .then(b=>new Promise((ok,ng)=>{const p=ac.decodeAudioData(b,ok,ng);if(p&&p.catch)p.catch(ng);}))
+    .then(buf=>{bgmBuf=buf;}).catch(()=>{}).then(()=>{bgmLoading=false;});
+}
+function startMp3(){const s=ac.createBufferSource();s.buffer=bgmBuf;s.loop=true;const g=ac.createGain();g.gain.value=BGM_VOL;s.connect(g);g.connect(master);s.start();bgmSrc=s;bgmGain=g;}
+function stopMp3(fade){
+  const s=bgmSrc,g=bgmGain;bgmSrc=null;bgmGain=null;if(!s)return;
+  try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+fade);s.stop(t+fade+.05);}catch(_){}
 }
 function tone(f,t0,d,type,vol,f2){
   const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);
@@ -336,7 +350,11 @@ function se(n){
 const MEL=[0,null,2,null,4,null,7,4, 2,null,4,2,0,null,null,null, 0,null,2,null,4,null,7,9, 7,null,4,null,2,null,null,null];
 const BASS=[0,-3,-7,-5];
 function bgmTick(){
-  if(!ac||!bgmOn||mode==='pause'||document.hidden)return;
+  if(!ac)return;
+  const inGame=mode==='play'||mode==='pause'; // ゲーム中は、bgm.mp3（タイトル・結果は、これまでの合成の BGM）
+  if(bgmSrc&&(!bgmOn||document.hidden||!inGame))stopMp3(!bgmOn||document.hidden?.1:(mode==='goal'?1.4:.3));
+  if(!bgmOn||mode==='pause'||document.hidden)return;
+  if(inGame&&bgmBuf){if(!bgmSrc)startMp3();return;}
   const sp=60/136/2;
   if(bgmNext<ac.currentTime)bgmNext=ac.currentTime+.05;
   while(bgmNext<ac.currentTime+.25){
@@ -2025,7 +2043,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>

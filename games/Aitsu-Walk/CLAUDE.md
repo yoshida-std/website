@@ -4,10 +4,11 @@
 クレジット：©YoshidaStudio, ©PANICPUMPKIN（タイトル画面）
 リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。まだポートフォリオ（`games.json`）には載せていない（公開前）。
 
-プッシュ前の確認用 Artifact: `https://claude.ai/artifact/3perkrckymuMuaTszQFGwx`（変更のたびにこの URL を更新する。`logo.png` と `aitsu-help.png` は Artifact の `files` で同じパスに載せる。Artifact 用は `<html>`/`<head>`/`<body>` の外枠と viewport meta を外し、`<script src="three.min.js">` を**中身を直接埋め込んだ `<script>` に置き換えた**版を作って載せる）
+プッシュ前の確認用 Artifact: `https://claude.ai/artifact/3perkrckymuMuaTszQFGwx`（変更のたびにこの URL を更新する。`logo.png`・`aitsu-help.png`・`bgm.mp3` は Artifact の `files` で同じパスに載せる。Artifact 用は `<html>`/`<head>`/`<body>` の外枠と viewport meta を外し、`<script src="three.min.js">` を**中身を直接埋め込んだ `<script>` に置き換えた**版を作って載せる）
 
 ## ファイル
-- `index.html` … ゲーム本体（Three.js で描画。音は WebAudio の合成音でファイルなし。BGM も合成）
+- `index.html` … ゲーム本体（Three.js で描画。効果音は WebAudio の合成音でファイルなし。**ゲーム中の BGM は `bgm.mp3`**。タイトル・結果の画面の BGM は、合成のまま）
+- `bgm.mp3` … ゲーム中の BGM（ユーザー提供。PANICPUMPKIN の曲。55秒・128kbps・約0.9MB）
 - `logo.png` … タイトルのロゴ（透過 PNG、640×344）
 - `aitsu-help.png` … 説明の画面のあいつの絵（ユーザー提供の線画を、右向きに反転し、外側を透明にした PNG、234×300。`hAitsu` が足もとを基準に描く。読めないときは、コードで描いた簡単なあいつ）
 - `three.min.js` … Three.js r128（MIT。`<script src="three.min.js">` で読む。cdnjs は作業環境から繋がらず確認できないので、同梱している。差し替えるなら r128 の `build/three.min.js`）
@@ -31,6 +32,7 @@
 - **リザルト画面**（`#overMenu`。ta・race のゴール後と run のゲームオーバー。**SNS にスクリーンショットで共有しやすい、1枚の絵のデザイン**）：紫の放射状の背景に、白〜ピンクのカード（黄色の枠）を1枚。カードの左に あいつの絵（`aitsu-help.png`）、中央に ロゴ（`logo.png`）＋ルール名のバッジ、見出し（ta・race＝「GOAL!」、run＝「GAME OVER」）、**大きな結果**（ta＝タイム、run＝距離 m、race＝順位「n位 / 101人」）、「NEW RECORD!」の札、小さな丸（ミス・タイム・ベスト）、右に「ベスト5」の表（今回の分は黄色くマーク）。カードの下に `#あいつが走る` ＋日付＋コピーライト（左）と、ボタン「もういちど」「タイトルへ」（右）。画面全体を撮れば、そのまま投稿できる形。中身を入れるのは `showResult({title,big,unit,newRec,chips,rows})`（`finishGoal`・`gameOver` が呼ぶ）。見出し・サイズは `vh`・`vw` の `clamp` で、画面の高さに合わせる。
 - **リザルトの画像を保存**（「画像を保存」ボタン。`saveResultImage`）：リザルトの内容を、**1200×630 の PNG**（SNS のカードと同じ比率。`drawResultImage` が 2D canvas に描く。ゲームの画面を撮るのではなく、カードの絵を描きなおす）にして、①スマホ：`navigator.share` の共有シート（`canShare({files})` が使えるとき。「画像を保存」やSNSアプリを選べる。テキストは `#あいつが走る`）②使えない・PC：`aitsu-result.png` をダウンロード。押すと「保存しました ✓」。見た目を変えるときは、リザルトのHTML/CSS と `drawResultImage` の両方を直す。結果の数字は幅に合わせて文字を縮める。
 - **リザルトを SNS（X・Threads）に貼るためのコピー**（リザルトのカードの下に、黄色い3つのボタン「画像を保存」「画像をコピー」「タグをコピー」）：「画像をコピー」＝`copyResultImage`。`ClipboardItem` に **画像（PNG）と文章（`resultText()`）の両方**を入れてコピー（Safari は、ユーザーの操作の中で画像を作る必要があるので、画像は Promise で渡す）。貼る先のアプリが画像だけ受け取る場合は、**文章は「タグをコピー」**で別にコピーして貼る。両方入れるとだめなブラウザは画像だけ。クリップボードに未対応なら「コピー未対応：保存を使ってね」。「タグをコピー」＝`copyResultTag`（`navigator.clipboard.writeText`。だめなら `execCommand('copy')`）。文章は「「あいつが走る！」ルール名　結果（例: 1位 / 101人）」と改行して `#あいつが走る`。**URL は入れていない**（公開前のため。入れるなら `resultText()`）。
+- **ゲーム中の BGM**（`bgm.mp3`）：`ensureAudio` で `loadBgm`（`fetch`→`decodeAudioData`。`file://` では読めないので `http.server` で配信して確認）。`bgmTick`（60ms ごと）が、`mode==='play'`（カウントダウンも含む）・`'pause'` のあいだ `startMp3`（`loop=true`、音量 `BGM_VOL`=.35 を `master` につなぐ）。ゴール（`goal`）・結果・タイトルになったら `stopMp3`（ゴールは1.4秒でフェードアウト、そのほかは0.3秒）。**もういちど・スタートのたびに、曲の最初から**。ポーズは `ac.suspend()` で曲も止まり、つづけるで再開。タブが隠れたら止める。BGM の ON/OFF（オプション）で止まる・鳴る。**読めない・デコードできないときは、これまでの合成の BGM**（タイトル・結果の画面は、いつも合成）。つなぎ目に、mp3 の無音（エンコーダーの余白）が少し入る。
 - **説明・オプションの画面**（`sub`＝'help'/'opt'。開いているあいだは、ゲームの操作（キー・パッド）を止める。タイトルとポーズの両方から開ける。ポーズは「つづける／説明／オプション／タイトルへ」）：
   - **オプション**（`#optMenu`）：BGM の ON/OFF（`#bgmBtn`。ポーズにあった BGM ボタンもここへ）、ゲームパッド設定（`learnOpen`。`#padLearn` は z-index 8 で、オプションの上に出る）。パッド：A＝BGM、Y＝パッド設定、B・Start＝もどる。Esc・Enter・B キーでもどる。
   - **説明**（`#helpMenu`）：5ページ。それぞれ、2D の小さなアニメ（`#helpCv`、論理サイズ 560×240。`hp0`〜`hp4`。`helpFrame` が `requestAnimationFrame` で描く。説明を開いているときだけ動く）と、下に短い文（`HCAP`）。①地面とおなじ角度（坂の前でかたむけないと止まる→ぴったり合わせて進む。「地面 27°／あいつ 21°」の表示つき）②レーンいどう（スティックを上下にはじいて、穴をよける）③アイテム（草・光る矢印・踏み台）④坂が切れていたらジャンプ・着地の角度⑤ルール3つ（ストップウォッチ・ハートと距離・100人のグレー）。「◀まえ」「つぎ▶（最後は おわり）」「とじる」、ページの点。キー：←→・Enter でページ、Esc でとじる。パッド：十字左右・LB/RB・A でページ、B でとじる。説明に出る文・ゲームの中身を変えたら、ここも直す。
