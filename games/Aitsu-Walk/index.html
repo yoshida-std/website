@@ -625,7 +625,13 @@ function drawLandFx(dt){
     const k=e.t/e.life,q=toScreen(e.x,e.y,e.z);
     if(e.kind==='ring'){ // 地面にひろがる輪
       const r=e.r*(1-(1-k)*(1-k));fctx.globalAlpha=1-k;fctx.strokeStyle=e.c;fctx.lineWidth=5*(1-k)+1;
-      fctx.beginPath();fctx.ellipse(q[0],q[1],r,r*.34,0,0,7);fctx.stroke();
+      fctx.beginPath();fctx.ellipse(q[0],q[1],r*(e.ratio?.6:1),r*(e.ratio||.34),0,0,7);fctx.stroke();
+    }else if(e.kind==='line'){ // うしろへ流れる速さの線
+      const x=q[0]+e.dx*e.t,y=q[1]+e.oy;fctx.globalAlpha=1-k;fctx.strokeStyle=e.c;fctx.lineWidth=e.r*(1-k*.5);
+      fctx.beginPath();fctx.moveTo(x,y);fctx.lineTo(x+e.len*(1-k*.4),y);fctx.stroke();
+    }else if(e.kind==='puff'){ // ほこり（まるくふくらんで消える）
+      const x=q[0]+e.dx*e.t,y=q[1]+e.dy*e.t,r=e.r*(1+k*1.6);fctx.globalAlpha=.55*(1-k);fctx.fillStyle=e.c;
+      fctx.beginPath();fctx.arc(x,y,r,0,7);fctx.fill();
     }else{ // 光の粒（4つの角の星）
       const x=q[0]+e.dx*e.t,y=q[1]+e.dy*e.t+260*e.t*e.t*.5,r=e.r*(1-k*.6);
       fctx.globalAlpha=1-k*k;fctx.fillStyle=e.c;fctx.beginPath();
@@ -904,10 +910,10 @@ function stepGround(dt){
     if(P.x>it.x1)continue;
     if(it.t==='grass')onGrass=true;
     else if(it.t==='boost'){
-      if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');rumble(160,.15,.7);addFloater('ブースト！','#ffe14d');}
+      if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');rumble(160,.15,.7);fxBoost();}
     }else if(it.t==='spring'&&it.cd<=0){ // 踏み台: 大きく飛ばす
       P.st='air';P.vx=clamp(P.v*SPRING_VX_K,SPRING_VX_MIN,SPRING_VX_MAX);P.vy=-SPRING_VY;P.v=0;airT=0;
-      it.cd=.8;it.press=1;se('spring');rumble(220,.7,.4);addFloater('ボヨーン！','#ff6b8a');shake=.15;
+      it.cd=.8;it.press=1;se('spring');rumble(220,.7,.4);fxSpring(it);shake=.15;
       return;
     }
   }
@@ -970,6 +976,19 @@ function land(seg,gy){
   P.y=gy;P.gy0=gy;P.st='ground';P.blocked=0;se('land');squashK=clamp(airT*.35,.05,.2);
   if(airT>.5)shake=.12;
   if(airT>LAND_EVAL_AIR)landGrade(err,seg);
+}
+// ===== ブースト・踏み台の演出（文字ではなく、光・線・輪・ほこりで見せる）=====
+function fxBoost(){ // 矢印床を踏んだ：黄色い輪が体をつつみ、うしろへ速さの線が流れる
+  landFx.push({kind:'ring',x:P.x,y:P.y+26,z:P.zv,t:0,life:.5,c:'#ffe14d',r:56,ratio:1.5});
+  landFx.push({kind:'ring',x:P.x,y:P.y+26,z:P.zv,t:-.07,life:.5,c:'#ffffff',r:38,ratio:1.5});
+  for(let i=0;i<16;i++)landFx.push({kind:'line',x:P.x,y:P.y+30,z:P.zv,t:0,life:.35+Math.random()*.2,dx:-(500+Math.random()*600),oy:(Math.random()-.5)*90,len:34+Math.random()*50,c:i%3?'#ffe14d':'#ffffff',r:2.5});
+}
+function fxSpring(it){ // 踏み台：床にピンクの輪とほこり、上へ星が飛ぶ
+  const y=P.y;
+  landFx.push({kind:'ring',x:P.x,y,z:P.zv,t:0,life:.55,c:'#ff6b8a',r:80});
+  landFx.push({kind:'ring',x:P.x,y,z:P.zv,t:-.1,life:.55,c:'#ffffff',r:55});
+  for(let i=0;i<8;i++){const sgn=i%2?1:-1;landFx.push({kind:'puff',x:P.x,y,z:P.zv,t:0,life:.5+Math.random()*.3,dx:sgn*(40+Math.random()*90),dy:-(10+Math.random()*30),r:8+Math.random()*8,c:'#ffffff'});}
+  for(let i=0;i<20;i++){const a=(-90+(Math.random()-.5)*70)*Math.PI/180,v=220+Math.random()*320;landFx.push({kind:'spark',x:P.x,y,z:P.zv,t:0,life:.6+Math.random()*.4,dx:Math.cos(a)*v,dy:Math.sin(a)*v,c:['#ff6b8a','#ffe14d','#ffffff','#7cf4ff'][i%4],r:3+Math.random()*3.5});}
 }
 // ===== 着地の評価（3段階）：角度が地面とどれだけ合っていたか =====
 // PERFECT（完全一致：PERF=3°以内）／GOOD（TOL=10°以内）／OK（それより大きいズレ。着地はできた）。短いジャンプ（滞空 LAND_EVAL_AIR 秒以下）は評価しない
@@ -1590,6 +1609,11 @@ function drawOverlay(){
     fctx.globalAlpha=1;
   }
   drawFloaters();
+  // ブースト中は、体のうしろに光の線がずっと流れる
+  if(mode==='play'&&P.boostT>0&&P.st!=='crash'){
+    const n=Math.random()<.5?2:1;
+    for(let i=0;i<n;i++)landFx.push({kind:'line',x:P.x,y:P.y+30,z:P.zv,t:0,life:.28,dx:-(700+Math.random()*500),oy:(Math.random()-.5)*80,len:30+Math.random()*50,c:Math.random()<.4?'#ffffff':'#ffe14d',r:2.5});
+  }
   drawLandFx(Math.min(frameDt||.016,.05));
   drawGoalText();drawConfetti(Math.min(frameDt||.016,.05));
   if(mode==='play'&&P.st==='ground'&&P.blocked>.5){
@@ -1616,7 +1640,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
