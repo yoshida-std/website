@@ -1767,6 +1767,7 @@ function toScreen(x,y,z){
 
 function render(){
   if(!renderer)return;
+  if(innerWidth!==cssW||innerHeight!==cssH||Math.min(devicePixelRatio||1,2)!==dpr)resize(); // スマホは、向きを変えたあと・バーが出入りしたあとに、resize の知らせが遅れたり、古い大きさで来ることがある（そのままだと、横に伸びたり、あいつが画面の外に出て消える）。毎フレーム、大きさを見なおす
   syncMeshes();syncRivals();
   // カメラ（斜め上から。速いほど先を広く見る）
   const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
@@ -1854,6 +1855,8 @@ function drawOverlay(){
   }
 }
 addEventListener('resize',resize);
+addEventListener('orientationchange',()=>{resize();setTimeout(resize,300);setTimeout(resize,900);});
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 const glOk=initGL();
 
 let last=0;
