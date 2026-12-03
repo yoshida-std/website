@@ -129,8 +129,12 @@ canvas,.pad{touch-action:none}
 .btn.share{background:#ffb400;box-shadow:0 4px 0 #b87d00;padding:6px 16px;font-size:clamp(12px,3.6vh,14px)}
 .btn.share:active{box-shadow:0 1px 0 #b87d00}
 .copy{font-size:10px;color:#ffffffa0;margin-top:2px}
-#rot{position:fixed;z-index:9;inset:0;background:#2b2350;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:1.6}
+#rot{position:fixed;z-index:9;inset:0;background:#2b2350;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:20px;font-weight:800;line-height:1.5}
+#rot img{width:min(46vw,200px);height:auto;border-radius:22%;box-shadow:0 8px 24px #0006,0 0 0 4px #ffffff40}
+#rot i{font-style:normal;font-size:34px;display:inline-block;animation:rotSpin 2.4s ease-in-out infinite}
+@keyframes rotSpin{0%,20%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait){#rot{display:flex}}
+@media (orientation:portrait){.sp-btn{display:none!important}} /* 「よこ向きにしてね」の画面では、LINEスタンプのボタンを出さない */
 </style>
 </head>
 <body>
@@ -211,7 +215,7 @@ canvas,.pad{touch-action:none}
   <div class="row"><button class="btn sub" id="plReset">設定を消す</button><button class="btn" id="plClose">とじる</button></div>
 </div>
 
-<div id="rot">スマホを<br>よこ向きにしてね<br>↻</div>
+<div id="rot"><img src="icon-512.png" alt="" loading="lazy" draggable="false"><div>スマホを<br>よこ向きにしてね</div><i>↻</i></div>
 
 <script src="three.min.js"></script>
 <script>
