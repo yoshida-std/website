@@ -48,7 +48,12 @@ canvas,.pad{touch-action:none}
 .menu.show{display:flex}
 .logo small{display:block;font-size:20px;letter-spacing:4px;color:#ffd84d;font-family:var(--display);font-weight:400}
 .logo h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(40px,12vh,68px);line-height:1.1;color:#fff;text-shadow:0 4px 0 var(--pink),0 0 18px #0006}
-.logoImg{height:clamp(84px,34vh,200px);width:auto;max-width:88vw;object-fit:contain;filter:drop-shadow(0 4px 10px #0006);-webkit-user-drag:none;user-select:none}
+.logoImg{height:auto;width:min(53vw,110vh,560px);object-fit:contain;filter:drop-shadow(0 4px 10px #0006);-webkit-user-drag:none;user-select:none}
+#title{flex-direction:row;gap:clamp(14px,4vw,40px)}
+.titleSide{display:flex;flex-direction:column;align-items:center;gap:7px}
+.col{display:flex;flex-direction:column;gap:8px}
+.col .btn.mode{min-width:min(232px,38vw);padding:7px 14px}
+.col .btn.mode b{font-size:15px}
 .optList{display:flex;flex-direction:column;gap:10px;min-width:min(360px,86vw)}
 .optRow{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#ffffff1f;border-radius:16px;padding:8px 14px;font-size:16px;font-weight:800}
 .optRow .btn{padding:6px 20px;font-size:15px;min-width:92px}
@@ -95,15 +100,17 @@ canvas,.pad{touch-action:none}
 
 <div class="menu show" id="title">
   <img class="logoImg" src="logo.png" alt="あいつが走る！ RUN! AITSU RUN!" draggable="false">
-  <div style="font-size:12px;opacity:.9">ルールをえらんでスタート</div>
-  <div class="row" id="modeRow">
-    <button class="btn mode" data-m="ta"><b>1000m</b><b>タイムアタック</b><small id="bestTa">ベスト --</small></button>
-    <button class="btn mode" data-m="run"><b>ひたすら</b><b>距離をきそう</b><small id="bestRun">ベスト 0 m</small></button>
-    <button class="btn mode" data-m="race"><b>100人</b><b>レース</b><small id="bestRace">ベスト --</small></button>
+  <div class="titleSide">
+    <div style="font-size:12px;opacity:.9">ルールをえらんでスタート</div>
+    <div class="col" id="modeRow">
+      <button class="btn mode" data-m="ta"><b>1000m タイムアタック</b><small id="bestTa">ベスト --</small></button>
+      <button class="btn mode" data-m="run"><b>ひたすら距離をきそう</b><small id="bestRun">ベスト 0 m</small></button>
+      <button class="btn mode" data-m="race"><b>100人レース</b><small id="bestRace">ベスト --</small></button>
+    </div>
+    <div class="row"><button class="btn sub" id="helpBtn1">説明</button><button class="btn sub" id="optBtn1">オプション</button></div>
+    <div class="copy" id="padHint" style="display:none"></div>
+    <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
   </div>
-  <div class="row"><button class="btn sub" id="helpBtn1">説明</button><button class="btn sub" id="optBtn1">オプション</button></div>
-  <div class="copy" id="padHint" style="display:none"></div>
-  <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </div>
 
 <div class="menu" id="pauseMenu">
