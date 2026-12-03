@@ -1103,6 +1103,8 @@ function update(dt){
     updateHud(false);
   }else if(mode==='goal'){
     stepGoal(dt);
+  }else if(mode==='over'&&RULE.rivals&&P.cele){
+    stepRivals(dt); // 結果の画面でも、モブは走り抜けつづける
   }else if(mode==='title'){
     P.a=.3*Math.sin(timeAll*2);P.phase+=dt*3;
   }
@@ -1455,10 +1457,10 @@ function initRivals(){
 }
 function stepRivals(dt){
   for(const r of rivals){
-    if(r.x>=GOAL_X+900)continue;
-    if(r.stT>0){r.stT-=dt;continue;} // つまずいて、ちょっと止まる
+    if(r.x>=GOAL_X+3000)continue; // ゴールのあとも、画面の右へ走り抜ける（画面の外で止める）
+    if(r.stT>0&&r.fin===null){r.stT-=dt;continue;} // つまずいて、ちょっと止まる
     r.x+=r.v*(1+.1*Math.sin(timeAll*.8+r.ph))*dt;
-    r.stNext-=dt;if(r.stNext<=0){r.stT=.7+Math.random()*1.1;r.stNext=14+Math.random()*22;}
+    r.stNext-=dt;if(r.stNext<=0&&r.fin===null){r.stT=.7+Math.random()*1.1;r.stNext=14+Math.random()*22;}
     if(r.fin===null&&r.x>=GOAL_X)r.fin=runT;
   }
 }
