@@ -524,7 +524,7 @@ function cycleSel(d){selMode=MODE_ORDER[(MODE_ORDER.indexOf(selMode)+d+MODE_ORDE
 function resetWorld(){
   const seed=RULE.fixed?COURSE_SEED:((Math.random()*2147483647)|0); // 固定コース（ta・race）は、いつも同じ種
   trand=mulberry32(seed);hrand=mulberry32(seed^0x5bd1e995);irands=[0,1,2,3].map(l=>mulberry32(seed+977*(l+1)));
-  rivals.length=0;removeGate();
+  rivals.length=0;removeGate();removeStartLine();
   for(const L of lanes){for(const sg of L.segs)dropMesh(sg);for(const it of L.items)dropItemMesh(it);}
   lanes.length=0;
   for(let l=0;l<NL;l++)lanes.push({segs:[],items:[],lastX1:-1e9});
@@ -534,14 +534,14 @@ function resetWorld(){
   Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false,mobPrev:false,cele:false});
   goalFreeze=false;conf.length=0;
   ensureGen(START);
-  lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+WATER_DEPTH;
+  lives=LIVES;lead=0;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+WATER_DEPTH;
   camY=P.y;timeAll=0;lastMilestone=0;
 }
 function start(r){
   ensureAudio();
   RULE=RULES[typeof r==='string'&&RULES[r]?r:selMode];
   selMode=RULE.id;try{localStorage.setItem('aitsuWalk.sel',selMode);}catch(_){}
-  resetWorld();cd=RULE.countdown?3:0;cdShown=-1;runT=0;misses=0;
+  resetWorld();if(RULE.countdown)buildStartLine();cd=RULE.countdown?3:0;cdShown=-1;runT=0;misses=0;
   if(RULE.rivals)initRivals();
   for(let i=0;i<hudCache.length;i++)hudCache[i]='';
   mode='play';
@@ -1408,7 +1408,7 @@ const RIVAL_T0=88;      // 一番速いグレーが、1000mを走りきる秒数
 const RIVAL_SPREAD=1.2; // いちばん遅いグレーは、RIVAL_T0 × (1+この値) かかる
 const RIVAL_SCALE=1.1;
 const rivals=[];
-let rivalMesh=null,limbMesh=null,gateGroup=null;
+let rivalMesh=null,limbMesh=null,gateGroup=null,startGroup=null;
 function buildRivalGeo(){
   const pos=[],nor=[],col=[];
   const M=new THREE.Matrix4(),sc=new THREE.Vector3(),q=new THREE.Quaternion(),ps=new THREE.Vector3(),eu=new THREE.Euler();
@@ -1449,7 +1449,9 @@ function initRivals(){
   for(let k=0;k<RIVALS_N;k++){
     const u=(idx[k]+.5)/RIVALS_N,f=1+RIVAL_SPREAD*Math.pow(u,1.15); // u=0 が一番速い
     const lane=k%4,n=cnt[lane]++;
-    rivals.push({lane,zo:((n%6)-2.5)*14+(pr()-.5)*8,x:START-36-Math.floor(n/6)*24-pr()*14,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
+    const zo=((n%6)-2.5)*14+(pr()-.5)*8;let x=START-Math.floor(n/6)*24-pr()*10;
+    if((lane<=1)&&x>START-34)x-=34; // あいつの立つ所と、その手前（画面で重なる所）は、あけておく
+    rivals.push({lane,zo,x,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
   }
 }
 function stepRivals(dt){
@@ -1509,6 +1511,23 @@ function syncRivals(){
   limbMesh.count=j*4;limbMesh.instanceMatrix.needsUpdate=true;limbMesh.instanceColor.needsUpdate=true;
 }
 // ===== ゴールの門（ta・race）=====
+function removeStartLine(){
+  if(!startGroup)return;
+  scene.remove(startGroup);
+  startGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+  startGroup=null;
+}
+const START_LINE_X=START+24; // スタートの白線（あいつとモブは、この線のうしろに並ぶ）
+function buildStartLine(){ // 4レーンぶん、地面にそって白線
+  removeStartLine();
+  startGroup=new THREE.Group();
+  for(let l=0;l<NL;l++){
+    const sg=segAtL(l,START_LINE_X);if(!sg)continue;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(9,LANE_D),new THREE.MeshBasicMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+    m.rotation.x=-Math.PI/2;m.position.set(START_LINE_X,-gAt(sg,START_LINE_X)+1.4,laneZ(l));startGroup.add(m);
+  }
+  scene.add(startGroup);
+}
 function removeGate(){
   if(!gateGroup)return;
   scene.remove(gateGroup);
@@ -1652,7 +1671,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
