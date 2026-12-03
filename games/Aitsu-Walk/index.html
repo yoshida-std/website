@@ -1449,8 +1449,7 @@ function initRivals(){
   for(let k=0;k<RIVALS_N;k++){
     const u=(idx[k]+.5)/RIVALS_N,f=1+RIVAL_SPREAD*Math.pow(u,1.15); // u=0 が一番速い
     const lane=k%4,n=cnt[lane]++;
-    const zo=((n%6)-2.5)*14+(pr()-.5)*8;let x=START-Math.floor(n/6)*24-pr()*10;
-    if((lane<=1)&&x>START-34)x-=34; // あいつの立つ所と、その手前（画面で重なる所）は、あけておく
+    const zo=((n%6)-2.5)*14+(pr()-.5)*8;const x=START-Math.floor(n/6)*24-pr()*10;
     rivals.push({lane,zo,x,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
   }
 }
