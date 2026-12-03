@@ -31,9 +31,9 @@ canvas,.pad{touch-action:none}
 #toast.on{opacity:1}
 /* スタートのカウントダウン: 画面いっぱいの大きな数字（3・2・1・GO!） */
 #cdBig{position:fixed;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-#cdBig span{position:relative;font-family:var(--display);font-size:clamp(100px,52vh,330px);line-height:1;color:var(--c,#fff);-webkit-text-stroke:.07em #fff;paint-order:stroke fill;text-shadow:0 .06em 0 #2b2350,0 0 .5em #0006;opacity:0}
-#cdBig i{position:absolute;left:50%;top:50%;width:30vh;height:30vh;margin:-15vh 0 0 -15vh;border-radius:50%;border:.9vh solid var(--c,#fff);opacity:0}
-#cdBig.go span{font-size:clamp(90px,46vh,300px);letter-spacing:.02em}
+#cdBig span{position:relative;font-family:var(--display);font-size:clamp(70px,32vh,210px);line-height:1;color:var(--c,#fff);-webkit-text-stroke:.07em #fff;paint-order:stroke fill;text-shadow:0 .05em 0 #2b2350;opacity:0}
+#cdBig i{position:absolute;left:50%;top:50%;width:20vh;height:20vh;margin:-10vh 0 0 -10vh;border-radius:50%;border:.9vh solid var(--c,#fff);opacity:0}
+#cdBig.go span{font-size:clamp(64px,28vh,190px);letter-spacing:.02em}
 #cdBig.on span{animation:cdPop var(--d,.95s) cubic-bezier(.2,.9,.3,1) both}
 #cdBig.on i{animation:cdRing .75s ease-out both}
 @keyframes cdPop{0%{transform:scale(2.6) rotate(-6deg);opacity:0}14%{transform:scale(.92) rotate(2deg);opacity:1}26%{transform:scale(1.06) rotate(0)}70%{transform:scale(1);opacity:1}100%{transform:scale(.7);opacity:0}}
