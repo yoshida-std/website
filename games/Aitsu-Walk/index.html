@@ -1756,11 +1756,14 @@ function buildRivalGeo(){
   // 体（洋梨）
   const ctrl=[[.02,5.5],[9.6,7.5],[14.6,13],[16.4,20],[15.6,27],[14.8,33],[14.6,38],[14.8,42.5],[14.6,47],[12.5,51.5],[7.5,54.5],[.02,56.5]].map(v=>new THREE.Vector2(v[0],v[1]));
   const pts=new THREE.SplineCurve(ctrl).getPoints(28).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y)); // 体は、あいつ（72点・64分割）より粗いが、なめらかに見える細かさ
-  M.compose(ps.set(0,0,0),q.identity(),sc.set(1,1,.94));add(bulgeBody(new THREE.LatheGeometry(pts,26),26,pts.length),GB);
+  M.compose(ps.set(0,0,0),q.identity(),sc.set(1,1,.94));add(bulgeBody(new THREE.LatheGeometry(pts,48),48,pts.length),GB);
   // 帽子
   { // ドームは、後ろ・横が頭の形にそうように（hero と同じ。体の頂点から、頭の形の表を作る）
-    const tab=headProfile(pos),CM=capMatrix();
-    const dg=new THREE.SphereGeometry(1,22,9,0,Math.PI*2,0,Math.PI/2);dg.applyMatrix4(CM.clone().multiply(new THREE.Matrix4().makeScale(20.5,12.6,20.2)));capFit(dg,tab);
+    // 頭の形の表は、あいつと同じ細かい体（72点・64分割）から作る（粗い体だと、高さのすきまで帽子がくずれる）
+    const fp=new THREE.SplineCurve(ctrl).getPoints(72).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y)),fg=new THREE.LatheGeometry(fp,64);fg.scale(1,1,.94);
+    const fa=fg.attributes.position,fpos=[];for(let i=0;i<fa.count;i++)fpos.push(fa.getX(i),fa.getY(i),fa.getZ(i));
+    const tab=headProfile(fpos),CM=capMatrix();
+    const dg=new THREE.SphereGeometry(1,32,12,0,Math.PI*2,0,Math.PI/2);dg.applyMatrix4(CM.clone().multiply(new THREE.Matrix4().makeScale(20.5,12.6,20.2)));capFit(dg,tab);
     M.identity();add(dg,GL);
     // つば（あいつと同じ：cap の座標で (19.8,-.6,0)・z に 0.1 かたむけ・大きさ 8.6×1.25×11.8）
     const bg=new THREE.SphereGeometry(1,16,8);bg.applyMatrix4(CM.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(19.8,-.6,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,.1)),new THREE.Vector3(8.6,1.25,11.8))));
