@@ -87,7 +87,11 @@ canvas,.pad{touch-action:none}
 .col{display:flex;flex-direction:column;gap:8px}
 .col .btn.mode{min-width:min(232px,38vw);padding:7px 14px}
 .col .btn.mode b{font-size:15px}
-.optList{display:flex;flex-direction:column;gap:10px;min-width:min(360px,86vw)}
+.optList{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;width:min(620px,94vw)} /* 4つの項目を2列×2段に並べて、1画面におさめる */
+.optList .optRow{min-width:0;padding:6px 10px;font-size:14px;gap:8px}
+.optList .optRow .btn{min-width:0;padding:6px 12px;font-size:13px;white-space:nowrap}
+#optMenu .big{font-size:clamp(22px,8vh,30px)!important}
+@media (orientation:portrait){.optList{grid-template-columns:1fr}}
 .optRow{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#ffffff1f;border-radius:16px;padding:8px 14px;font-size:16px;font-weight:800}
 .optRow .btn{padding:6px 20px;font-size:15px;min-width:92px}
 #helpCv{height:clamp(130px,46vh,240px);width:auto;max-width:94vw;border-radius:16px;background:#8fd3ff;box-shadow:0 4px 0 #0004;touch-action:none}
@@ -205,7 +209,7 @@ canvas,.pad{touch-action:none}
     <div class="optRow"><span>BGM</span><button class="btn sub" id="bgmBtn">ON</button></div>
     <div class="optRow"><span>画面の角度</span><button class="btn sub" id="camBtn">標準</button></div>
     <div class="optRow"><span>ゲームパッド</span><button class="btn sub" id="padMapBtn">設定</button></div>
-    <div class="optRow"><span>最新のゲームにする</span><button class="btn sub" id="updBtn">アップデート</button></div>
+    <div class="optRow"><span>最新にする</span><button class="btn sub" id="updBtn">アップデート</button></div>
   </div>
   <div class="copy">パッド：A＝BGM　Y＝パッド設定　B＝もどる</div>
   <button class="btn" id="optClose">もどる</button>
