@@ -978,7 +978,8 @@ const landFx=[]; // 着地の演出（光の粒・輪）。世界の位置（x,y
 function landGrade(err,seg){
   const d=err/D2R,g=err<=PERF?3:err<=TOL?2:1;
   if(g===3){
-    perfects++;addFloater('PERFECT','#ffe14d',22,.8);se('perfect');rumble(140,.3,.6);shake=Math.max(shake,.1);
+    perfects++;se('perfect'); // 着地の文字は出さない（輪と光の粒と音だけ。回数はゴールで表示）
+    rumble(140,.3,.6);shake=Math.max(shake,.1);
     landFx.push({kind:'ring',x:P.x,y:P.y,z:P.zv,t:0,life:.7,c:'#ffe14d',r:90});
     landFx.push({kind:'ring',x:P.x,y:P.y,z:P.zv,t:-.08,life:.7,c:'#ffffff',r:60});
     for(let i=0;i<22;i++){const a=Math.random()*6.283,v=110+Math.random()*190;landFx.push({kind:'spark',x:P.x,y:P.y,z:P.zv,t:0,life:.55+Math.random()*.4,dx:Math.cos(a)*v,dy:Math.sin(a)*v*.8-60,c:['#ffe14d','#ffffff','#ffb02e','#7cf4ff'][i%4],r:3+Math.random()*4});}
