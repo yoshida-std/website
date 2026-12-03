@@ -48,6 +48,17 @@ canvas,.pad{touch-action:none}
 .menu.show{display:flex}
 .logo small{display:block;font-size:20px;letter-spacing:4px;color:#ffd84d;font-family:var(--display);font-weight:400}
 .logo h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(40px,12vh,68px);line-height:1.1;color:#fff;text-shadow:0 4px 0 var(--pink),0 0 18px #0006}
+.logoImg{height:clamp(84px,34vh,200px);width:auto;max-width:88vw;object-fit:contain;filter:drop-shadow(0 4px 10px #0006);-webkit-user-drag:none;user-select:none}
+.optList{display:flex;flex-direction:column;gap:10px;min-width:min(360px,86vw)}
+.optRow{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#ffffff1f;border-radius:16px;padding:8px 14px;font-size:16px;font-weight:800}
+.optRow .btn{padding:6px 20px;font-size:15px;min-width:92px}
+#helpCv{height:clamp(130px,46vh,240px);width:auto;max-width:94vw;border-radius:16px;background:#8fd3ff;box-shadow:0 4px 0 #0004;touch-action:none}
+#helpCap{font-size:clamp(11px,3.2vh,15px);line-height:1.5;min-height:3em;max-width:620px}
+#helpMenu,#optMenu{background:#2b2350}
+#helpCap b{color:#ffe14d}
+#helpDots{display:flex;gap:7px;justify-content:center}
+#helpDots i{width:9px;height:9px;border-radius:50%;background:#ffffff55}
+#helpDots i.on{background:#ffe14d}
 .how{font-size:clamp(10px,2.9vh,14px);line-height:1.45;color:#fff;background:#ffffff1f;border-radius:14px;padding:6px 14px;max-width:560px}
 .btn{border:0;border-radius:999px;padding:10px 30px;font-size:18px;font-weight:800;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c9578a;cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c9578a}
@@ -83,24 +94,21 @@ canvas,.pad{touch-action:none}
 <div id="stick"><div id="gauge"></div><div id="gAng"></div><div id="gTick"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
 
 <div class="menu show" id="title">
-  <div class="logo"><h1>あいつが走る！</h1></div>
-  <div class="how">地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b>（ぴったり合うほど速い）<br>
-  左のスティックで角度（<b>左で上げる・右で下げる</b>）。<b>上下にはじく</b>と、となりのレーンへ。<br>
-  草は遅く、光る矢印は加速、踏み台は大ジャンプ。坂が途中で切れていたら、スピードしだいで飛ぶ。</div>
+  <img class="logoImg" src="logo.png" alt="あいつが走る！ RUN! AITSU RUN!" draggable="false">
   <div style="font-size:12px;opacity:.9">ルールをえらんでスタート</div>
   <div class="row" id="modeRow">
     <button class="btn mode" data-m="ta"><b>1000m</b><b>タイムアタック</b><small id="bestTa">ベスト --</small></button>
     <button class="btn mode" data-m="run"><b>ひたすら</b><b>距離をきそう</b><small id="bestRun">ベスト 0 m</small></button>
     <button class="btn mode" data-m="race"><b>100人のグレーと</b><b>レース</b><small id="bestRace">ベスト --</small></button>
   </div>
-  <div class="row"><button class="btn sub tiny" id="bgmBtn1">BGM: ON</button><button class="btn sub tiny" id="padDbgBtn1">パッド確認: OFF</button><button class="btn sub tiny" id="padMapBtn1">パッド設定</button></div>
+  <div class="row"><button class="btn sub" id="helpBtn1">説明</button><button class="btn sub" id="optBtn1">オプション</button></div>
   <div class="copy" id="padHint" style="display:none"></div>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </div>
 
 <div class="menu" id="pauseMenu">
   <div class="big">ポーズ</div>
-  <div class="row"><button class="btn" id="resumeBtn">つづける</button><button class="btn sub" id="bgmBtn2">BGM: ON</button><button class="btn sub tiny" id="padDbgBtn2">パッド確認: OFF</button><button class="btn sub tiny" id="padMapBtn2">パッド設定</button><button class="btn sub" id="toTitle1">タイトルへ</button></div>
+  <div class="row"><button class="btn" id="resumeBtn">つづける</button><button class="btn sub" id="helpBtn2">説明</button><button class="btn sub" id="optBtn2">オプション</button><button class="btn sub" id="toTitle1">タイトルへ</button></div>
 </div>
 
 <div class="menu" id="overMenu">
@@ -111,7 +119,25 @@ canvas,.pad{touch-action:none}
   <div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div>
 </div>
 
-<div class="menu" id="padLearn" style="z-index:6">
+<div class="menu" id="optMenu" style="z-index:7">
+  <div class="big" style="font-size:30px">オプション</div>
+  <div class="optList">
+    <div class="optRow"><span>BGM</span><button class="btn sub" id="bgmBtn">ON</button></div>
+    <div class="optRow"><span>ゲームパッド</span><button class="btn sub" id="padMapBtn">設定</button></div>
+  </div>
+  <div class="copy">パッド：A＝BGM　Y＝パッド設定　B＝もどる</div>
+  <button class="btn" id="optClose">もどる</button>
+</div>
+
+<div class="menu" id="helpMenu" style="z-index:7;gap:6px">
+  <div class="big" style="font-size:26px">説明</div>
+  <canvas id="helpCv" width="840" height="360"></canvas>
+  <div id="helpCap"></div>
+  <div id="helpDots"></div>
+  <div class="row"><button class="btn sub" id="helpPrev">◀ まえ</button><button class="btn" id="helpNext">つぎ ▶</button><button class="btn sub" id="helpClose">とじる</button></div>
+</div>
+
+<div class="menu" id="padLearn" style="z-index:8">
   <div class="big" style="font-size:24px">パッド設定</div>
   <div class="how" id="plMsg" style="min-width:min(520px,90vw)"></div>
   <div class="row"><button class="btn sub" id="plReset">設定を消す</button><button class="btn" id="plClose">とじる</button></div>
@@ -217,6 +243,13 @@ function bindPad(el,k){
 // キー: ←/A=角度を上げる、→/D=下げる、↑/W=奥のレーン、↓/S=手前のレーン
 const KEYS={ArrowLeft:'up',KeyA:'up',ArrowRight:'down',KeyD:'down'};
 addEventListener('keydown',e=>{
+  if(sub){ // 説明・オプションを開いているあいだは、ゲームの操作は止める
+    if(e.code==='Escape'){if(sub==='help')helpClose();else optClose();e.preventDefault();return;}
+    if(sub==='help'){if(e.code==='ArrowLeft'||e.code==='KeyA')helpGo(-1);if(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='Enter')helpGo(1);}
+    else if(e.code==='Enter'||e.code==='KeyB'){optClose();}
+    if(e.code.startsWith('Arrow')||e.code==='Enter')e.preventDefault();
+    return;
+  }
   if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
   if(!e.repeat&&(e.code==='ArrowUp'||e.code==='KeyW')){tryLane(1);e.preventDefault();}
   if(!e.repeat&&(e.code==='ArrowDown'||e.code==='KeyS')){tryLane(-1);e.preventDefault();}
@@ -275,7 +308,7 @@ function bgmTick(){
   }
 }
 setInterval(bgmTick,60);
-function setBgm(v){bgmOn=v;const t='BGM: '+(v?'ON':'OFF');$('bgmBtn1').textContent=t;$('bgmBtn2').textContent=t;bgmStep=0;}
+function setBgm(v){bgmOn=v;$('bgmBtn').textContent=v?'ON':'OFF';bgmStep=0;}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(ac)ac.suspend();if(mode==='play')togglePause();}else if(ac&&mode!=='pause')ac.resume();
 });
@@ -495,6 +528,7 @@ let mode='title'; // title / play / pause / over
 const floaters=[]; // 画面に出す、ひとこと（ブースト！など）
 const P={autoAim:false,boostT:0,grassPrev:false,lane:1,swTo:-1,swT:0,zv:0,tgt:0,x:0,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,spin:0,kind:'',gy0:0,stepAcc:0};
 let lead=.35,lives=LIVES,bestX=0,cp=START+100,cpLane=1,cpSeg=null,wy=300,camX=0,camY=0,timeAll=0,lastMilestone=0,toastT=0,airT=0,shake=0;
+let sub=null; // 開いている小さな画面（'help'＝説明、'opt'＝オプション）
 let selMode='run';try{selMode=localStorage.getItem('aitsuWalk.sel')||'run';}catch(_){}
 if(!RULES[selMode])selMode='run';
 let cd=0,cdShown=-1,runT=0,misses=0;const hudCache=['','','',''];
@@ -681,7 +715,7 @@ function finishGoal(){
   $('newRec').textContent=newRec?'NEW RECORD!':'';$('overSub').textContent=sub;$('rank').innerHTML=rows;
   // 結果の画面は、演出（stepGoal）のあとで出す
 }
-$('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
+$('bgmBtn').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 
 // ===== 1フレーム分の動き =====
 // ===== ゲームパッド（Gamepad API。標準配置を想定）=====
@@ -725,6 +759,11 @@ function pollPad(){
   const eU=dir.u&&!pd.u,eD=dir.d&&!pd.d,eL=dir.l&&!pd.l,eR=dir.r&&!pd.r;gp.prevDir={l:dir.l,r:dir.r,u:dir.u,d:dir.d};
   // ボタン（押した瞬間だけ）
   const eA=edge(0),eB=edge(1),eStart=edge(9),eLB=edge(4),eRB=edge(5);
+  if(sub){ // 説明・オプション: 十字キー左右・LB/RB＝ページ、A＝つぎ（オプションでは BGM）、Y＝パッド設定、B・Start＝とじる
+    if(sub==='help'){if(eL||eLB)helpGo(-1);if(eR||eRB||eA)helpGo(1);if(eB||eStart)helpClose();}
+    else{if(eA){ensureAudio();setBgm(!bgmOn);}if(edge(3))learnOpen();if(eB||eStart)optClose();}
+    updatePadDebug(g,dir);return;
+  }
   if(mode==='title'){if(eL||eLB)cycleSel(-1);if(eR||eRB)cycleSel(1);} // タイトル: ルールをえらぶ（十字キー左右・LB/RB）。Aでスタート
   if(eStart){if(mode==='play'||mode==='pause')togglePause();else if(mode==='title')start();}
   if(eA){if(mode==='title'||mode==='over')start();else if(mode==='pause')togglePause();}
@@ -744,12 +783,11 @@ function pollPad(){
   updatePadDebug(g,dir);
 }
 // ===== 確認用の表示（パッドの読み取り値と、直前の動き）=====
-// 出し方: タイトル／ポーズの「パッド確認」ボタン、または、アドレスの最後に #padDebug（Artifact では ? のあとは渡らないので、# を使う）。?padDebug でも出る
+// 出し方: アドレスの最後に #padDebug（ボタンはなし）。以前は #padDebug（Artifact では ? のあとは渡らないので、# を使う）。?padDebug でも出る
 let padDbgOn=false,padDbgEl=null,padDbgT=0;const padLog=[],padLast={b:[],a:[]};
-try{padDbgOn=/padDebug/.test(location.search+location.hash)||localStorage.getItem('aitsuWalk.padDebug')==='1';}catch(_){padDbgOn=/padDebug/.test(location.search+location.hash);}
+padDbgOn=/padDebug/.test(location.search+location.hash); // ボタンはなし。アドレスに #padDebug を付けたときだけ
 function setPadDebug(v){
-  padDbgOn=v;try{localStorage.setItem('aitsuWalk.padDebug',v?'1':'0');}catch(_){}
-  for(const id of ['padDbgBtn1','padDbgBtn2']){const e=document.getElementById(id);if(e)e.textContent='パッド確認: '+(v?'ON':'OFF');}
+  padDbgOn=v;
   if(padDbgEl)padDbgEl.style.display=v?'':'none';
 }
 function logPad(g){ // ボタンの ON/OFF と、軸の大きな動きを、ログに残す（直前の6行を表示）
@@ -1664,15 +1702,189 @@ function loop(t){
   if(innerHeight<=innerWidth&&mode!=='pause'&&mode!=='over')update(dt);
   render();requestAnimationFrame(loop);
 }
+// ===== 説明・オプション（タイトルとポーズから開く）=====
+// 説明: 5ページ。それぞれ、2D の小さなアニメ（helpCv）で見せる。オプション: BGM・パッド設定
+const HW=560,HH=240,HPAGES=5;
+let helpPage=0,helpT=0,helpLast=0,helpRaf=0;
+const hcv=$('helpCv'),hx=hcv.getContext('2d');
+const HCAP=[
+  '地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b>ぴったり合うほど速い。<br>左のスティックで角度（<b>左で上げる・右で下げる</b>）',
+  '<b>スティックを上下にはじく</b>と、となりのレーンへ。<br>穴や壁が来たら、レーンをかえてよけよう',
+  '<b>草</b>は遅くなる、<b>光る矢印</b>は加速、<b>踏み台</b>は大ジャンプ',
+  '坂が途中で切れていたら、<b>スピードしだいで飛ぶ</b>。<br>着地も、地面の角度に合わせるときれい（ぴったりで PERFECT）',
+  'ルールは3つ。タイトルでえらんでスタート'
+];
+const hsm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+const HF='700 15px "M PLUS Rounded 1c",sans-serif';
+function hSky(c){const g=c.createLinearGradient(0,0,0,HH);g.addColorStop(0,'#8fd3ff');g.addColorStop(1,'#e2f6ff');c.fillStyle=g;c.fillRect(0,0,HW,HH);}
+function hGround(c,pts,bottom){ // 地面（茶色の土と、緑のふち）
+  c.beginPath();c.moveTo(pts[0][0],bottom);for(const p of pts)c.lineTo(p[0],p[1]);c.lineTo(pts[pts.length-1][0],bottom);c.closePath();c.fillStyle='#b97a4b';c.fill();
+  c.save();c.translate(0,5);c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts)c.lineTo(p[0],p[1]);c.lineWidth=10;c.lineJoin='round';c.strokeStyle='#6fe08f';c.stroke();c.restore();
+}
+function hText(c,t,x,y,col,size){c.font=(size?`700 ${size}px`:'700 15px')+' "M PLUS Rounded 1c",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#fff';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);}
+function hBanner(c,t,col){c.font='800 16px "M PLUS Rounded 1c",sans-serif';const w=c.measureText(t).width+28;c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(HW/2-w/2,12,w,30,15):c.rect(HW/2-w/2,12,w,30);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,HW/2,28);}
+function hAitsu(c,x,y,ang,s,bob,step){ // x,y＝足もと。ang＝かたむき（右上がりが正）。右向き
+  c.save();c.translate(x,y);c.rotate(-ang);c.scale(s,s);c.translate(0,-(bob||0));
+  c.lineWidth=2;c.lineJoin='round';c.strokeStyle='#2b2350';c.fillStyle='#fff';
+  const f=Math.sin(step||0)*5;
+  c.beginPath();c.ellipse(-6+f,-3,8,4,0,0,7);c.fill();c.stroke();
+  c.beginPath();c.ellipse(9-f,-4,8,4,0,0,7);c.fill();c.stroke();
+  c.beginPath();c.ellipse(0,-26,15,22,0,0,7);c.fill();c.stroke();
+  c.beginPath();c.ellipse(-4,-24,5,8,.5+Math.sin(step||0)*.3,0,7);c.fill();c.stroke();
+  c.beginPath();c.ellipse(1,-43,15,9,0,Math.PI,0);c.closePath();c.fill();c.stroke();
+  c.beginPath();c.ellipse(16,-42,9,3,.1,0,7);c.fill();c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.arc(9,-33,3.4,0,7);c.fill();c.stroke();c.beginPath();c.arc(15,-33,3.4,0,7);c.fill();c.stroke();
+  c.fillStyle='#2b2350';c.fillRect(8,-34,2,2);c.fillRect(14,-34,2,2);
+  c.restore();
+}
+function hLines(c,x,y,n,t,col,len){ // うしろへ流れる速さの線
+  c.strokeStyle=col;c.lineWidth=2.5;c.lineCap='round';
+  for(let i=0;i<n;i++){const u=((t*2.2+i/n)%1),yy=y-8-((i*37)%40),xx=x-14-u*90;c.globalAlpha=1-u;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx-(len||26),yy);c.stroke();}
+  c.globalAlpha=1;
+}
+function hRing(c,x,y,u,col){c.strokeStyle=col;c.lineWidth=4*(1-u)+1;c.globalAlpha=1-u;c.beginPath();c.ellipse(x,y,12+u*52,4+u*16,0,0,7);c.stroke();c.globalAlpha=1;}
+// 1) 地面とおなじ角度に
+function hp0(c,t){
+  const T=7.5;t%=T;const A=Math.atan(.5);
+  const gy=x=>x<130?190:x<280?190-(x-130)/2:115;
+  hSky(c);hGround(c,[[0,190],[130,190],[280,115],[560,115]],HH);
+  let x,tilt=0,msg='',col='',shake=0;
+  if(t<1.6)x=40+50*t;
+  else if(t<3){x=120;tilt=0;msg='角度がずれてる… 進めない！';col='#e0334e';shake=Math.sin(t*40)*1.6;}
+  else if(t<3.9){x=120;tilt=A*hsm((t-3)/.7);msg='ぴったり！';col='#1fa855';}
+  else if(t<6.1){const u=(t-3.9)/2.2;x=120+180*(u*u*.4+u*.6);tilt=A*(1-hsm((x-280)/24));msg='ぐんぐん進む！ はやい！';col='#1fa855';}
+  else{x=300+(t-6.1)*90;tilt=0;}
+  const y=gy(x);
+  if(t>=3.9&&t<6.1)hLines(c,x,y,7,t,'#ffffff',28);
+  if(t>=3&&t<3.9)hRing(c,x,y,(t-3)/.9,'#ffc400');
+  hAitsu(c,x+shake,y,tilt,1.25,0,t>=3.9&&t<6.5||t<1.6?t*14:0);
+  if(msg)hText(c,msg,HW/2,34,col,20);
+  const xa=x+16,gd=Math.round((xa<130?0:xa<280?A:0)*180/Math.PI),td=Math.round(tilt*180/Math.PI),ok=Math.abs(gd-td)<=3;
+  c.font=HF;c.textAlign='left';c.textBaseline='middle';
+  c.fillStyle='#2b2350';c.fillText(`地面　${gd}°`,16,74);c.fillStyle=ok?'#1fa855':'#e0334e';c.fillText(`あいつ ${td}°`,16,96);
+}
+// 2) レーンいどう
+function hp1(c,t){
+  const T=6.6;t%=T;hSky(c);
+  const ly=l=>200-l*40,sc=l=>1-l*.09;
+  c.fillStyle='#5cc97c';c.fillRect(0,220,HW,20);
+  const holes=[[1,2.5],[2,5.3]];
+  const laneF=1+hsm((t-1.3)/.6)-hsm((t-4.1)/.6);
+  for(let l=3;l>=0;l--){
+    c.fillStyle=l%2?'#7ee59b':'#6fd88d';c.fillRect(0,ly(l)-20,HW,40);
+    c.fillStyle='#ffffffaa';for(let k=0;k<9;k++){const xx=((k*70-t*210)%630+630)%630-40;c.fillRect(xx,ly(l)+19,32,2);}
+    for(const h of holes)if(h[0]===l){const hxp=200+(h[1]-t)*190;if(hxp>-60&&hxp<HW+60){c.fillStyle='#2b3a6b';c.beginPath();c.ellipse(hxp,ly(l)+2,44,13,0,0,7);c.fill();}}
+    if(Math.abs(laneF-l)<.5||l===Math.round(laneF)){
+      const lf=laneF,yy=200-lf*40,hop=(()=>{const a=hsm((t-1.3)/.6),b=hsm((t-4.1)/.6);return Math.sin(Math.PI*a)*(a>0&&a<1?1:0)*24+Math.sin(Math.PI*b)*(b>0&&b<1?1:0)*24;})();
+      if(l===Math.round(lf)){hAitsu(c,200,yy+8-hop,0,sc(lf)*1.15,Math.abs(Math.sin(t*14))*2,t*14);}
+    }
+  }
+  // スティック
+  const cx=62,cy=190;c.fillStyle='#ffffff55';c.beginPath();c.arc(cx,cy,38,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();
+  let ky=0;const f1=t-1.1,f2=t-3.9;
+  if(f1>0&&f1<.5)ky=-26*Math.sin(Math.PI*Math.min(1,f1/.5)); if(f2>0&&f2<.5)ky=26*Math.sin(Math.PI*Math.min(1,f2/.5));
+  c.fillStyle='#fff';c.beginPath();c.arc(cx,cy+ky,17,0,7);c.fill();c.strokeStyle='#2b235088';c.lineWidth=2;c.stroke();
+  c.fillStyle='#2b2350';c.font='800 13px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('▲',cx,cy-50);c.fillText('▼',cx,cy+50);
+  hText(c,(t>1.1&&t<2.2)?'上へはじく→奥のレーンへ！':(t>3.9&&t<5)?'下へはじく→手前のレーンへ！':'穴が来たら…',HW/2,34,'#2b2350',17);
+}
+// 3) アイテム
+function hp2(c,t){
+  const T=9.4;t%=T;hSky(c);const gyy=176;hGround(c,[[0,gyy],[HW,gyy]],HH);
+  const items=[['grass',2],['boost',4.7],['spring',7.3]],X=170,SP=170;
+  let phase=-1;
+  for(let i=0;i<3;i++)if(Math.abs(t-items[i][1])<1.2)phase=i;
+  for(const [k,ti] of items){
+    const x=X+(ti-t)*SP;if(x<-80||x>HW+80)continue;
+    if(k==='grass'){c.fillStyle='#2f9e4b';for(let b=-6;b<=6;b++){const bx=x+b*7;c.beginPath();c.moveTo(bx-4,gyy);c.lineTo(bx+(b%3)*2,gyy-22-(b*b%5)*3);c.lineTo(bx+4,gyy);c.fill();}}
+    else if(k==='boost'){c.fillStyle='#2a3f6e';c.fillRect(x-40,gyy-6,80,10);c.fillStyle='#ffe14d';for(let q=-1;q<=1;q++){c.beginPath();c.moveTo(x+q*22-8,gyy-5);c.lineTo(x+q*22+3,gyy-1);c.lineTo(x+q*22-8,gyy+3);c.lineTo(x+q*22-4,gyy-1);c.fill();}}
+    else{const sp=Math.abs(t-ti)<.2?.5:1;c.strokeStyle='#e8b800';c.lineWidth=3;c.beginPath();for(let q=0;q<=6;q++){c.lineTo(x+(q%2?8:-8),gyy-q*3*sp);}c.stroke();c.fillStyle='#ff4d6d';c.beginPath();c.ellipse(x,gyy-20*sp,20,5,0,0,7);c.fill();}
+  }
+  let h=0,bobF=14;
+  const ts=items[2][1];if(t>ts&&t<ts+1.2){h=80*Math.sin(Math.PI*(t-ts)/1.2);}
+  if(phase===0&&Math.abs(t-items[0][1])<.7)bobF=6;
+  if(phase===1&&t>items[1][1])hLines(c,X,gyy-h,10,t,'#ffd21a',34);
+  if(phase===1&&t>items[1][1]&&t<items[1][1]+.5)hRing(c,X,gyy,(t-items[1][1])/.5,'#ffc400');
+  if(phase!==0&&phase!==1)hLines(c,X,gyy-h,3,t,'#ffffffcc',22);
+  if(phase===2&&t>ts&&t<ts+.5)hRing(c,X,gyy,(t-ts)/.5,'#ff4d6d');
+  if(phase===0&&Math.abs(t-items[0][1])<.7){c.fillStyle='#79d98f';for(let q=0;q<4;q++){const u=((t*2+q/4)%1);c.globalAlpha=1-u;c.beginPath();c.arc(X-10-u*30,gyy-6-u*18+q*3,3+u*3,0,7);c.fill();}c.globalAlpha=1;}
+  hAitsu(c,X,gyy-h,0,1.25,h?0:Math.abs(Math.sin(t*bobF*.5))*3,h?0:t*bobF);
+  if(phase===0)hBanner(c,'草：おそくなる','#2f9e4b');
+  else if(phase===1)hBanner(c,'光る矢印：かそく！','#e0a800');
+  else if(phase===2)hBanner(c,'踏み台：大ジャンプ！','#e83e6c');
+}
+// 4) 坂が切れていたら飛ぶ
+function hp3(c,t){
+  const T=6;t%=T;hSky(c);
+  c.fillStyle='#3d8be0';c.fillRect(240,196,160,44);
+  hGround(c,[[0,200],[240,120],[240,240],[0,240]],HH);
+  hGround(c,[[390,150],[560,195],[560,240],[390,240]],HH);
+  const AU=Math.atan(80/240),AD=Math.atan(45/170);
+  let x,y,tilt;
+  if(t<2){const u=t/2;x=30+210*(u*.6+u*u*.4);y=200-(x)/3;tilt=AU;
+    if(x>238){x=238;y=120.5;}}
+  else if(t<3.7){const u=(t-2)/1.7;x=238+(436-238)*u;const y0=121,y1=150+(436-390)*45/170;y=y0+(y1-y0)*u-40*4*u*(1-u);tilt=AU+(-AD-AU)*hsm((u-.1)/.8);}
+  else{const u=Math.min(1,(t-3.7)/1.6);x=436+110*u;y=150+(x-390)*45/170;tilt=-AD;}
+  if(t<2)hLines(c,x,y,5,t,'#ffffff',24);
+  if(t>=3.7&&t<4.3)hRing(c,436,150+46*45/170,(t-3.7)/.6,'#ffc400');
+  hAitsu(c,x,y,tilt,1.05,0,t<2||t>3.7?t*13:0);
+  if(t>=2&&t<3.7)hText(c,'ジャンプ！ 空中で着地の角度に合わせよう',HW/2,16,'#2b2350',16);
+  else if(t>=3.7&&t<4.6)hText(c,'ぴったり着地！',HW/2,16,'#1fa855',18);
+  else if(t<2)hText(c,'坂が途中で切れてる…',HW/2,16,'#2b2350',16);
+}
+// 5) ルール3つ
+function hp4(c,t){
+  hSky(c);const cards=[['1000m','タイムアタック','1000mを最速で'],['ひたすら','距離をきそう','どこまで走れる？'],['100人のグレーと','レース','100人より先にゴール']];
+  for(let i=0;i<3;i++){
+    const x0=14+i*186,w=172;c.fillStyle='#ffffffdd';c.beginPath();c.roundRect?c.roundRect(x0,20,w,200,16):c.rect(x0,20,w,200);c.fill();
+    c.fillStyle='#2b2350';c.textAlign='center';c.textBaseline='middle';c.font='800 15px "M PLUS Rounded 1c",sans-serif';c.fillText(cards[i][0],x0+w/2,44);c.fillText(cards[i][1],x0+w/2,64);
+    c.font='700 12px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#7a6cc0';c.fillText(cards[i][2],x0+w/2,200);
+    const cx=x0+w/2,cy=134;
+    if(i===0){ // ストップウォッチ
+      c.strokeStyle='#2b2350';c.lineWidth=4;c.fillStyle='#fff';c.beginPath();c.arc(cx,cy,34,0,7);c.fill();c.stroke();c.fillStyle='#2b2350';c.fillRect(cx-6,cy-42,12,7);
+      const a=t*2-Math.PI/2;c.strokeStyle='#e83e6c';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*26,cy+Math.sin(a)*26);c.stroke();
+    }else if(i===1){ // ハート3つ・距離
+      c.fillStyle='#ff5c93';c.font='800 22px sans-serif';c.fillText('♥ ♥ ♥',cx,cy-22);
+      c.fillStyle='#2b2350';c.font='800 26px "M PLUS Rounded 1c",sans-serif';c.fillText(Math.floor((t*37)%900)+' m',cx,cy+14);
+      c.fillStyle='#6fe08f';c.fillRect(x0+22,cy+38,(w-44)*((t%6)/6),8);c.strokeStyle='#2b2350';c.lineWidth=2;c.strokeRect(x0+22,cy+38,w-44,8);
+    }else{ // 100人
+      const u=(t*.5)%1;
+      for(let k=0;k<15;k++){const bx=x0+24+(k%5)*22+Math.sin(t*3+k)*2,by=cy-30+((k/5)|0)*17+Math.abs(Math.sin(t*9+k*1.7))*3;c.fillStyle='#9a9aa4';c.beginPath();c.ellipse(bx,by,8,10,0,0,7);c.fill();}
+      c.fillStyle='#fff';c.strokeStyle='#2b2350';c.lineWidth=2;c.beginPath();c.ellipse(x0+w-24,cy-14,10,13,0,0,7);c.fill();c.stroke();
+      c.fillStyle='#e83e6c';c.font='800 16px "M PLUS Rounded 1c",sans-serif';c.fillText('1位 / 101人',cx,cy+50);
+    }
+  }
+}
+const HDRAW=[hp0,hp1,hp2,hp3,hp4];
+function helpFrame(now){
+  if(sub!=='help'){helpRaf=0;return;}
+  const dt=Math.min(.05,Math.max(0,(now-helpLast)/1000));helpLast=now;helpT+=dt;
+  const sc=hcv.width/HW;hx.setTransform(sc,0,0,sc,0,0);hx.clearRect(0,0,HW,HH);
+  try{HDRAW[helpPage](hx,helpT);}catch(_){}
+  helpRaf=requestAnimationFrame(helpFrame);
+}
+function helpShowPage(){
+  $('helpCap').innerHTML=HCAP[helpPage];
+  $('helpDots').innerHTML=HCAP.map((_,i)=>`<i class="${i===helpPage?'on':''}"></i>`).join('');
+  $('helpPrev').style.visibility=helpPage?'visible':'hidden';
+  $('helpNext').textContent=helpPage<HPAGES-1?'つぎ ▶':'おわり';
+  helpT=0;
+}
+function helpOpen(){sub='help';helpPage=0;helpShowPage();$('helpMenu').classList.add('show');helpLast=performance.now();if(!helpRaf)helpRaf=requestAnimationFrame(helpFrame);se('lane');}
+function helpClose(){sub=null;$('helpMenu').classList.remove('show');}
+function helpGo(d){const p=helpPage+d;if(p>=HPAGES){helpClose();return;}if(p<0)return;helpPage=p;helpShowPage();}
+function optOpen(){sub='opt';$('optMenu').classList.add('show');}
+function optClose(){sub=null;$('optMenu').classList.remove('show');}
+for(const id of ['helpBtn1','helpBtn2'])$(id).onclick=helpOpen;
+for(const id of ['optBtn1','optBtn2'])$(id).onclick=optOpen;
+$('helpPrev').onclick=()=>helpGo(-1);$('helpNext').onclick=()=>helpGo(1);$('helpClose').onclick=helpClose;$('optClose').onclick=optClose;
 refreshTitleBests();
-for(const id of ['padDbgBtn1','padDbgBtn2'])$(id).onclick=()=>setPadDebug(!padDbgOn);
 setPadDebug(padDbgOn);
-for(const id of ['padMapBtn1','padMapBtn2'])$(id).onclick=learnOpen;
+$('padMapBtn').onclick=learnOpen;
 $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
