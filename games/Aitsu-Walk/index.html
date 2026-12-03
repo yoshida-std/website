@@ -29,6 +29,15 @@ canvas,.pad{touch-action:none}
 #toast{position:fixed;z-index:3;left:0;right:0;top:28%;text-align:center;font-family:var(--display);font-size:34px;color:#fff;
   text-shadow:0 3px 0 #ff7fb6,0 0 12px #0006;opacity:0;pointer-events:none;transition:opacity .3s}
 #toast.on{opacity:1}
+/* スタートのカウントダウン: 画面いっぱいの大きな数字（3・2・1・GO!） */
+#cdBig{position:fixed;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#cdBig span{position:relative;font-family:var(--display);font-size:clamp(70px,32vh,210px);line-height:1;color:var(--c,#fff);-webkit-text-stroke:.07em #fff;paint-order:stroke fill;text-shadow:0 .05em 0 #2b2350;opacity:0}
+#cdBig i{position:absolute;left:50%;top:50%;width:20vh;height:20vh;margin:-10vh 0 0 -10vh;border-radius:50%;border:.9vh solid var(--c,#fff);opacity:0}
+#cdBig.go span{font-size:clamp(64px,28vh,190px);letter-spacing:.02em}
+#cdBig.on span{animation:cdPop var(--d,.95s) cubic-bezier(.2,.9,.3,1) both}
+#cdBig.on i{animation:cdRing .75s ease-out both}
+@keyframes cdPop{0%{transform:scale(2.6) rotate(-6deg);opacity:0}14%{transform:scale(.92) rotate(2deg);opacity:1}26%{transform:scale(1.06) rotate(0)}70%{transform:scale(1);opacity:1}100%{transform:scale(.7);opacity:0}}
+@keyframes cdRing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(4.2);opacity:0}}
 .pad{position:fixed;z-index:3;bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;
   background:#ffffff40;border:3px solid #ffffffb0;display:none;flex-direction:column;align-items:center;justify-content:center;
   color:#fff;font-size:12px;line-height:1.1;box-shadow:0 4px 0 #0004}
@@ -122,6 +131,7 @@ canvas,.pad{touch-action:none}
   <button id="pauseBtn" aria-label="ポーズ">❚❚</button>
 </div>
 <div id="toast"></div>
+<div id="cdBig"><i></i><span></span></div>
 
 <div id="stick"><div id="gauge"></div><div id="gAng"></div><div id="gTick"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
 
@@ -230,6 +240,8 @@ const CREST_DROP=8*D2R;       // 頂上の角の角度の変わり方（これ�
 const GRASS_V=150;            // 草の上で出せる速さ（スピードダウン）
 const BOOST_T=1.6;            // 光る矢印床の加速の長さ（秒）
 const BOOST_K=1.22;           // 加速中は、速さの上限がこの倍になる
+const RECOVER_T=1.4;          // 復帰ダッシュの長さ（秒）
+const RECOVER_V=330;          // 復帰ダッシュの出だしの速さ
 const BOOST_ADD=170;          // 踏んだ瞬間に足される速さ
 const SPRING_VY=550;          // 踏み台で上へ飛ぶ速さ（大ジャンプ。重力を下げたので、高さが同じ約210になるよう 600→550）
 const SPRING_VX_K=1.45;       // 踏み台で、いまの速さの何倍で前へ飛ぶか
@@ -302,10 +314,24 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;});
 
 // ===== 音（WebAudio の合成音）=====
-let ac=null,master=null,bgmOn=true,bgmTimer=0,bgmStep=0,bgmNext=0;
+let ac=null,master=null,bgmOn=true;
+let bgmBuf=null,bgmSrc=null,bgmGain=null,bgmLoading=false; // ゲーム中の BGM（bgm.wav。ユーザー提供）
+const BGM_VOL=.25;
 function ensureAudio(){
   if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);}
   if(ac.state==='suspended')ac.resume();
+  loadBgm();
+}
+function loadBgm(){ // bgm.wav を読んで、デコードする（読めなかったら、合成の BGM のまま）
+  if(bgmBuf||bgmLoading||!ac)return;bgmLoading=true;
+  fetch('bgm.wav').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
+    .then(b=>new Promise((ok,ng)=>{const p=ac.decodeAudioData(b,ok,ng);if(p&&p.catch)p.catch(ng);}))
+    .then(buf=>{bgmBuf=buf;}).catch(()=>{}).then(()=>{bgmLoading=false;});
+}
+function startMp3(){const s=ac.createBufferSource();s.buffer=bgmBuf;s.loop=true;const g=ac.createGain();g.gain.value=BGM_VOL;s.connect(g);g.connect(master);s.start();bgmSrc=s;bgmGain=g;}
+function stopMp3(fade){
+  const s=bgmSrc,g=bgmGain;bgmSrc=null;bgmGain=null;if(!s)return;
+  try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+fade);s.stop(t+fade+.05);}catch(_){}
 }
 function tone(f,t0,d,type,vol,f2){
   const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);
@@ -333,23 +359,23 @@ function se(n){
   else if(n==='ding'){tone(880,t,.12,'square',.07);tone(1320,t+.1,.25,'square',.07);}
   else if(n==='ok'){tone(660,t,.08,'square',.07);tone(990,t+.08,.12,'square',.07);}
 }
-const MEL=[0,null,2,null,4,null,7,4, 2,null,4,2,0,null,null,null, 0,null,2,null,4,null,7,9, 7,null,4,null,2,null,null,null];
-const BASS=[0,-3,-7,-5];
+// スタートのカウントダウンの数字を、大きく出す（3・2・1 は色ちがい、GO! は大きく長めに）
+const CD_COL={3:'#4dd2ff',2:'#ffd84d',1:'#ff7ad9',0:'#7cff6b'};
+function showCountdown(n){
+  const e=$('cdBig'),sp=e.querySelector('span');
+  e.classList.remove('on');void e.offsetWidth; // アニメをやりなおす
+  sp.textContent=n>0?String(n):'GO!';e.style.setProperty('--c',CD_COL[n]||'#fff');e.style.setProperty('--d',n>0?'.95s':'1.2s');
+  e.classList.toggle('go',n===0);e.classList.add('on');
+}
 function bgmTick(){
-  if(!ac||!bgmOn||mode==='pause'||document.hidden)return;
-  const sp=60/136/2;
-  if(bgmNext<ac.currentTime)bgmNext=ac.currentTime+.05;
-  while(bgmNext<ac.currentTime+.25){
-    const s=bgmStep%32,bar=Math.floor(s/8);
-    const m=MEL[s];
-    if(m!==null)tone(440*Math.pow(2,(72+m-69)/12),bgmNext,sp*1.6,'square',.035);
-    if(s%2===0)tone(440*Math.pow(2,(40+BASS[bar]-69)/12),bgmNext,sp*1.8,'triangle',.11);
-    if(s%4===2)tone(8000,bgmNext,.03,'square',.012);
-    bgmNext+=sp;bgmStep++;
-  }
+  if(!ac)return;
+  const inGame=mode==='play'||mode==='pause'; // BGM はゲーム中だけ（bgm.wav）。タイトル・結果の画面は、無音
+  if(bgmSrc&&(!bgmOn||document.hidden||!inGame||(mode==='play'&&cd>0)))stopMp3(!bgmOn||document.hidden?.1:(mode==='goal'?1.4:.3));
+  if(!bgmOn||mode==='pause'||document.hidden)return;
+  if(inGame&&cd<=0&&bgmBuf&&!bgmSrc)startMp3(); // カウントダウンのあいだは鳴らさない。GO! で始まる
 }
 setInterval(bgmTick,60);
-function setBgm(v){bgmOn=v;$('bgmBtn').textContent=v?'ON':'OFF';bgmStep=0;}
+function setBgm(v){bgmOn=v;$('bgmBtn').textContent=v?'ON':'OFF';}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(ac)ac.suspend();if(mode==='play')togglePause();}else if(ac&&mode!=='pause')ac.resume();
 });
@@ -628,6 +654,7 @@ function showPlayUI(on){
   $('stick').style.display=on?'block':'none';
 }
 function toTitle(){
+  $('cdBig').classList.remove('on');
   mode='title';resetWorld();showPlayUI(false);
   $('pauseMenu').classList.remove('show');$('overMenu').classList.remove('show');$('title').classList.add('show');
   refreshTitleBests();
@@ -1022,6 +1049,7 @@ function respawn(){
   P.x=cp;const s=segAt(cp);P.y=s?gAt(s,cp):P.gy0;
   Object.assign(P,{a:0,tgt:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0,boostT:0});
   wy=P.y+WATER_DEPTH;camY=P.y;
+  P.boostT=RECOVER_T;P.v=Math.min(RECOVER_V,VFAST);se('boost');rumble(160,.15,.7);fxBoost(); // 復帰ダッシュ
 }
 // ===== レーンの移動 =====
 function tryLane(dir){
@@ -1260,7 +1288,7 @@ function update(dt){
   if(mode==='play'){
     ensureGen(P.x);
     // 3・2・1・GO!（ta・race）。そのあいだ、あいつは動けない（角度はかたむけられる）
-    if(cd>0){cd-=dt;const n=Math.max(0,Math.ceil(cd));if(n!==cdShown){cdShown=n;if(n>0){toast(String(n));se('cd');}else{toast('GO!');se('go');}}if(cd<=0)cd=0;}
+    if(cd>0){cd-=dt;const n=Math.max(0,Math.ceil(cd));if(n!==cdShown){cdShown=n;if(n>0){showCountdown(n);se('cd');}else{showCountdown(0);se('go');}}if(cd<=0)cd=0;}
     const go=cd<=0;
     if(go){runT+=dt;if(RULE.rivals)stepRivals(dt);}
     if(P.st==='ground'){
@@ -1624,7 +1652,8 @@ function initRivals(){
   for(let k=0;k<RIVALS_N;k++){
     const u=(idx[k]+.5)/RIVALS_N,f=1+RIVAL_SPREAD*Math.pow(u,1.15); // u=0 が一番速い
     const lane=k%4,n=cnt[lane]++;
-    const zo=((n%6)-2.5)*14+(pr()-.5)*8;const x=START-Math.floor(n/6)*24-pr()*10;
+    let row=0,q=n;for(;;row++){const cnt=row%2?2:3;if(q<cnt)break;q-=cnt;} // 偶数の行は3人、奇数の行は2人（互い違い）
+    const zo=(row%2?[-16,16]:[-32,0,32])[q]+(pr()-.5)*4,x=START-row*46-pr()*10;
     rivals.push({lane,zo,x,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
   }
 }
@@ -1741,6 +1770,7 @@ function toScreen(x,y,z){
 
 function render(){
   if(!renderer)return;
+  if(innerWidth!==cssW||innerHeight!==cssH||Math.min(devicePixelRatio||1,2)!==dpr)resize(); // スマホは、向きを変えたあと・バーが出入りしたあとに、resize の知らせが遅れたり、古い大きさで来ることがある（そのままだと、横に伸びたり、あいつが画面の外に出て消える）。毎フレーム、大きさを見なおす
   syncMeshes();syncRivals();
   // カメラ（斜め上から。速いほど先を広く見る）
   const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
@@ -1828,6 +1858,8 @@ function drawOverlay(){
   }
 }
 addEventListener('resize',resize);
+addEventListener('orientationchange',()=>{resize();setTimeout(resize,300);setTimeout(resize,900);});
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 const glOk=initGL();
 
 let last=0;
@@ -2025,7 +2057,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
