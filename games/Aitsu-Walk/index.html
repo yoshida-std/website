@@ -625,7 +625,7 @@ function cycleSel(d){selMode=MODE_ORDER[(MODE_ORDER.indexOf(selMode)+d+MODE_ORDE
 function resetWorld(){
   const seed=RULE.fixed?COURSE_SEED:((Math.random()*2147483647)|0); // 固定コース（ta・race）は、いつも同じ種
   trand=mulberry32(seed);hrand=mulberry32(seed^0x5bd1e995);irands=[0,1,2,3].map(l=>mulberry32(seed+977*(l+1)));
-  rivals.length=0;removeGate();removeStartLine();
+  rivals.length=0;removeGate();removeStartLine();removeSigns();
   for(const L of lanes){for(const sg of L.segs)dropMesh(sg);for(const it of L.items)dropItemMesh(it);}
   lanes.length=0;
   for(let l=0;l<NL;l++)lanes.push({segs:[],items:[],lastX1:-1e9});
@@ -1488,6 +1488,7 @@ function addFloater(text,color,size,life){floaters.push({text,color,size:size||2
 function syncMeshes(){
   if(RULE.goal&&!gateGroup&&P.x>GOAL_X-3800&&segAtL(0,GOAL_X))buildGate();
   const px=goalFreeze?goalCamX:P.x,a=px-1100,b=px+2800; // ゴールの演出中は、カメラの位置を基準にする
+  updateSigns(a,b);
   for(let l=0;l<lanes.length;l++){
     for(const sg of lanes[l].segs){
       const vis=sg.x1>a&&sg.x0<b;
@@ -1761,6 +1762,74 @@ function buildGate(){
     const cap=new THREE.Mesh(new THREE.SphereGeometry(8,12,8),new THREE.MeshLambertMaterial({color:0xff4d88}));cap.position.set(0,212,sz*(w/2+14));gateGroup.add(cap);
   }
   scene.add(gateGroup);
+}
+// ===== 看板（LINEの動く絵文字40種の APNG。1コマずつ並べたシート sign/NN.png にして、貼ってある絵をずらして動かす）=====
+// SIGN_DEFS[番号] = 各コマの長さ（ms）。シートは横6コマ、縦は ceil(コマ数/6)。看板ごとに、40種からランダム（隣と同じにならない）
+const SIGN_DEFS=[[11,145,36,109,109,109,145,109,145,109,109,145,36,145,109,109,145,109,66],[10,117,29,117,29,117,117,58,117,29,117,117,26],[10,76,76,102,76,25,102,76,102,76,25,102,76,76],[10,128,64,128,97,128,97,128,64,128,97,128,97,128,64,128,97,128,64,97],[10,128,64,128,97,128,97,128,64,128,97,128,97,128,64,128,97,128,64,97],[12,156,77,156,39,156,39,156,117,156,39,156,39,156,117,156,156,117],[11,35,71,71,35,71,71,35,71,35,71,71,71,35,71,71,35,69],[14,94,94,47,94,47,94,94,94,47,94,94,47,46],[13,173,173,130,173,43,173,43,173,43,173,43,173,43,173,43,173,42],[10,128,128,64,128,128,128,128,128,128,32,128,128,128,128,128,128,102],[10,34,68,68,68,34,68,34,68,34,68,68,68,34,68,68,34,68,38],[10,93,93,124,93,93,124,93,93,93,91],[10,107,107,107,107,27,53,53,81,27,53,53,81,53,81],[10,117,58,117,29,117,29,117,88,117,29,117,29,26],[10,102,51,102,25,102,77,102,25,102,25,102,77,98],[12,166,82,166,41,166,41,166,125,166,41,166,41,166,125,166,164],[10,129,129,64,129,129,64,129,32,129,129,97,129,129,129,64,129,32,129,89],[10,128,64,128,97,128,97,128,64,128,97,128,97,128,64,128,97,128,64,97],[10,128,128,97,128,97,128,128,128,128,32,128,128,128,128,128,128,100],[10,137,34,137,34,137,137,68,137,34,137,137,137,103,137,137,68,137,68,74],[12,79,159,159,159,159,159,159,159,159,159,159,79,120,120],[10,128,128,128,128,128,128,128,128,128,128,128,64,128,97,128,64,101],[10,90,22,90,22,90,90,45,90,22,90,90,68,90,91],[10,128,128,32,128,32,128,97,128,97,128,97,128,128,128,97,128,64,128,66],[12,39,39,79,79,39,79,39,79,79,79,39,120,39,39,79,42],[19,61,123,123,61,123,123,61,123,61,122],[13,173,43,130,173,173,173,130,173,43,130,173,130,173,43,127],[10,128,128,128,32,128,128,128,32,128,128,128,128,128,128,32,128,128,102],[10,105,52,105,26,105,26,105,79,105,26,105,105,46],[11,35,71,71,35,71,71,35,71,35,71,71,71,71,35,71,35,69],[10,128,128,128,128,128,128,32,97,128,128,128,128,128,97,128,128,100],[10,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,70],[10,101,101,135,135,135,135,33,101,101,135,135,135,67,101,135,135,135,35],[12,159,159,120,79,159,39,159,159,159,39,159,159,159,159,39,82],[12,159,159,159,159,159,159,159,159,159,159,159,159,80],[12,156,156,117,156,39,156,39,156,39,156,156,77,156,39,156,39,156,39],[11,37,73,73,37,73,73,37,73,37,73,73,73,37,73,73,37,37],[11,35,35,71,71,35,71,35,71,71,71,35,71,71,35,71,35,71,34],[18,58,116,58,116,58,116,116,116,58,116,54],[13,43,86,86,43,86,86,43,86,43,86,86,86,43,84]];
+const SIGN_COLS=6;
+const SIGN_X0=START+50*METER,SIGN_STEP=50*METER;        // スタートの50m先から、50mごと
+const signs=new Map(),signPick=new Map();let signRes=null;
+function signRes_(){
+  if(signRes)return signRes;
+  const wood=new THREE.MeshLambertMaterial({color:0x8a5a2b});
+  signRes={wood,emo:[],
+    post:new THREE.BoxGeometry(9,1,9), // 高さ1。水面までの長さに合わせて、毎フレーム伸ばす
+    frame:new THREE.BoxGeometry(128,128,6),
+    face:new THREE.PlaneGeometry(116,116),
+    pic:new THREE.PlaneGeometry(108,108),
+    faceMat:new THREE.MeshBasicMaterial({color:0xfffbea})};
+  return signRes;
+}
+function signEmo(i){ // その絵のテクスチャは、はじめて使うときに読む
+  const R=signRes_();
+  if(R.emo[i])return R.emo[i];
+  const d=SIGN_DEFS[i],rows=Math.ceil(d.length/SIGN_COLS);
+  const img=new Image(),tex=new THREE.Texture(img);
+  img.onload=()=>{tex.needsUpdate=true;};img.src='sign/'+String(i).padStart(2,'0')+'.png';
+  tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;
+  tex.repeat.set(1/SIGN_COLS,1/rows);
+  const total=d.reduce((a,b)=>a+Math.max(b,30),0); // 10msなど短すぎるコマは30msにそろえる
+  return R.emo[i]={tex,rows,total,d,mat:new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false})};
+}
+function signPickFor(k){ // k番目の看板の絵。はじめて見るときにランダムに決めて覚える（ひとつ前と同じにしない）
+  if(signPick.has(k))return signPick.get(k);
+  let i,prev=signPick.get(k-1),next=signPick.get(k+1);
+  do{i=(Math.random()*SIGN_DEFS.length)|0;}while(SIGN_DEFS.length>2&&(i===prev||i===next));
+  signPick.set(k,i);return i;
+}
+function buildSign(x,k){
+  const sg=segAtL(NL-1,x);if(!sg)return null;
+  const R=signRes_(),g=new THREE.Group(),e=signEmo(signPickFor(k));
+  g.position.set(x,-gAt(sg,x),laneZ(NL-1)-LANE_D/2-34); // いちばん奥のレーンのさらに奥
+  g.userData.gy=gAt(sg,x);g.userData.posts=[];g.userData.emo=e;
+  for(const sx of [-38,38]){const p=new THREE.Mesh(R.post,R.wood);p.position.x=sx;g.add(p);g.userData.posts.push(p);}
+  const fr=new THREE.Mesh(R.frame,R.wood);fr.position.set(0,108,0);g.add(fr);
+  const fc=new THREE.Mesh(R.face,R.faceMat);fc.position.set(0,108,3.2);g.add(fc);
+  const pc=new THREE.Mesh(R.pic,e.mat);pc.position.set(0,108,3.6);g.add(pc);
+  scene.add(g);return g;
+}
+function removeSigns(){for(const g of signs.values())scene.remove(g);signs.clear();signPick.clear();}
+function updateSigns(lo,hi){
+  const last=RULE.goal?GOAL_X-1200:1e18;
+  for(const [k,g] of signs){const x=SIGN_X0+k*SIGN_STEP;if(x<lo-400||x>hi+400){scene.remove(g);signs.delete(k);}}
+  for(let k=Math.max(0,Math.ceil((lo-SIGN_X0)/SIGN_STEP));;k++){
+    const x=SIGN_X0+k*SIGN_STEP;if(x>hi||x>last)break;
+    if(signs.has(k))continue;
+    const g=buildSign(x,k);if(g)signs.set(k,g);
+  }
+  const now=performance.now();
+  for(const g of signs.values()){
+    const H=60+Math.max(0,wy-g.userData.gy)+14; // 足は、看板の下から水面（の少し下）までのびる
+    for(const p of g.userData.posts){p.scale.y=H;p.position.y=60-H/2;}
+  }
+  const done=new Set();
+  for(const g of signs.values()){ // 絵ごとに1回、いまのコマに合わせる（各コマの長さはバラバラ）
+    const e=g.userData.emo;if(done.has(e))continue;done.add(e);
+    const d=e.d;
+    let t=now%e.total,f=0;
+    for(;f<d.length-1;f++){const w=Math.max(d[f],30);if(t<w)break;t-=w;}
+    e.tex.offset.set((f%SIGN_COLS)/SIGN_COLS,1-(Math.floor(f/SIGN_COLS)+1)/e.rows);
+  }
 }
 // ワールド（x, y下向き, z）→ 画面の座標
 function toScreen(x,y,z){
@@ -2057,7 +2126,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},signs,rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
