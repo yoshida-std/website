@@ -1630,7 +1630,8 @@ function initRivals(){
   for(let k=0;k<RIVALS_N;k++){
     const u=(idx[k]+.5)/RIVALS_N,f=1+RIVAL_SPREAD*Math.pow(u,1.15); // u=0 が一番速い
     const lane=k%4,n=cnt[lane]++;
-    const zo=((n%6)-2.5)*14+(pr()-.5)*8;const x=START-Math.floor(n/6)*24-pr()*10;
+    let row=0,q=n;for(;;row++){const cnt=row%2?2:3;if(q<cnt)break;q-=cnt;} // 偶数の行は3人、奇数の行は2人（互い違い）
+    const zo=(row%2?[-16,16]:[-32,0,32])[q]+(pr()-.5)*4,x=START-row*46-pr()*10;
     rivals.push({lane,zo,x,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
   }
 }
