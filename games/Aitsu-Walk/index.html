@@ -46,6 +46,14 @@ canvas,.pad{touch-action:none}
   text-shadow:0 3px 0 #ff7fb6,0 0 12px #0006;opacity:0;pointer-events:none;transition:opacity .3s}
 #toast.on{opacity:1}
 /* スタートのカウントダウン: 画面いっぱいの大きな数字（3・2・1・GO!） */
+#speedo{position:fixed;z-index:3;left:50%;bottom:max(8px,env(safe-area-inset-bottom));width:132px;height:84px;margin-left:-66px;pointer-events:none;display:none;filter:drop-shadow(0 2px 3px #0005)}
+#speedo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#speedo .tr{fill:none;stroke:#2b2350b8;stroke-width:13;stroke-linecap:round}
+#speedo .fl{fill:none;stroke:#7cf0a8;stroke-width:9;stroke-linecap:round}
+#speedo.fast .fl{stroke:#ffb347}
+#speedo .tk{stroke:#fff;stroke-width:2;opacity:.85}
+#speedo .num{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#fff;font-family:var(--display);font-size:30px;line-height:1;-webkit-text-stroke:3px #2b2350;paint-order:stroke fill}
+#speedo .num small{display:block;font-family:var(--font);font-size:10px;font-weight:800;-webkit-text-stroke:2px #2b2350;margin-top:1px}
 #cdBig{position:fixed;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #cdBig span{position:relative;font-family:var(--display);font-size:clamp(70px,32vh,210px);line-height:1;color:var(--c,#fff);-webkit-text-stroke:.07em #fff;paint-order:stroke fill;text-shadow:0 .05em 0 #2b2350;opacity:0}
 #cdBig i{position:absolute;left:50%;top:50%;width:20vh;height:20vh;margin:-10vh 0 0 -10vh;border-radius:50%;border:.9vh solid var(--c,#fff);opacity:0}
@@ -153,6 +161,7 @@ canvas,.pad{touch-action:none}
 <div id="toast"></div>
 <div id="cdBig"><i></i><span></span></div>
 
+<div id="speedo"><svg viewBox="0 0 132 84"><path class="tr" d="M14 70 A52 52 0 0 1 118 70"/><path class="fl" id="spFl" d="M14 70 A52 52 0 0 1 118 70" pathLength="100" stroke-dasharray="0 100"/><line class="tk" id="spTk"/></svg><div class="num"><span id="spNum">0</span><small>km/h</small></div></div>
 <div id="stick"><div id="gauge"></div><div id="gAng"></div><div id="gTick"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
 
 <div class="menu show" id="title">
@@ -674,6 +683,16 @@ function start(r){
 function showPlayUI(on){
   $('hud').style.display=on?'flex':'none';
   $('stick').style.display=on?'block':'none';
+  $('speedo').style.display=on?'block':'none';
+}
+// スピードメーター（画面の中央の下）：半円の目盛りに、いまの速さ。数字は km/h（1m=40px → 速さ×0.09）。ブースト（VMAX超え）のあいだはオレンジ
+let spPct=-1,spNum=-1;
+function updateSpeedo(){
+  if($('speedo').style.display!=='block')return;
+  const v=P.st==='crash'?0:P.st==='air'?Math.abs(P.vx):P.v; // 空中は、前へ進む速さ
+  const pct=Math.min(100,Math.max(0,v/VFAST*100)),n=Math.round(v*.09);
+  if(Math.abs(pct-spPct)>.4){spPct=pct;$('spFl').setAttribute('stroke-dasharray',pct.toFixed(1)+' 100');$('speedo').classList.toggle('fast',v>VMAX*1.005);}
+  if(n!==spNum){spNum=n;$('spNum').textContent=n;}
 }
 function syncPromo(){ // LINEスタンプのボタンは、タイトルで、説明・オプションを開いていないときだけ
   if(!window.StickerPromo)return;
@@ -1901,7 +1920,7 @@ function toScreen(x,y,z){
 function render(){
   if(!renderer)return;
   if(innerWidth!==cssW||innerHeight!==cssH||Math.min(devicePixelRatio||1,2)!==dpr)resize(); // スマホは、向きを変えたあと・バーが出入りしたあとに、resize の知らせが遅れたり、古い大きさで来ることがある（そのままだと、横に伸びたり、あいつが画面の外に出て消える）。毎フレーム、大きさを見なおす
-  syncMeshes();syncRivals();
+  syncMeshes();syncRivals();updateSpeedo();
   // カメラ（斜め上から。速いほど先を広く見る）
   const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
   const shx=shake>0?(Math.random()-.5)*10:0,shy=shake>0?(Math.random()-.5)*8:0;
@@ -2185,6 +2204,11 @@ setPadDebug(padDbgOn);
 $('padMapBtn').onclick=learnOpen;
 $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
+(function(){ // メーターの「ふつうの最高速（VMAX）」の目盛り（これを超えるとブースト）
+  const p=Math.PI*VMAX/VFAST,t=$('spTk'),c=(r,f)=>(66-r*Math.cos(p)).toFixed(1)+' '+(70-r*Math.sin(p)).toFixed(1);
+  const [x1,y1]=c(44).split(' '),[x2,y2]=c(60).split(' ');
+  t.setAttribute('x1',x1);t.setAttribute('y1',y1);t.setAttribute('x2',x2);t.setAttribute('y2',y2);
+})();
 setCamLv(camLv);
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
