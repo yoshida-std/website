@@ -914,7 +914,7 @@ function stepGround(dt){
   }
   if(onGrass&&!P.grassPrev){se('grass');fxGrass();}
   P.grassPrev=onGrass;
-  // 100人レース: グレーのモブと重なると減速
+  // 100人レース: グレーのモブと重なると演出だけ（減速はしない）
   let mobHit=false;
   if(RULE.rivals&&mode==='play'&&P.st!=='crash'){
     for(const r of rivals){
@@ -926,11 +926,10 @@ function stepGround(dt){
   P.mobPrev=mobHit;
   const boosting=P.boostT>0;
   if(boosting)vcap*=BOOST_K;
-  if(mobHit)vcap=Math.min(vcap,MOB_V);
   if(onGrass)vcap=Math.min(vcap,GRASS_V); // 草は、スピードダウン
   if(ok){
     P.blocked=0;
-    if(P.v>vcap)P.v=Math.max(vcap,P.v-(mobHit?2600:onGrass?2200:(dn?250:700))*dt);
+    if(P.v>vcap)P.v=Math.max(vcap,P.v-(onGrass?2200:(dn?250:700))*dt);
     else if(inp.go||boosting)P.v=Math.min(vcap,P.v+ACC*(boosting?2:1)*dt);
     else P.v=P.v>VMIN?Math.max(VMIN,P.v-DEC*dt):Math.min(VMIN,P.v+ACC*dt);
   }else{P.v=Math.max(0,P.v-1400*dt);P.blocked+=dt;}
@@ -989,7 +988,7 @@ function fxBoost(){ // 矢印床を踏んだ：黄色い輪が体をつつみ、
   landFx.push({kind:'ring',x:P.x,y:P.y+26,z:P.zv,t:-.07,life:.5,c:'#ffffff',r:38,ratio:1.5});
   for(let i=0;i<16;i++)landFx.push({kind:'line',x:P.x,y:P.y+30,z:P.zv,t:0,life:.35+Math.random()*.2,dx:-(500+Math.random()*600),oy:(Math.random()-.5)*90,len:34+Math.random()*50,c:i%3?'#ffe14d':'#ffffff',r:2.5});
 }
-const MOB_DX=30,MOB_DZ=24,MOB_V=170; // モブとの当たり（前後・奥行き）と、重なっている間の速さの上限
+const MOB_DX=30,MOB_DZ=24; // モブと重なる範囲（前後・奥行き）
 function fxMob(){ // モブとぶつかった: グレーのほこり＋小さな星
   for(let i=0;i<6;i++){const sgn=i%2?1:-1;landFx.push({kind:'puff',x:P.x,y:P.y+20,z:P.zv,t:0,life:.4+Math.random()*.2,dx:sgn*(30+Math.random()*60),dy:-(10+Math.random()*30),r:7+Math.random()*6,c:'#b8b8c0'});}
 }
