@@ -254,6 +254,8 @@ function se(n){
   else if(n==='goal'){[0,.12,.24,.4].forEach((d,i)=>tone([660,880,1100,1320][i],t+d,.3,'square',.08));}
   else if(n==='lane'){tone(420,t,.1,'triangle',.08,640);}
   else if(n==='bump'){tone(130,t,.12,'square',.09,70);}
+  else if(n==='perfect'){[0,.07,.14,.22].forEach((d,i)=>tone([784,988,1319,1760][i],t+d,.22,'square',.08));tone(2093,t+.3,.4,'triangle',.07,2600);}
+  else if(n==='good'){tone(660,t,.1,'square',.07);tone(990,t+.08,.2,'square',.07);}
   else if(n==='ding'){tone(880,t,.12,'square',.07);tone(1320,t+.1,.25,'square',.07);}
   else if(n==='ok'){tone(660,t,.08,'square',.07);tone(990,t+.08,.12,'square',.07);}
 }
@@ -522,23 +524,24 @@ function cycleSel(d){selMode=MODE_ORDER[(MODE_ORDER.indexOf(selMode)+d+MODE_ORDE
 function resetWorld(){
   const seed=RULE.fixed?COURSE_SEED:((Math.random()*2147483647)|0); // 固定コース（ta・race）は、いつも同じ種
   trand=mulberry32(seed);hrand=mulberry32(seed^0x5bd1e995);irands=[0,1,2,3].map(l=>mulberry32(seed+977*(l+1)));
-  rivals.length=0;removeGate();
+  rivals.length=0;removeGate();removeStartLine();
   for(const L of lanes){for(const sg of L.segs)dropMesh(sg);for(const it of L.items)dropItemMesh(it);}
   lanes.length=0;
   for(let l=0;l<NL;l++)lanes.push({segs:[],items:[],lastX1:-1e9});
-  floaters.length=0;
+  floaters.length=0;landFx.length=0;
   Object.assign(course,{segs:[],x:-400,y:0,n:0,copied:0});
   genInCourse(()=>flat(900));
-  Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false});
+  Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false,mobPrev:false,cele:false});
+  goalFreeze=false;conf.length=0;
   ensureGen(START);
-  lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+WATER_DEPTH;
+  lives=LIVES;lead=0;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+WATER_DEPTH;
   camY=P.y;timeAll=0;lastMilestone=0;
 }
 function start(r){
   ensureAudio();
   RULE=RULES[typeof r==='string'&&RULES[r]?r:selMode];
   selMode=RULE.id;try{localStorage.setItem('aitsuWalk.sel',selMode);}catch(_){}
-  resetWorld();cd=RULE.countdown?3:0;cdShown=-1;runT=0;misses=0;
+  resetWorld();if(RULE.countdown)buildStartLine();cd=RULE.countdown?3:0;cdShown=-1;runT=0;misses=0;
   if(RULE.rivals)initRivals();
   for(let i=0;i<hudCache.length;i++)hudCache[i]='';
   mode='play';
@@ -573,8 +576,93 @@ $('retryBtn').onclick=()=>start(RULE.id);
 $('resumeBtn').onclick=togglePause;$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();togglePause();});
 $('toTitle1').onclick=toTitle;$('toTitle2').onclick=toTitle;
 // ゴール: 結果を出して、記録（ルールごと）に残す
+// ===== ゴールの演出：派手な紙吹雪。あいつは両手を上げて、画面の右へ走り抜ける（そのあとで結果）=====
+const GOAL_T=3.4;            // 演出の長さ（秒）。そのあとで結果の画面
+let goalT=0,goalCamX=0,goalFreeze=false,goalDing=0;
+const conf=[],CONF_COL=['#ff4d6d','#ffd84d','#4dd2ff','#7cff6b','#c77dff','#ff9f1c','#ffffff','#ff7ad9'];
+function addConf(x,y,vx,vy){
+  if(conf.length>650)return;
+  conf.push({x,y,vx,vy,w:6+Math.random()*7,h:9+Math.random()*9,r:Math.random()*6.3,vr:(Math.random()-.5)*14,f:Math.random()*6.3,vf:6+Math.random()*8,c:CONF_COL[(Math.random()*CONF_COL.length)|0],life:0});
+}
+function burstConfetti(){ // 画面の左下・右下の2つの大砲と、上からのシャワー
+  const k=Math.max(.8,cssH/390);
+  for(let i=0;i<130;i++){
+    const a=(-80+Math.random()*50)*Math.PI/180,v=(450+Math.random()*520)*k;
+    addConf(cssW*.03,cssH*.98,Math.cos(a)*v,Math.sin(a)*v);
+    addConf(cssW*.97,cssH*.98,-Math.cos(a)*v,Math.sin(a)*v);
+  }
+  for(let i=0;i<110;i++)addConf(Math.random()*cssW,-20-Math.random()*cssH*.5,(Math.random()-.5)*120,60+Math.random()*160);
+}
+function stepGoal(dt){
+  goalT+=dt;
+  if(RULE.rivals)stepRivals(dt);
+  ensureGen(P.x);
+  P.v=Math.min(VFAST,Math.max(P.v,300)+ACC*1.2*dt);P.x=Math.min(P.x+P.v*dt,GOAL_X+1100);P.phase+=dt*(8+P.v/28);P.st='ground'; // 画面の右へ走り去る（画面の外で止める）
+  const sg=segAt(P.x);if(sg)P.y=gAt(sg,P.x);
+  P.a*=Math.max(0,1-9*dt);
+  if(goalT<2.6){ // 紙吹雪の追加（上から降らせ、ときどき大砲）
+    const n=Math.round(150*dt+Math.random());for(let i=0;i<n;i++)addConf(Math.random()*cssW,-16,(Math.random()-.5)*140,70+Math.random()*150);
+    if(((goalT*3)|0)!==(((goalT-dt)*3)|0)){const k=Math.max(.8,cssH/390);for(let i=0;i<34;i++){const a=(-78+Math.random()*44)*Math.PI/180,v=(420+Math.random()*420)*k,L=Math.random()<.5;addConf(L?cssW*.03:cssW*.97,cssH*.98,(L?1:-1)*Math.cos(a)*v,Math.sin(a)*v);}}
+  }
+  if(goalDing<2&&goalT>.45+goalDing*.4){goalDing++;se('ding');}
+  if(goalT>=GOAL_T){mode='over';$('overMenu').classList.add('show');}
+}
+function drawConfetti(dt){
+  const g=420;
+  for(let i=conf.length-1;i>=0;i--){
+    const q=conf[i];q.life+=dt;
+    q.vy+=g*dt;q.vx*=Math.pow(.35,dt);if(q.vy>240)q.vy+=(240-q.vy)*Math.min(1,3*dt);
+    q.r+=q.vr*dt;q.f+=q.vf*dt;q.x+=(q.vx+Math.sin(q.f*.5)*38)*dt;q.y+=q.vy*dt;
+    if(q.y>cssH+30||q.life>8){conf.splice(i,1);continue;}
+    fctx.save();fctx.translate(q.x,q.y);fctx.rotate(q.r);fctx.scale(1,Math.cos(q.f));
+    fctx.fillStyle=q.c;fctx.fillRect(-q.w/2,-q.h/2,q.w,q.h);fctx.restore();
+  }
+}
+function drawLandFx(dt){
+  for(let i=landFx.length-1;i>=0;i--){
+    const e=landFx[i];e.t+=dt;if(e.t>=e.life){landFx.splice(i,1);continue;}
+    if(e.t<0)continue;
+    const k=e.t/e.life,q=toScreen(e.x,e.y,e.z);
+    if(e.kind==='ring'){ // 地面にひろがる輪
+      const r=e.r*(1-(1-k)*(1-k));fctx.globalAlpha=1-k;fctx.strokeStyle=e.c;fctx.lineWidth=5*(1-k)+1;
+      fctx.beginPath();fctx.ellipse(q[0],q[1],r*(e.ratio?.6:1),r*(e.ratio||.34),0,0,7);fctx.stroke();
+    }else if(e.kind==='line'){ // うしろへ流れる速さの線
+      const x=q[0]+e.dx*e.t,y=q[1]+e.oy;fctx.globalAlpha=1-k;fctx.strokeStyle=e.c;fctx.lineWidth=e.r*(1-k*.5);
+      fctx.beginPath();fctx.moveTo(x,y);fctx.lineTo(x+e.len*(1-k*.4),y);fctx.stroke();
+    }else if(e.kind==='puff'){ // ほこり（まるくふくらんで消える）
+      const x=q[0]+e.dx*e.t,y=q[1]+e.dy*e.t,r=e.r*(1+k*1.6);fctx.globalAlpha=.55*(1-k);fctx.fillStyle=e.c;
+      fctx.beginPath();fctx.arc(x,y,r,0,7);fctx.fill();
+    }else{ // 光の粒（4つの角の星）
+      const x=q[0]+e.dx*e.t,y=q[1]+e.dy*e.t+260*e.t*e.t*.5,r=e.r*(1-k*.6);
+      fctx.globalAlpha=1-k*k;fctx.fillStyle=e.c;fctx.beginPath();
+      fctx.moveTo(x,y-r*1.8);fctx.lineTo(x+r*.5,y-r*.5);fctx.lineTo(x+r*1.8,y);fctx.lineTo(x+r*.5,y+r*.5);fctx.lineTo(x,y+r*1.8);fctx.lineTo(x-r*.5,y+r*.5);fctx.lineTo(x-r*1.8,y);fctx.lineTo(x-r*.5,y-r*.5);fctx.closePath();fctx.fill();
+    }
+  }
+  fctx.globalAlpha=1;
+}
+function drawGoalText(){
+  if(mode!=='goal')return;
+  const t=goalT,k=Math.max(.8,cssH/390),cx=cssW/2,cy=cssH*.3;
+  // 光の筋（ゆっくり回る）
+  fctx.save();fctx.translate(cx,cy);fctx.rotate(t*.5);
+  const ra=clamp(1-(t-(GOAL_T-.5))/.5,0,1)*Math.min(1,t*4);
+  fctx.fillStyle=`rgba(255,240,150,${.2*ra})`;
+  for(let i=0;i<14;i++){fctx.rotate(Math.PI*2/14);fctx.beginPath();fctx.moveTo(0,0);fctx.lineTo(cssW*.9,-cssW*.05);fctx.lineTo(cssW*.9,cssW*.05);fctx.closePath();fctx.fill();}
+  fctx.restore();
+  // GOAL!（ぽんと飛び出す）
+  const u=clamp(t/.3,0,1),sc=u<1?1+1.7*Math.pow(u-1,3)+.7*Math.pow(u-1,2):1+.05*Math.sin(t*9);
+  fctx.save();fctx.translate(cx,cy);fctx.rotate(-.07);fctx.scale(sc*k,sc*k);fctx.globalAlpha=clamp((GOAL_T-t)/.4,0,1);
+  fctx.font='900 84px "M PLUS Rounded 1c",sans-serif';fctx.textAlign='center';fctx.textBaseline='middle';fctx.lineJoin='round';
+  fctx.lineWidth=18;fctx.strokeStyle='#2b2350';fctx.strokeText('GOAL!',0,0);
+  fctx.lineWidth=9;fctx.strokeStyle='#ff4d6d';fctx.strokeText('GOAL!',0,0);
+  const gr=fctx.createLinearGradient(0,-40,0,40);gr.addColorStop(0,'#fff6a0');gr.addColorStop(1,'#ffc400');fctx.fillStyle=gr;fctx.fillText('GOAL!',0,0);
+  fctx.restore();
+  // 最初のフラッシュ
+  if(t<.35){fctx.fillStyle=`rgba(255,255,255,${.75*(1-t/.35)})`;fctx.fillRect(0,0,cssW,cssH);}
+}
 function finishGoal(){
-  mode='over';showPlayUI(false);se('goal');rumble(320,.5,.6);$('toast').classList.remove('on');toastT=0;
+  mode='goal';goalT=0;goalDing=0;goalFreeze=true;P.cele=true;goalCamX=P.x+CAM.ahead+CAM.speedAhead*clamp(lead,0,1);burstConfetti();
+  showPlayUI(false);se('goal');rumble(320,.5,.6);$('toast').classList.remove('on');toastT=0;
   let big,unit,newRec=false,rows='',sub=`ミス ${misses}回`;
   if(RULE.id==='ta'){
     const t=runT;let l=loadList(KEY_TA).filter(n=>typeof n==='number');
@@ -591,7 +679,7 @@ function finishGoal(){
   }
   $('overTitle').textContent='ゴール！';$('overDist').textContent=big;$('overUnit').textContent=unit;
   $('newRec').textContent=newRec?'NEW RECORD!':'';$('overSub').textContent=sub;$('rank').innerHTML=rows;
-  $('overMenu').classList.add('show');
+  // 結果の画面は、演出（stepGoal）のあとで出す
 }
 $('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 
@@ -817,15 +905,25 @@ function stepGround(dt){
     if(P.x>it.x1)continue;
     if(it.t==='grass')onGrass=true;
     else if(it.t==='boost'){
-      if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');rumble(160,.15,.7);addFloater('ブースト！','#ffe14d');}
+      if(P.boostT<.8){P.boostT=BOOST_T;P.v=Math.min(P.v+BOOST_ADD,VFAST);se('boost');rumble(160,.15,.7);fxBoost();}
     }else if(it.t==='spring'&&it.cd<=0){ // 踏み台: 大きく飛ばす
       P.st='air';P.vx=clamp(P.v*SPRING_VX_K,SPRING_VX_MIN,SPRING_VX_MAX);P.vy=-SPRING_VY;P.v=0;airT=0;
-      it.cd=.8;it.press=1;se('spring');rumble(220,.7,.4);addFloater('ボヨーン！','#ff6b8a');shake=.15;
+      it.cd=.8;it.press=1;se('spring');rumble(220,.7,.4);fxSpring(it);shake=.15;
       return;
     }
   }
-  if(onGrass&&!P.grassPrev){se('grass');addFloater('もさもさ…','#7fe08a');}
+  if(onGrass&&!P.grassPrev){se('grass');fxGrass();}
   P.grassPrev=onGrass;
+  // 100人レース: グレーのモブと重なると演出だけ（減速はしない）
+  let mobHit=false;
+  if(RULE.rivals&&mode==='play'&&P.st!=='crash'){
+    for(const r of rivals){
+      if(r.x<P.x-MOB_DX)continue; // 後ろ
+      if(Math.abs(r.x-P.x)<MOB_DX&&Math.abs(laneZ(r.lane)+r.zo-P.zv)<MOB_DZ){mobHit=true;break;}
+    }
+  }
+  if(mobHit&&!P.mobPrev){se('grass');rumble(90,.2,.3);fxMob();}
+  P.mobPrev=mobHit;
   const boosting=P.boostT>0;
   if(boosting)vcap*=BOOST_K;
   if(onGrass)vcap=Math.min(vcap,GRASS_V); // 草は、スピードダウン
@@ -882,7 +980,48 @@ function land(seg,gy){
   P.v=clamp(dot,0,VFAST);if(err>WIDE)P.v*=.35;else if(err>TOL)P.v*=.6;
   P.y=gy;P.gy0=gy;P.st='ground';P.blocked=0;se('land');squashK=clamp(airT*.35,.05,.2);
   if(airT>.5)shake=.12;
+  if(airT>LAND_EVAL_AIR)landGrade(err,seg);
 }
+// ===== ブースト・踏み台の演出（文字ではなく、光・線・輪・ほこりで見せる）=====
+function fxBoost(){ // 矢印床を踏んだ：黄色い輪が体をつつみ、うしろへ速さの線が流れる
+  landFx.push({kind:'ring',x:P.x,y:P.y+26,z:P.zv,t:0,life:.5,c:'#ffe14d',r:56,ratio:1.5});
+  landFx.push({kind:'ring',x:P.x,y:P.y+26,z:P.zv,t:-.07,life:.5,c:'#ffffff',r:38,ratio:1.5});
+  for(let i=0;i<16;i++)landFx.push({kind:'line',x:P.x,y:P.y+30,z:P.zv,t:0,life:.35+Math.random()*.2,dx:-(500+Math.random()*600),oy:(Math.random()-.5)*90,len:34+Math.random()*50,c:i%3?'#ffe14d':'#ffffff',r:2.5});
+}
+const MOB_DX=30,MOB_DZ=24; // モブと重なる範囲（前後・奥行き）
+function fxMob(){ // モブとぶつかった: グレーのほこり＋小さな星
+  for(let i=0;i<6;i++){const sgn=i%2?1:-1;landFx.push({kind:'puff',x:P.x,y:P.y+20,z:P.zv,t:0,life:.4+Math.random()*.2,dx:sgn*(30+Math.random()*60),dy:-(10+Math.random()*30),r:7+Math.random()*6,c:'#b8b8c0'});}
+}
+function fxGrass(){ // 草に入った: 緑のほこり6個＋葉っぱの粒
+  for(let i=0;i<6;i++){const sgn=i%2?1:-1;landFx.push({kind:'puff',x:P.x,y:P.y+6,z:P.zv,t:0,life:.45+Math.random()*.25,dx:sgn*(30+Math.random()*70),dy:-(10+Math.random()*25),r:7+Math.random()*7,c:'#7fe08a'});}
+}
+function fxSpring(it){ // 踏み台：床にピンクの輪とほこり、上へ星が飛ぶ
+  const y=P.y;
+  landFx.push({kind:'ring',x:P.x,y,z:P.zv,t:0,life:.55,c:'#ff6b8a',r:80});
+  landFx.push({kind:'ring',x:P.x,y,z:P.zv,t:-.1,life:.55,c:'#ffffff',r:55});
+  for(let i=0;i<8;i++){const sgn=i%2?1:-1;landFx.push({kind:'puff',x:P.x,y,z:P.zv,t:0,life:.5+Math.random()*.3,dx:sgn*(40+Math.random()*90),dy:-(10+Math.random()*30),r:8+Math.random()*8,c:'#ffffff'});}
+  for(let i=0;i<20;i++){const a=(-90+(Math.random()-.5)*70)*Math.PI/180,v=220+Math.random()*320;landFx.push({kind:'spark',x:P.x,y,z:P.zv,t:0,life:.6+Math.random()*.4,dx:Math.cos(a)*v,dy:Math.sin(a)*v,c:['#ff6b8a','#ffe14d','#ffffff','#7cf4ff'][i%4],r:3+Math.random()*3.5});}
+}
+// ===== 着地の評価（3段階）：角度が地面とどれだけ合っていたか =====
+// PERFECT（完全一致：PERF=3°以内）／GOOD（TOL=10°以内）／OK（それより大きいズレ。着地はできた）。短いジャンプ（滞空 LAND_EVAL_AIR 秒以下）は評価しない
+const LAND_EVAL_AIR=.3;
+const landFx=[]; // 着地の演出（光の粒・輪）。世界の位置（x,y,z）に固定
+function landGrade(err,seg){
+  const d=err/D2R,g=err<=PERF?3:err<=TOL?2:1;
+  if(g===3){
+    se('perfect'); // 着地の文字は出さない（輪と光の粒と音だけ）
+    rumble(140,.3,.6);shake=Math.max(shake,.1);
+    landFx.push({kind:'ring',x:P.x,y:P.y,z:P.zv,t:0,life:.7,c:'#ffe14d',r:90});
+    landFx.push({kind:'ring',x:P.x,y:P.y,z:P.zv,t:-.08,life:.7,c:'#ffffff',r:60});
+    for(let i=0;i<22;i++){const a=Math.random()*6.283,v=110+Math.random()*190;landFx.push({kind:'spark',x:P.x,y:P.y,z:P.zv,t:0,life:.55+Math.random()*.4,dx:Math.cos(a)*v,dy:Math.sin(a)*v*.8-60,c:['#ffe14d','#ffffff','#ffb02e','#7cf4ff'][i%4],r:3+Math.random()*4});}
+  }else if(g===2){
+    se('good'); // 文字は出さない（輪と光の粒だけ）
+    landFx.push({kind:'ring',x:P.x,y:P.y,z:P.zv,t:0,life:.5,c:'#7cff9a',r:50});
+    for(let i=0;i<8;i++){const a=Math.random()*6.283,v=70+Math.random()*100;landFx.push({kind:'spark',x:P.x,y:P.y,z:P.zv,t:0,life:.4+Math.random()*.2,dx:Math.cos(a)*v,dy:Math.sin(a)*v*.7-30,c:'#7cff9a',r:2.5+Math.random()*2});}
+  } // OK は、文字も演出もなし
+  lastGrade={g,d,t:timeAll};
+}
+let lastGrade=null;
 function stepCrash(dt){
   P.t+=dt;
   if(P.kind==='splash'){P.vy*=.96;P.y+=P.vy*dt;P.x+=P.vx*dt;P.vx*=.97;}
@@ -962,6 +1101,10 @@ function update(dt){
     if(m>=lastMilestone+100&&mode==='play'){lastMilestone=Math.floor(m/100)*100;toast(lastMilestone+'m!');se('ding');}
     if(RULE.goal&&mode==='play'&&P.st!=='crash'&&P.x>=GOAL_X)finishGoal();
     updateHud(false);
+  }else if(mode==='goal'){
+    stepGoal(dt);
+  }else if(mode==='over'&&RULE.rivals&&P.cele){
+    stepRivals(dt); // 結果の画面でも、モブは走り抜けつづける
   }else if(mode==='title'){
     P.a=.3*Math.sin(timeAll*2);P.phase+=dt*3;
   }
@@ -1140,10 +1283,10 @@ function animateItems(){
     }
   }
 }
-function addFloater(text,color){floaters.push({text,color,x:P.x,y:P.y,z:P.zv,t:0,life:.95});}
+function addFloater(text,color,size,life){floaters.push({text,color,size:size||20,x:P.x,y:P.y,z:P.zv,t:0,life:life||.95});}
 function syncMeshes(){
   if(RULE.goal&&!gateGroup&&P.x>GOAL_X-3800&&segAtL(0,GOAL_X))buildGate();
-  const a=P.x-1100,b=P.x+2800;
+  const px=goalFreeze?goalCamX:P.x,a=px-1100,b=px+2800; // ゴールの演出中は、カメラの位置を基準にする
   for(let l=0;l<lanes.length;l++){
     for(const sg of lanes[l].segs){
       const vis=sg.x1>a&&sg.x0<b;
@@ -1244,6 +1387,7 @@ function poseHero(){
     bob=Math.abs(c)*2.5*clamp(P.v/300,.35,1); // 走りの上下のはずみを大きく（軽く）
     lean=-(.05+.2*clamp(P.v/VMAX,0,1))-(P.blocked>0?.1:0);
     if(P.blocked>.4)face='h';
+    if(P.cele){const w=Math.sin(timeAll*16);aL=2.55+w*.22;aR=2.55-w*.22;abd=.7;bob+=Math.abs(Math.sin(P.phase*.5))*3;} // ゴール：両手を上げて走る
   }
   // レーン移動のとき、移る向きへ顔を向ける
   if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1);yaw+=(P.swTo>P.lane?1:-1)*.7*Math.sin(k*Math.PI);}
@@ -1266,7 +1410,7 @@ const RIVAL_T0=88;      // 一番速いグレーが、1000mを走りきる秒数
 const RIVAL_SPREAD=1.2; // いちばん遅いグレーは、RIVAL_T0 × (1+この値) かかる
 const RIVAL_SCALE=1.1;
 const rivals=[];
-let rivalMesh=null,limbMesh=null,gateGroup=null;
+let rivalMesh=null,limbMesh=null,gateGroup=null,startGroup=null;
 function buildRivalGeo(){
   const pos=[],nor=[],col=[];
   const M=new THREE.Matrix4(),sc=new THREE.Vector3(),q=new THREE.Quaternion(),ps=new THREE.Vector3(),eu=new THREE.Euler();
@@ -1303,19 +1447,20 @@ function initRivals(){
   rivals.length=0;
   const rr=mulberry32(COURSE_SEED^0xabc123),D=GOAL_X-START,idx=[...Array(RIVALS_N).keys()];
   for(let i=RIVALS_N-1;i>0;i--){const j=(rr()*(i+1))|0;const t=idx[i];idx[i]=idx[j];idx[j]=t;} // 強さの順を、レーンにばらまく
-  const cnt=[0,0,0,0];
+  const cnt=[0,0,0,0],pr=mulberry32(COURSE_SEED^0x5151); // pr: スタートの位置のばらつき（強さの乱数とは別）
   for(let k=0;k<RIVALS_N;k++){
     const u=(idx[k]+.5)/RIVALS_N,f=1+RIVAL_SPREAD*Math.pow(u,1.15); // u=0 が一番速い
     const lane=k%4,n=cnt[lane]++;
-    rivals.push({lane,zo:((n%3)-1)*22,x:START-44-Math.floor(n/3)*26,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
+    const zo=((n%6)-2.5)*14+(pr()-.5)*8;const x=START-Math.floor(n/6)*24-pr()*10;
+    rivals.push({lane,zo,x,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
   }
 }
 function stepRivals(dt){
   for(const r of rivals){
-    if(r.x>=GOAL_X+900)continue;
-    if(r.stT>0){r.stT-=dt;continue;} // つまずいて、ちょっと止まる
+    if(r.x>=GOAL_X+3000)continue; // ゴールのあとも、画面の右へ走り抜ける（画面の外で止める）
+    if(r.stT>0&&r.fin===null){r.stT-=dt;continue;} // つまずいて、ちょっと止まる
     r.x+=r.v*(1+.1*Math.sin(timeAll*.8+r.ph))*dt;
-    r.stNext-=dt;if(r.stNext<=0){r.stT=.7+Math.random()*1.1;r.stNext=14+Math.random()*22;}
+    r.stNext-=dt;if(r.stNext<=0&&r.fin===null){r.stT=.7+Math.random()*1.1;r.stNext=14+Math.random()*22;}
     if(r.fin===null&&r.x>=GOAL_X)r.fin=runT;
   }
 }
@@ -1367,6 +1512,23 @@ function syncRivals(){
   limbMesh.count=j*4;limbMesh.instanceMatrix.needsUpdate=true;limbMesh.instanceColor.needsUpdate=true;
 }
 // ===== ゴールの門（ta・race）=====
+function removeStartLine(){
+  if(!startGroup)return;
+  scene.remove(startGroup);
+  startGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+  startGroup=null;
+}
+const START_LINE_X=START+24; // スタートの白線（あいつとモブは、この線のうしろに並ぶ）
+function buildStartLine(){ // 4レーンぶん、地面にそって白線
+  removeStartLine();
+  startGroup=new THREE.Group();
+  for(let l=0;l<NL;l++){
+    const sg=segAtL(l,START_LINE_X);if(!sg)continue;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(9,LANE_D),new THREE.MeshBasicMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+    m.rotation.x=-Math.PI/2;m.position.set(START_LINE_X,-gAt(sg,START_LINE_X)+1.4,laneZ(l));startGroup.add(m);
+  }
+  scene.add(startGroup);
+}
 function removeGate(){
   if(!gateGroup)return;
   scene.remove(gateGroup);
@@ -1410,13 +1572,13 @@ function render(){
   // カメラ（斜め上から。速いほど先を広く見る）
   const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
   const shx=shake>0?(Math.random()-.5)*10:0,shy=shake>0?(Math.random()-.5)*8:0;
-  const cxp=P.x+CAM.ahead+CAM.speedAhead*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
+  const cxp=goalFreeze?goalCamX:P.x+CAM.ahead+CAM.speedAhead*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
   if(camera.fov!==CAM.fov){camera.fov=CAM.fov;camera.updateProjectionMatrix();}
   camPos.set(cxp+shx,-camY+CAM.dy+shy,zc+CAM.dz);
   camTarget.set(cxp+CAM.yaw,-camY+CAM.look+shy,zc-CAM.tz);
   camera.position.copy(camPos);camera.lookAt(camTarget);
   // 水・レーンの明るさ
-  waterMesh.position.set(P.x+900,-wy,laneZ(1.5)-600);
+  waterMesh.position.set((goalFreeze?goalCamX:P.x)+900,-wy,laneZ(1.5)-600);
   waterTex.offset.x=(timeAll*.03)%1;waterTex.offset.y=(Math.sin(timeAll*.7)*.01); // 波がゆっくり流れる
   const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
   for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
@@ -1436,8 +1598,9 @@ function render(){
 function drawFloaters(){
   fctx.textAlign='center';fctx.textBaseline='middle';fctx.lineJoin='round';fctx.font='800 20px "M PLUS Rounded 1c",sans-serif';
   for(const f of floaters){
-    const k=f.t/f.life,q=toScreen(f.x,f.y-80-k*46,f.z);
-    fctx.globalAlpha=1-k*k;fctx.lineWidth=5;fctx.strokeStyle='#2b2350';fctx.strokeText(f.text,q[0],q[1]);fctx.fillStyle=f.color;fctx.fillText(f.text,q[0],q[1]);
+    const k=f.t/f.life,q=toScreen(f.x,f.y-80-k*46,f.z),sz=f.size*(1+.55*Math.max(0,1-f.t*6)); // 出た瞬間に、ぽんと大きく
+    fctx.font=`900 ${sz}px "M PLUS Rounded 1c",sans-serif`;
+    fctx.globalAlpha=1-k*k*k;fctx.lineWidth=Math.max(4,sz*.22);fctx.strokeStyle='#2b2350';fctx.strokeText(f.text,q[0],q[1]);fctx.fillStyle=f.color;fctx.fillText(f.text,q[0],q[1]);
   }
   fctx.globalAlpha=1;
 }
@@ -1478,6 +1641,13 @@ function drawOverlay(){
     fctx.globalAlpha=1;
   }
   drawFloaters();
+  // ブースト中は、体のうしろに光の線がずっと流れる
+  if(mode==='play'&&P.boostT>0&&P.st!=='crash'){
+    const n=Math.random()<.5?2:1;
+    for(let i=0;i<n;i++)landFx.push({kind:'line',x:P.x,y:P.y+30,z:P.zv,t:0,life:.28,dx:-(700+Math.random()*500),oy:(Math.random()-.5)*80,len:30+Math.random()*50,c:Math.random()<.4?'#ffffff':'#ffe14d',r:2.5});
+  }
+  drawLandFx(Math.min(frameDt||.016,.05));
+  drawGoalText();drawConfetti(Math.min(frameDt||.016,.05));
   if(mode==='play'&&P.st==='ground'&&P.blocked>.5){
     const q=toScreen(P.x,P.y-64,P.zv);
     fctx.fillStyle='#fff';fctx.strokeStyle='#ff5a5a';fctx.lineWidth=3;fctx.font='800 15px "M PLUS Rounded 1c",sans-serif';fctx.textAlign='center';fctx.textBaseline='middle';
@@ -1502,7 +1672,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
