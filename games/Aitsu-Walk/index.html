@@ -194,6 +194,7 @@ canvas,.pad{touch-action:none}
   <div class="big" style="font-size:30px">オプション</div>
   <div class="optList">
     <div class="optRow"><span>BGM</span><button class="btn sub" id="bgmBtn">ON</button></div>
+    <div class="optRow"><span>画面の角度</span><button class="btn sub" id="camBtn">標準</button></div>
     <div class="optRow"><span>ゲームパッド</span><button class="btn sub" id="padMapBtn">設定</button></div>
     <div class="optRow"><span>最新のゲームにする</span><button class="btn sub" id="updBtn">アップデート</button></div>
   </div>
@@ -903,6 +904,7 @@ function finishGoal(){
   // 結果の画面は、演出（stepGoal）のあとで出す
 }
 $('bgmBtn').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
+$('camBtn').onclick=()=>{setCamLv(camLv+1);se('lane');};
 // アップデート：サーバーから最新の index.html などを取りなおして（ブラウザに残った古いものを使わない）、読みこみなおす
 let updating=false;
 $('updBtn').onclick=async()=>{
@@ -1382,6 +1384,16 @@ let renderer=null,scene,camera,terrain,itemGroup,waterMesh,waterTex,hero,heroGro
 const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
 const CAM={ahead:150,dy:430,dz:684,yaw:44,tz:65,fov:36,look:-55,speedAhead:90}; // カメラ: あいつの先・上・手前の位置、少し右を向く量、見る奥行き、画角
+// 画面の角度（オプション）：見下ろす角度を3段階。標準＝いまの角度（約33°）、あと2段階は、もっと低い角度（遠さは同じで、角度だけ変える）
+const CAM_STD_D=Math.hypot(CAM.dy-CAM.look,CAM.dz+CAM.tz),CAM_STD_A=Math.atan2(CAM.dy-CAM.look,CAM.dz+CAM.tz)*180/Math.PI;
+const CAM_LV=[{name:'標準',a:CAM_STD_A},{name:'ひくい',a:22},{name:'もっとひくい',a:13}];
+let camLv=0;try{camLv=Math.max(0,Math.min(2,parseInt(localStorage.getItem('aitsuWalk.cam'))||0));}catch(_){}
+function setCamLv(i){
+  camLv=((i%3)+3)%3;try{localStorage.setItem('aitsuWalk.cam',camLv);}catch(_){}
+  const a=CAM_LV[camLv].a*Math.PI/180;
+  CAM.dy=CAM_STD_D*Math.sin(a)+CAM.look;CAM.dz=CAM_STD_D*Math.cos(a)-CAM.tz;
+  const b=document.getElementById('camBtn');if(b)b.textContent=CAM_LV[camLv].name;
+}
 const camTarget=new THREE.Vector3(),camPos=new THREE.Vector3(),vtmp=new THREE.Vector3();
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);cssW=innerWidth;cssH=innerHeight;
@@ -2173,9 +2185,10 @@ setPadDebug(padDbgOn);
 $('padMapBtn').onclick=learnOpen;
 $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
+setCamLv(camLv);
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={syncPromo,bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},signs,rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={syncPromo,setCamLv,bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},signs,rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 <script src="../../common/line-promo/line-sticker-promo.js" data-match="あいつ" data-position="top-left" data-auto-show="false"></script>
