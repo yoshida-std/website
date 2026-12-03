@@ -4,7 +4,7 @@
 クレジット：©YoshidaStudio, ©PANICPUMPKIN（タイトル画面）
 リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。まだポートフォリオ（`games.json`）には載せていない（公開前）。
 
-プッシュ前の確認用 Artifact: `https://claude.ai/artifact/3perkrckymuMuaTszQFGwx`（変更のたびにこの URL を更新する。`logo.png`・`aitsu-help.png`・`bgm.wav` は Artifact の `files` で同じパスに載せる。Artifact 用は `<html>`/`<head>`/`<body>` の外枠と viewport meta を外し、`<script src="three.min.js">` を**中身を直接埋め込んだ `<script>` に置き換えた**版を作って載せる）
+プッシュ前の確認用 Artifact: `https://claude.ai/artifact/3perkrckymuMuaTszQFGwx`（変更のたびにこの URL を更新する。`logo.png`・`aitsu-help.png`・`bgm.wav`・`sign/`・アイコン類・`manifest.json`・LINE ボタン（`promo/line-sticker-promo.js`＋`promo/sticker-catalog.json`。Artifact 用はスクリプトの `src` を `promo/…` に書き換える）は Artifact の `files` で同じパスに載せる。Artifact 用は `<html>`/`<head>`/`<body>` の外枠と viewport meta を外し、`<script src="three.min.js">` を**中身を直接埋め込んだ `<script>` に置き換えた**版を作って載せる）
 
 ## ファイル
 - `index.html` … ゲーム本体（Three.js で描画。効果音は WebAudio の合成音でファイルなし。**ゲーム中の BGM は `bgm.wav`**。タイトル・結果の画面は BGM なし）
@@ -134,3 +134,8 @@
 - **絵は zip ごと入れ替えられる**: ユーザーが APNG を入れた zip を渡したら、`python .github/scripts/make_aitsu_signs.py 絵.zip` を実行する（zip の PNG/APNG/GIF を名前順に読み、`sign/` を作り直す。前の絵は消える。種の数はいくつでもよい。180×180 以外は縦横比のまま収める）。コードの変更は要らない。そのあと Artifact にも `sign/*.png` と `sign/signs.json` を `files` で載せて確認する（種が減るときは、消えた `sign/NN.png` を `null` で外す）。
 - 看板の足（柱）は、高さ1の箱を毎フレーム伸ばして、看板の下から水面（`wy`。ゆっくり動く）の少し下までとどくようにしている（地形が低くても足が浮かない）。
 - 確認用 Artifact には `sign/*.png` も `files` で載せる（`sign/00.png` … と `sign/signs.json`）。
+
+## LINEスタンプの紹介ボタン・アイコン・サムネイル
+- **LINEスタンプのボタン**：`index.html` の最後に `<script src="../../common/line-promo/line-sticker-promo.js" data-match="あいつ" data-position="top-right" data-auto-show="false">`（名前に「あいつ」を含むスタンプ・絵文字を全部出す。除外はなし＝「あいつの犬」も出る）。緑の「LINE スタンプ」ボタンは**タイトルの右上だけ**に出す（`syncPromo()`。`mode==='title'&&!sub` のときだけ `StickerPromo.show()`、ゲーム中・結果・説明・オプションでは隠す。`start`・`toTitle`・`helpOpen/Close`・`optOpen/Close` から呼ぶ。最初は `load` で `__dbg.syncPromo`）。一覧はカタログ（`common/line-promo/sticker-catalog.json`）を `fetch` するので、`file://` ではなく `http.server` をリポジトリの**ルート**で立てて、`/games/Aitsu-Walk/index.html` を開く。この作業環境からは LINE の画像サーバーに繋がらないので、一覧の画像は出ない（ボタンと一覧の枠だけ確認できる）。
+- **アイコン**（ホーム画面に追加・タブ）：`icon-512.png`・`icon-192.png`・`apple-touch-icon.png`（180）・`favicon-32.png`（正方形・全面に絵、透明なし）。ピンクのグラデーションに、金の輪と空色のメダル、その中を走るあいつ（`aitsu-help.png` の線画を使った）。1024px で作って縮小。`manifest.json`（名前「あいつが走る！」、`display:fullscreen`、横向き、背景・テーマ色 #2b2350）。`<head>` に `manifest`・`icon`・`apple-touch-icon`・`apple-mobile-web-app-*`・`description`・OGP（`og:*`・`twitter:card`。画像は絶対URL `https://yoshida-std.github.io/website/games/Aitsu-Walk/ogp.jpg`）を書いた。
+- **サムネイル**：`ogp.jpg`（1200×630。SNS で URL を共有したときのカード。タイトルの背景のコース（`#title`・HUD を隠して撮った画面）に `logo.png` を 0.8 倍の幅で中央に重ねた）と、**`portfolio/img/games/aitsu-walk.jpg`**（960×504。同じ絵。ポートフォリオ用。**まだ `portfolio/games/games.json` には載せていない**（公開前）。載せるときは `games.json` の `items` に1件足す）。作り直しは、`http.server` で配信して Playwright で 1200×630 のタイトルの背景を撮り、PIL で `logo.png` を重ねる。
