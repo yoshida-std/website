@@ -2,6 +2,13 @@
   "channel": "https://www.youtube.com/channel/UCnCCTBOk6s1M7PFz2q1VZCQ",
   "items": [
     {
+      "id": "skale16zAX8",
+      "title": "もちちねこの新作アニメスタンプができました！",
+      "url": "https://www.youtube.com/shorts/skale16zAX8",
+      "image": "https://i4.ytimg.com/vi/skale16zAX8/hqdefault.jpg",
+      "date": "2026-12-02T11:22:59+00:00"
+    },
+    {
       "id": "ndEjhP1wRJ0",
       "title": "たいじろうの新作スタンプがでたよー！",
       "url": "https://www.youtube.com/shorts/ndEjhP1wRJ0",
@@ -77,13 +84,6 @@
       "url": "https://www.youtube.com/shorts/NuYbfajWLBo",
       "image": "https://i3.ytimg.com/vi/NuYbfajWLBo/hqdefault.jpg",
       "date": "2026-09-22T03:21:13+00:00"
-    },
-    {
-      "id": "AURkP07Jzpc",
-      "title": "文字なしバージョンもできました〜",
-      "url": "https://www.youtube.com/shorts/AURkP07Jzpc",
-      "image": "https://i2.ytimg.com/vi/AURkP07Jzpc/hqdefault.jpg",
-      "date": "2026-09-20T03:04:39+00:00"
     }
   ]
 }
