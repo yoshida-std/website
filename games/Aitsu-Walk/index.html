@@ -1602,7 +1602,7 @@ function eyeTex(kind){ // 'n'=ふつう（半目）、'l'='>'、'r'='<'（やら
   }
   const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t;
 }
-const HEAD_YAW=30*Math.PI/180,HEAD_SIDE=.2,HEAD_FWD=.4; // 頭は進行方向へ30度傾ける。真上から見た頭の形（楕円）：横 +20%・前へ +40%
+const HEAD_YAW=15*Math.PI/180,HAT_YAW=45*Math.PI/180,HEAD_SIDE=.2,HEAD_FWD=.4; // 頭（顔のふくらみ・目）は進行方向へ15度、帽子は45度傾ける。真上から見た頭の形（楕円）：横 +20%・前へ +40%
 // 顔のふくらみ：体の面そのものを前へふくらませる（別の丸をくっつけないので、継ぎ目が出ない）
 function bulgeBody(geo,segs,npts){
   const p=geo.attributes.position;
@@ -1625,6 +1625,45 @@ function bulgeBody(geo,segs,npts){
       n.setXYZ(a,nx/l,ny/l,nz/l);n.setXYZ(b,nx/l,ny/l,nz/l);}}
   return geo;
 }
+// 帽子の後ろ・横を、頭の形にそわせる：頭（体の頭の高さ）を、高さ×向きの表（最大の半径）にしておき、帽子のドームの後ろ側の点を「頭の半径＋あつみ」まで内側へ寄せる（前側は、つばのぶんそのまま）
+const CAP_THICK=1.5,CAP_RAISE=2.2,HP_NB=36,HP_Y0=30,HP_Y1=60; // あつみ・帽子が頭より上にある高さ・向きの数・表の高さの範囲
+function headProfile(pos){ // pos: 体の頂点（モデルの座標）の [x,y,z,...]
+  const H=HP_Y1-HP_Y0+1,tab=new Float32Array(H*HP_NB);
+  for(let i=0;i<pos.length;i+=3){
+    const x=pos[i],y=pos[i+1],z=pos[i+2];if(y<HP_Y0||y>HP_Y1)continue;
+    const yi=Math.round(y-HP_Y0),ab=Math.floor(((Math.atan2(z,x)/(2*Math.PI)+1)%1)*HP_NB),r=Math.hypot(x,z),k=yi*HP_NB+ab;
+    if(r>tab[k])tab[k]=r;
+  }
+  for(let yi=0;yi<H;yi++){ // すきまは、となりの向きでうめる
+    for(let ab=0;ab<HP_NB;ab++){const k=yi*HP_NB+ab;if(tab[k]>0)continue;
+      let l=0,r=0;for(let d=1;d<HP_NB&&!(l&&r);d++){if(!l)l=tab[yi*HP_NB+(ab-d+HP_NB)%HP_NB];if(!r)r=tab[yi*HP_NB+(ab+d)%HP_NB];}
+      tab[k]=(l&&r)?(l+r)/2:(l||r);}
+  }
+  return tab;
+}
+function headRadius(tab,y,ang){ // 高さ y・向き ang（x軸から z軸へ）での、頭の半径（なめらかに）
+  const H=HP_Y1-HP_Y0,yy=Math.min(H,Math.max(0,y-HP_Y0)),y0=Math.min(H-1,Math.floor(yy)),fy=yy-y0;
+  const aa=((ang/(2*Math.PI)+1)%1)*HP_NB-.5,a0=Math.floor(aa),fa=aa-a0,A0=(a0+HP_NB)%HP_NB,A1=(a0+1+HP_NB)%HP_NB;
+  const at=(yi,a)=>tab[yi*HP_NB+a];
+  const r0=at(y0,A0)*(1-fa)+at(y0,A1)*fa,r1=at(y0+1,A0)*(1-fa)+at(y0+1,A1)*fa;
+  return r0*(1-fy)+r1*fy;
+}
+function capFit(g,tab){ // g: ドームの頂点（モデルの座標。帽子の向きまで入れてある）を、頭にそわせる
+  const p=g.attributes.position,fx=Math.sin(HAT_YAW),fz=Math.cos(HAT_YAW);
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<.01)continue;
+    const c=(x*fx+z*fz)/r,t=Math.min(1,Math.max(0,(.35-c)/.55)),w=t*t*(3-2*t); // 帽子の正面（つば）は 0、後ろ・横は 1
+    if(w<=0)continue;
+    const R=headRadius(tab,y-CAP_RAISE,Math.atan2(z,x))+CAP_THICK;
+    if(r>R){const nr=r+(R-r)*w;p.setX(i,x*nr/r);p.setZ(i,z*nr/r);}
+  }
+  g.computeVertexNormals();
+  const ws=g.parameters&&g.parameters.widthSegments,hs=g.parameters&&g.parameters.heightSegments;
+  if(ws){const n=g.attributes.normal; // 継ぎ目（各段の最初と最後）の法線をそろえる
+    for(let iy=0;iy<=hs;iy++){const a=iy*(ws+1),b=a+ws,nx=n.getX(a)+n.getX(b),ny=n.getY(a)+n.getY(b),nz=n.getZ(a)+n.getZ(b),l=Math.hypot(nx,ny,nz)||1;
+      n.setXYZ(a,nx/l,ny/l,nz/l);n.setXYZ(b,nx/l,ny/l,nz/l);}}
+  return g;
+}
 function buildHero(){
   const white=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.62,metalness:0,side:THREE.DoubleSide});
   const root=new THREE.Group(),model=new THREE.Group();root.add(model);
@@ -1639,9 +1678,18 @@ function buildHero(){
   const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(0,11.4,-6.5);legR.position.set(0,11.4,6.5);
   for(const l of [legL,legR]){const th=ell(4.8,5.5,4.8,white);th.position.y=-3.5;const ft=ell(7.4,3.4,5,white);ft.position.set(2.6,-8,0);l.add(th,ft);model.add(l);}
   // 帽子（半球のドームと、大きなつば。継ぎ目の線はなし。てっぺんにボタン）
-  const head=new THREE.Group();head.rotation.y=HEAD_YAW;model.add(head); // 帽子と目は、頭といっしょに進行方向へ傾ける
-  const cap=new THREE.Group();cap.position.set(0,47.4,4);cap.rotation.set(0,-Math.PI/2,.2);head.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),white);dome.scale.set(20.5,12.6,20.2);cap.add(dome);
+  const head=new THREE.Group();head.rotation.y=HEAD_YAW;model.add(head); // 目は、頭といっしょに進行方向へ傾ける
+  const hat=new THREE.Group();hat.rotation.y=HAT_YAW;model.add(hat); // 帽子は、頭とは別の角度（HAT_YAW）で傾ける
+  const cap=new THREE.Group();cap.position.set(0,47.4,4);cap.rotation.set(0,-Math.PI/2,.2);hat.add(cap); // 少し後ろにかぶる（上から見ても目がかくれない）
+  { // ドームは、後ろ・横が頭の形にそうように作る（形を直接つくって、モデルに入れる）
+    const bp=body.geometry.attributes.position,bpos=[];
+    for(let i=0;i<bp.count;i++)bpos.push(bp.getX(i),bp.getY(i),bp.getZ(i)*.94); // 体は z を 0.94 倍している
+    const tab=headProfile(bpos);
+    const dg=new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2);
+    const m4=new THREE.Matrix4().makeRotationY(HAT_YAW).multiply(new THREE.Matrix4().compose(cap.position,new THREE.Quaternion().setFromEuler(cap.rotation),new THREE.Vector3(20.5,12.6,20.2)));
+    dg.applyMatrix4(m4);dg.parameters={widthSegments:32,heightSegments:16};
+    model.add(new THREE.Mesh(capFit(dg,tab),white));
+  }
   const brim=ell(8.6,1.25,11.8,white);brim.position.set(19.8,-.6,0);brim.rotation.z=.1;cap.add(brim);
   const btn=ell(2.3,1.8,2.3,white);btn.position.y=12.4;cap.add(btn);
   // 顔の前のふくらみ（ひたいから首元までの半円）は、体の面にふくらませてある（bulgeBody）
@@ -1707,8 +1755,13 @@ function buildRivalGeo(){
   const pts=new THREE.SplineCurve(ctrl).getPoints(20).map(v=>new THREE.Vector2(Math.max(.02,v.x),v.y));
   M.compose(ps.set(0,0,0),q.identity(),sc.set(1,1,.94));add(bulgeBody(new THREE.LatheGeometry(pts,16),16,pts.length),GB);
   // 帽子
-  M.compose(ps.set(4.4*Math.sin(HEAD_YAW),47.4,4.4*Math.cos(HEAD_YAW)),q.setFromEuler(eu.set(0,-Math.PI/2+HEAD_YAW,.2)),sc.set(20.5,12.6,20.2));add(new THREE.SphereGeometry(1,10,4,0,Math.PI*2,0,Math.PI/2),GL);
-  ell(8.6,1.25,11.8,19.8*Math.sin(HEAD_YAW),47.8,19.8*Math.cos(HEAD_YAW),GL,.1,-Math.PI/2+HEAD_YAW);
+  { // ドームは、後ろ・横が頭の形にそうように（hero と同じ。体の頂点から、頭の形の表を作る）
+    const tab=headProfile(pos);
+    M.compose(ps.set(4.4*Math.sin(HAT_YAW),47.4,4.4*Math.cos(HAT_YAW)),q.setFromEuler(eu.set(0,-Math.PI/2+HAT_YAW,.2)),sc.set(20.5,12.6,20.2));
+    const dg=new THREE.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI/2);dg.applyMatrix4(M);capFit(dg,tab);
+    M.identity();add(dg,GL);
+  }
+  ell(8.6,1.25,11.8,19.8*Math.sin(HAT_YAW),47.8,19.8*Math.cos(HAT_YAW),GL,.1,-Math.PI/2+HAT_YAW);
   for(const ex of [-3.2,3.2]){const hs=Math.sin(HEAD_YAW),hc=Math.cos(HEAD_YAW),ez=24;ell(2.5,3,1.3,ex*hc+ez*hs,43.6,-ex*hs+ez*hc,[.08,.08,.1],0,Math.sign(ex)*.3+HEAD_YAW);} // 目
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
