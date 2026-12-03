@@ -1723,7 +1723,13 @@ function hGround(c,pts,bottom){ // 地面（茶色の土と、緑のふち）
 }
 function hText(c,t,x,y,col,size){c.font=(size?`700 ${size}px`:'700 15px')+' "M PLUS Rounded 1c",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#fff';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);}
 function hBanner(c,t,col){c.font='800 16px "M PLUS Rounded 1c",sans-serif';const w=c.measureText(t).width+28;c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(HW/2-w/2,12,w,30,15):c.rect(HW/2-w/2,12,w,30);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,HW/2,28);}
+const HIMG=new Image();HIMG.src='aitsu-help.png'; // 説明用のあいつの絵（ユーザー提供。右向きに反転して透過にしたもの）
 function hAitsu(c,x,y,ang,s,bob,step){ // x,y＝足もと。ang＝かたむき（右上がりが正）。右向き
+  if(HIMG.complete&&HIMG.naturalWidth){
+    const dh=82*s,dw=dh*HIMG.naturalWidth/HIMG.naturalHeight,sw=Math.sin(step||0)*.05;
+    c.save();c.translate(x,y);c.rotate(-ang+sw);c.drawImage(HIMG,-dw*.5,-dh-(bob||0)+2,dw,dh);c.restore();
+    return;
+  }
   c.save();c.translate(x,y);c.rotate(-ang);c.scale(s,s);c.translate(0,-(bob||0));
   c.lineWidth=2;c.lineJoin='round';c.strokeStyle='#2b2350';c.fillStyle='#fff';
   const f=Math.sin(step||0)*5;

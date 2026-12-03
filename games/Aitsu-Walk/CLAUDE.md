@@ -4,11 +4,12 @@
 クレジット：©YoshidaStudio, ©PANICPUMPKIN（タイトル画面）
 リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。まだポートフォリオ（`games.json`）には載せていない（公開前）。
 
-プッシュ前の確認用 Artifact: `https://claude.ai/artifact/3perkrckymuMuaTszQFGwx`（変更のたびにこの URL を更新する。`logo.png` は Artifact の `files` で同じパスに載せる。Artifact 用は `<html>`/`<head>`/`<body>` の外枠と viewport meta を外し、`<script src="three.min.js">` を**中身を直接埋め込んだ `<script>` に置き換えた**版を作って載せる）
+プッシュ前の確認用 Artifact: `https://claude.ai/artifact/3perkrckymuMuaTszQFGwx`（変更のたびにこの URL を更新する。`logo.png` と `aitsu-help.png` は Artifact の `files` で同じパスに載せる。Artifact 用は `<html>`/`<head>`/`<body>` の外枠と viewport meta を外し、`<script src="three.min.js">` を**中身を直接埋め込んだ `<script>` に置き換えた**版を作って載せる）
 
 ## ファイル
 - `index.html` … ゲーム本体（Three.js で描画。音は WebAudio の合成音でファイルなし。BGM も合成）
 - `logo.png` … タイトルのロゴ（透過 PNG、640×344）
+- `aitsu-help.png` … 説明の画面のあいつの絵（ユーザー提供の線画を、右向きに反転し、外側を透明にした PNG、234×300。`hAitsu` が足もとを基準に描く。読めないときは、コードで描いた簡単なあいつ）
 - `three.min.js` … Three.js r128（MIT。`<script src="three.min.js">` で読む。cdnjs は作業環境から繋がらず確認できないので、同梱している。差し替えるなら r128 の `build/three.min.js`）
 
 ## ルール（3つ。タイトルでえらぶ。`RULES`）
