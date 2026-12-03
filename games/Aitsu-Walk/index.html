@@ -100,6 +100,9 @@ canvas,.pad{touch-action:none}
 .resFoot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(94vw,780px);flex-wrap:wrap}
 .resTag{font-size:clamp(9px,2.6vh,11px);color:#ffffffc0;text-align:left;line-height:1.4}
 .resFoot .btn{padding:7px 20px;font-size:15px}
+.resShare{position:relative;gap:8px}
+.btn.share{background:#ffb400;box-shadow:0 4px 0 #b87d00;padding:6px 16px;font-size:clamp(12px,3.6vh,14px)}
+.btn.share:active{box-shadow:0 1px 0 #b87d00}
 .copy{font-size:10px;color:#ffffffa0;margin-top:2px}
 #rot{position:fixed;z-index:9;inset:0;background:#2b2350;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:1.6}
 @media (orientation:portrait){#rot{display:flex}}
@@ -153,7 +156,8 @@ canvas,.pad{touch-action:none}
     </div>
     <div class="resRank"><div class="resRankH">ベスト5</div><div id="rank"></div></div>
   </div>
-  <div class="resFoot"><span class="resTag" id="resTag"></span><div class="row"><button class="btn" id="saveBtn" style="background:#ffb400;box-shadow:0 5px 0 #b87d00">画像を保存</button><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div></div>
+  <div class="row resShare"><button class="btn share" id="saveBtn">画像を保存</button><button class="btn share" id="copyImgBtn">画像をコピー</button><button class="btn share" id="copyTxtBtn">タグをコピー</button></div>
+  <div class="resFoot"><span class="resTag" id="resTag"></span><div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div></div>
 </div>
 
 <div class="menu" id="optMenu" style="z-index:7">
@@ -638,7 +642,7 @@ const RLOGO=new Image(),RHERO=new Image();RLOGO.src='logo.png';RHERO.src='aitsu-
 function rrect(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);}
 async function drawResultImage(){
   const o=lastRes;if(!o)return null;
-  try{await Promise.all([document.fonts.load('400 40px "Mochiy Pop One"'),document.fonts.load('800 20px "M PLUS Rounded 1c"')]);}catch(_){}
+  try{await Promise.race([Promise.all([document.fonts.load('400 40px "Mochiy Pop One"'),document.fonts.load('800 20px "M PLUS Rounded 1c"')]),new Promise(r=>setTimeout(r,1500))]);}catch(_){} // フォントが来ないときも、1.5秒で先へ
   const W=1200,H=630,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
   const FD='"Mochiy Pop One","M PLUS Rounded 1c",sans-serif',FB='"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
   // 背景
@@ -679,9 +683,31 @@ async function drawResultImage(){
   c.font=`800 20px ${FB}`;c.fillStyle='#ffffff99';c.fillText('©YoshidaStudio, ©PANICPUMPKIN',cx,H-28);
   return cv;
 }
-let saveMsgT=0;
+const SHARE_LABEL={saveBtn:'画像を保存',copyImgBtn:'画像をコピー',copyTxtBtn:'タグをコピー'},flashT={};
+function flashBtn(id,msg){const b=$(id);b.textContent=msg;clearTimeout(flashT[id]);flashT[id]=setTimeout(()=>{b.textContent=SHARE_LABEL[id];},2200);}
+// SNS（X・Threads など）に貼る文章
+function resultText(){const o=lastRes;if(!o)return '#あいつが走る';return `「あいつが走る！」${o.rule}　${o.big}${o.unit||''}\n#あいつが走る`;}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true;}catch(_){}
+  try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-999px;top:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok;}catch(_){return false;}
+}
+// 画像（とタグの文章）をクリップボードへ。X・Threads の投稿欄に貼ると、画像が入る
+async function copyResultImage(){
+  const id='copyImgBtn',btn=$(id);btn.disabled=true;btn.textContent='コピー中…';
+  try{
+    if(!(navigator.clipboard&&window.ClipboardItem))throw new Error('noclip');
+    const blobP=drawResultImage().then(cv=>new Promise(r=>cv.toBlob(r,'image/png')));
+    const txt=new Blob([resultText()],{type:'text/plain'});
+    try{await navigator.clipboard.write([new ClipboardItem({'image/png':blobP,'text/plain':txt})]);}
+    catch(e){await navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]);} // 画像と文章の両方がだめなら、画像だけ
+    flashBtn(id,'コピーしました ✓');
+  }catch(_){flashBtn(id,'コピー未対応：保存を使ってね');}
+  btn.disabled=false;
+}
+async function copyResultTag(){const ok=await copyText(resultText());flashBtn('copyTxtBtn',ok?'コピーしました ✓':'コピーできませんでした');}
+$('copyImgBtn').onclick=copyResultImage;$('copyTxtBtn').onclick=copyResultTag;
 async function saveResultImage(){
-  const btn=$('saveBtn');btn.disabled=true;
+  const btn=$('saveBtn');btn.disabled=true;btn.textContent='作成中…';
   try{
     const cv=await drawResultImage();if(!cv)return;
     const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
@@ -691,8 +717,8 @@ async function saveResultImage(){
       try{await navigator.share({files:[file],text:'#あいつが走る'});done=true;}catch(e){if(e&&e.name==='AbortError'){btn.disabled=false;return;}}
     }
     if(!done){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aitsu-result.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
-    btn.textContent='保存しました ✓';clearTimeout(saveMsgT);saveMsgT=setTimeout(()=>{btn.textContent='画像を保存';},2200);
-  }catch(_){btn.textContent='保存できませんでした';clearTimeout(saveMsgT);saveMsgT=setTimeout(()=>{btn.textContent='画像を保存';},2200);}
+    flashBtn('saveBtn','保存しました ✓');
+  }catch(_){flashBtn('saveBtn','保存できませんでした');}
   btn.disabled=false;
 }
 $('saveBtn').onclick=saveResultImage;
