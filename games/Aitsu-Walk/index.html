@@ -29,6 +29,15 @@ canvas,.pad{touch-action:none}
 #toast{position:fixed;z-index:3;left:0;right:0;top:28%;text-align:center;font-family:var(--display);font-size:34px;color:#fff;
   text-shadow:0 3px 0 #ff7fb6,0 0 12px #0006;opacity:0;pointer-events:none;transition:opacity .3s}
 #toast.on{opacity:1}
+/* スタートのカウントダウン: 画面いっぱいの大きな数字（3・2・1・GO!） */
+#cdBig{position:fixed;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#cdBig span{position:relative;font-family:var(--display);font-size:clamp(100px,52vh,330px);line-height:1;color:var(--c,#fff);-webkit-text-stroke:.07em #fff;paint-order:stroke fill;text-shadow:0 .06em 0 #2b2350,0 0 .5em #0006;opacity:0}
+#cdBig i{position:absolute;left:50%;top:50%;width:30vh;height:30vh;margin:-15vh 0 0 -15vh;border-radius:50%;border:.9vh solid var(--c,#fff);opacity:0}
+#cdBig.go span{font-size:clamp(90px,46vh,300px);letter-spacing:.02em}
+#cdBig.on span{animation:cdPop var(--d,.95s) cubic-bezier(.2,.9,.3,1) both}
+#cdBig.on i{animation:cdRing .75s ease-out both}
+@keyframes cdPop{0%{transform:scale(2.6) rotate(-6deg);opacity:0}14%{transform:scale(.92) rotate(2deg);opacity:1}26%{transform:scale(1.06) rotate(0)}70%{transform:scale(1);opacity:1}100%{transform:scale(.7);opacity:0}}
+@keyframes cdRing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(4.2);opacity:0}}
 .pad{position:fixed;z-index:3;bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;
   background:#ffffff40;border:3px solid #ffffffb0;display:none;flex-direction:column;align-items:center;justify-content:center;
   color:#fff;font-size:12px;line-height:1.1;box-shadow:0 4px 0 #0004}
@@ -122,6 +131,7 @@ canvas,.pad{touch-action:none}
   <button id="pauseBtn" aria-label="ポーズ">❚❚</button>
 </div>
 <div id="toast"></div>
+<div id="cdBig"><i></i><span></span></div>
 
 <div id="stick"><div id="gauge"></div><div id="gAng"></div><div id="gTick"></div><div id="knob"></div><div class="lbl">←あげる　さげる→</div></div>
 
@@ -347,12 +357,20 @@ function se(n){
   else if(n==='ding'){tone(880,t,.12,'square',.07);tone(1320,t+.1,.25,'square',.07);}
   else if(n==='ok'){tone(660,t,.08,'square',.07);tone(990,t+.08,.12,'square',.07);}
 }
+// スタートのカウントダウンの数字を、大きく出す（3・2・1 は色ちがい、GO! は大きく長めに）
+const CD_COL={3:'#4dd2ff',2:'#ffd84d',1:'#ff7ad9',0:'#7cff6b'};
+function showCountdown(n){
+  const e=$('cdBig'),sp=e.querySelector('span');
+  e.classList.remove('on');void e.offsetWidth; // アニメをやりなおす
+  sp.textContent=n>0?String(n):'GO!';e.style.setProperty('--c',CD_COL[n]||'#fff');e.style.setProperty('--d',n>0?'.95s':'1.2s');
+  e.classList.toggle('go',n===0);e.classList.add('on');
+}
 function bgmTick(){
   if(!ac)return;
   const inGame=mode==='play'||mode==='pause'; // BGM はゲーム中だけ（bgm.wav）。タイトル・結果の画面は、無音
-  if(bgmSrc&&(!bgmOn||document.hidden||!inGame))stopMp3(!bgmOn||document.hidden?.1:(mode==='goal'?1.4:.3));
+  if(bgmSrc&&(!bgmOn||document.hidden||!inGame||(mode==='play'&&cd>0)))stopMp3(!bgmOn||document.hidden?.1:(mode==='goal'?1.4:.3));
   if(!bgmOn||mode==='pause'||document.hidden)return;
-  if(inGame&&bgmBuf&&!bgmSrc)startMp3();
+  if(inGame&&cd<=0&&bgmBuf&&!bgmSrc)startMp3(); // カウントダウンのあいだは鳴らさない。GO! で始まる
 }
 setInterval(bgmTick,60);
 function setBgm(v){bgmOn=v;$('bgmBtn').textContent=v?'ON':'OFF';}
@@ -634,6 +652,7 @@ function showPlayUI(on){
   $('stick').style.display=on?'block':'none';
 }
 function toTitle(){
+  $('cdBig').classList.remove('on');
   mode='title';resetWorld();showPlayUI(false);
   $('pauseMenu').classList.remove('show');$('overMenu').classList.remove('show');$('title').classList.add('show');
   refreshTitleBests();
@@ -1266,7 +1285,7 @@ function update(dt){
   if(mode==='play'){
     ensureGen(P.x);
     // 3・2・1・GO!（ta・race）。そのあいだ、あいつは動けない（角度はかたむけられる）
-    if(cd>0){cd-=dt;const n=Math.max(0,Math.ceil(cd));if(n!==cdShown){cdShown=n;if(n>0){toast(String(n));se('cd');}else{toast('GO!');se('go');}}if(cd<=0)cd=0;}
+    if(cd>0){cd-=dt;const n=Math.max(0,Math.ceil(cd));if(n!==cdShown){cdShown=n;if(n>0){showCountdown(n);se('cd');}else{showCountdown(0);se('go');}}if(cd<=0)cd=0;}
     const go=cd<=0;
     if(go){runT+=dt;if(RULE.rivals)stepRivals(dt);}
     if(P.st==='ground'){
