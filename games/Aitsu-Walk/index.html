@@ -74,8 +74,32 @@ canvas,.pad{touch-action:none}
 .btn.sub{background:#7a6cc0;box-shadow:0 5px 0 #4f4390;font-size:15px;padding:8px 22px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .big{font-family:var(--display);font-weight:400;font-size:clamp(34px,10vh,52px)}
-#rank{font-size:13px;line-height:1.6;background:#ffffff1f;border-radius:12px;padding:4px 16px;min-width:200px}
-#rank .me{color:#ffd84d}
+/* リザルト画面: SNS にスクリーンショットで共有しやすい、1枚の絵のデザイン */
+#overMenu{background:radial-gradient(circle at 50% 42%,#5b3fa3,#2b2350 70%);gap:10px;overflow:hidden}
+#overMenu::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(#ffffff14 0 10deg,transparent 10deg 20deg);animation:resSpin 60s linear infinite;pointer-events:none}
+@keyframes resSpin{to{transform:rotate(360deg)}}
+.resCard{position:relative;display:flex;align-items:stretch;gap:clamp(8px,2vw,22px);background:linear-gradient(180deg,#fffdf2,#ffeaf4);color:#2b2350;border:4px solid #ffd84d;border-radius:24px;padding:clamp(8px,2.4vh,16px) clamp(12px,2.4vw,24px);box-shadow:0 8px 0 #0004,0 0 0 4px #ff7fb6;max-width:min(94vw,780px);text-align:left}
+.resHero{display:flex;align-items:flex-end;flex:0 0 auto}
+.resHero img{height:clamp(110px,40vh,190px);width:auto;filter:drop-shadow(0 4px 0 #0002);-webkit-user-drag:none}
+.resMain{display:flex;flex-direction:column;justify-content:center;gap:clamp(2px,.8vh,6px);min-width:0;flex:1}
+.resTop{display:flex;align-items:center;gap:10px}
+.resLogo{height:clamp(34px,13vh,56px);width:auto}
+.resRule{font-size:clamp(10px,3vh,13px);font-weight:800;background:#7a6cc0;color:#fff;border-radius:999px;padding:2px 12px;white-space:nowrap}
+.resTitle{font-family:var(--display);font-size:clamp(16px,5vh,24px);color:#ff4d88;letter-spacing:2px;line-height:1.1}
+.resBigRow{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.resBig{font-family:var(--display);font-size:clamp(44px,15vh,84px);line-height:1;color:#ff4d88;-webkit-text-stroke:3px #fff;paint-order:stroke fill;text-shadow:0 4px 0 #ffd84d;font-variant-numeric:tabular-nums}
+.resUnit{font-family:var(--display);font-size:clamp(14px,4.4vh,22px);color:#2b2350}
+.resNew{font-family:var(--display);font-size:clamp(11px,3.4vh,16px);color:#fff;background:#ff4d88;border-radius:8px;padding:2px 10px;transform:rotate(-4deg);display:none}
+.resNew:not(:empty){display:inline-block}
+.resChips{display:flex;gap:6px;flex-wrap:wrap}
+.resChips span{font-size:clamp(10px,3vh,13px);font-weight:800;background:#2b2350;color:#fff;border-radius:999px;padding:2px 12px}
+.resRank{flex:0 0 auto;min-width:clamp(110px,20vw,160px);background:#fff;border:2px solid #ffd84d;border-radius:14px;padding:6px 12px;align-self:center}
+.resRankH{font-size:clamp(10px,3vh,12px);font-weight:800;color:#7a6cc0;margin-bottom:2px}
+#rank{font-size:clamp(10px,3.1vh,13px);line-height:1.55;font-variant-numeric:tabular-nums;font-weight:700}
+#rank .me{color:#ff4d88;background:#fff0a8;border-radius:6px;margin:0 -4px;padding:0 4px}
+.resFoot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(94vw,780px);flex-wrap:wrap}
+.resTag{font-size:clamp(9px,2.6vh,11px);color:#ffffffc0;text-align:left;line-height:1.4}
+.resFoot .btn{padding:7px 20px;font-size:15px}
 .copy{font-size:10px;color:#ffffffa0;margin-top:2px}
 #rot{position:fixed;z-index:9;inset:0;background:#2b2350;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:1.6}
 @media (orientation:portrait){#rot{display:flex}}
@@ -119,11 +143,17 @@ canvas,.pad{touch-action:none}
 </div>
 
 <div class="menu" id="overMenu">
-  <div class="big" id="overTitle">ゲームオーバー</div>
-  <div style="font-size:18px"><span id="overDist" class="big" style="font-size:44px">0</span> <span id="overUnit">m</span> <span id="newRec" style="color:#ffd84d"></span></div>
-  <div id="overSub" style="font-size:13px"></div>
-  <div id="rank"></div>
-  <div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div>
+  <div class="resCard" id="resCard">
+    <div class="resHero"><img src="aitsu-help.png" alt="" draggable="false"></div>
+    <div class="resMain">
+      <div class="resTop"><img class="resLogo" src="logo.png" alt="あいつが走る！" draggable="false"><span class="resRule" id="overRule"></span></div>
+      <div class="resTitle" id="overTitle">GOAL!</div>
+      <div class="resBigRow"><span class="resBig" id="overDist">0</span><span class="resUnit" id="overUnit">m</span><span class="resNew" id="newRec"></span></div>
+      <div class="resChips" id="overSub"></div>
+    </div>
+    <div class="resRank"><div class="resRankH">ベスト5</div><div id="rank"></div></div>
+  </div>
+  <div class="resFoot"><span class="resTag" id="resTag"></span><div class="row"><button class="btn" id="retryBtn">もういちど</button><button class="btn sub" id="toTitle2">タイトルへ</button></div></div>
 </div>
 
 <div class="menu" id="optMenu" style="z-index:7">
@@ -602,14 +632,22 @@ function togglePause(){
   if(mode==='play'){mode='pause';$('pauseMenu').classList.add('show');if(ac)ac.suspend();}
   else if(mode==='pause'){mode='play';$('pauseMenu').classList.remove('show');if(ac)ac.resume();}
 }
+// リザルトの画面（1枚の絵として共有しやすい形）に、中身を入れる
+function showResult(o){
+  $('overRule').textContent=RULE.name;
+  $('overTitle').textContent=o.title;$('overDist').textContent=o.big;$('overUnit').textContent=o.unit||'';
+  $('newRec').textContent=o.newRec?'NEW RECORD!':'';
+  $('overSub').innerHTML=(o.chips||[]).map(t=>`<span>${t}</span>`).join('');
+  $('rank').innerHTML=(o.rows||[]).map(r=>`<div class="${r.me?'me':''}">${r.t}</div>`).join('');
+  const d=new Date();
+  $('resTag').innerHTML=`#あいつが走る　${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}<br>©YoshidaStudio, ©PANICPUMPKIN`;
+}
 function gameOver(){
   mode='over';showPlayUI(false);$('toast').classList.remove('on');toastT=0;
   const m=distM(),isNew=saveRank(m);
-  $('overTitle').textContent='ゲームオーバー';$('overUnit').textContent='m';$('overSub').textContent='';
-  $('overDist').textContent=m;$('newRec').textContent=isNew?'NEW RECORD!':'';
-  let h='',marked=false;
-  ranks.forEach((r,i)=>{const me=!marked&&r===m;if(me)marked=true;h+=`<div class="${me?'me':''}">${i+1}位　${r} m${me?' ◀':''}</div>`;});
-  $('rank').innerHTML=h||'';
+  let marked=false;
+  showResult({title:'GAME OVER',big:m,unit:'m',newRec:isNew,chips:[`ベスト ${bestM()} m`],
+    rows:ranks.map((r,i)=>{const me=!marked&&r===m;if(me)marked=true;return {t:`${i+1}位　${r} m`,me};})});
   $('overMenu').classList.add('show');
 }
 for(const b of document.querySelectorAll('#modeRow .mode'))b.onclick=()=>start(b.dataset.m);
@@ -704,22 +742,21 @@ function drawGoalText(){
 function finishGoal(){
   mode='goal';goalT=0;goalDing=0;goalFreeze=true;P.cele=true;goalCamX=P.x+CAM.ahead+CAM.speedAhead*clamp(lead,0,1);burstConfetti();
   showPlayUI(false);se('goal');rumble(320,.5,.6);$('toast').classList.remove('on');toastT=0;
-  let big,unit,newRec=false,rows='',sub=`ミス ${misses}回`;
+  let big,unit='',newRec=false,rows=[],chips=[`ミス ${misses}回`];
   if(RULE.id==='ta'){
     const t=runT;let l=loadList(KEY_TA).filter(n=>typeof n==='number');
     newRec=!l.length||t<l[0];l.push(t);l.sort((a,b)=>a-b);l=l.slice(0,5);saveList(KEY_TA,l);
-    big=fmtT(t);unit='';let marked=false;
-    l.forEach((v,i)=>{const me=!marked&&v===t;if(me)marked=true;rows+=`<div class="${me?'me':''}">${i+1}位　${fmtT(v)}${me?' ◀':''}</div>`;});
+    big=fmtT(t);let marked=false;chips.push(`ベスト ${fmtT(l[0])}`);
+    l.forEach((v,i)=>{const me=!marked&&v===t;if(me)marked=true;rows.push({t:`${i+1}位　${fmtT(v)}`,me});});
   }else{
     const r=1+rivals.filter(v=>v.fin!==null).length,t=runT;
     let l=loadList(KEY_RACE).filter(o=>o&&typeof o.r==='number');
     newRec=!l.length||r<l[0].r||(r===l[0].r&&t<l[0].t);
     l.push({r,t});l.sort((a,b)=>a.r-b.r||a.t-b.t);l=l.slice(0,5);saveList(KEY_RACE,l);
-    big=r;unit=`位 / ${RIVALS_N+1}人`;sub=`タイム ${fmtT(t)}　ミス ${misses}回`;let marked=false;
-    l.forEach((v,i)=>{const me=!marked&&v.r===r&&v.t===t;if(me)marked=true;rows+=`<div class="${me?'me':''}">${i+1}. ${v.r}位（${fmtT(v.t)}）${me?' ◀':''}</div>`;});
+    big=r;unit=`位 / ${RIVALS_N+1}人`;chips.unshift(`タイム ${fmtT(t)}`);chips.push(`ベスト ${l[0].r}位`);let marked=false;
+    l.forEach((v,i)=>{const me=!marked&&v.r===r&&v.t===t;if(me)marked=true;rows.push({t:`${v.r}位　${fmtT(v.t)}`,me});});
   }
-  $('overTitle').textContent='ゴール！';$('overDist').textContent=big;$('overUnit').textContent=unit;
-  $('newRec').textContent=newRec?'NEW RECORD!':'';$('overSub').textContent=sub;$('rank').innerHTML=rows;
+  showResult({title:'GOAL!',big,unit,newRec,chips,rows});
   // 結果の画面は、演出（stepGoal）のあとで出す
 }
 $('bgmBtn').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
@@ -1897,7 +1934,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
