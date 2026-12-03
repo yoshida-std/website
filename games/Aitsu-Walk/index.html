@@ -303,16 +303,16 @@ addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;});
 
 // ===== 音（WebAudio の合成音）=====
 let ac=null,master=null,bgmOn=true,bgmTimer=0,bgmStep=0,bgmNext=0;
-let bgmBuf=null,bgmSrc=null,bgmGain=null,bgmLoading=false; // ゲーム中の BGM（bgm.mp3。ユーザー提供）
+let bgmBuf=null,bgmSrc=null,bgmGain=null,bgmLoading=false; // ゲーム中の BGM（bgm.wav。ユーザー提供）
 const BGM_VOL=.35;
 function ensureAudio(){
   if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);}
   if(ac.state==='suspended')ac.resume();
   loadBgm();
 }
-function loadBgm(){ // bgm.mp3 を読んで、デコードする（読めなかったら、合成の BGM のまま）
+function loadBgm(){ // bgm.wav を読んで、デコードする（読めなかったら、合成の BGM のまま）
   if(bgmBuf||bgmLoading||!ac)return;bgmLoading=true;
-  fetch('bgm.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
+  fetch('bgm.wav').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
     .then(b=>new Promise((ok,ng)=>{const p=ac.decodeAudioData(b,ok,ng);if(p&&p.catch)p.catch(ng);}))
     .then(buf=>{bgmBuf=buf;}).catch(()=>{}).then(()=>{bgmLoading=false;});
 }
@@ -351,7 +351,7 @@ const MEL=[0,null,2,null,4,null,7,4, 2,null,4,2,0,null,null,null, 0,null,2,null,
 const BASS=[0,-3,-7,-5];
 function bgmTick(){
   if(!ac)return;
-  const inGame=mode==='play'||mode==='pause'; // ゲーム中は、bgm.mp3（タイトル・結果は、これまでの合成の BGM）
+  const inGame=mode==='play'||mode==='pause'; // ゲーム中は、bgm.wav（タイトル・結果は、これまでの合成の BGM）
   if(bgmSrc&&(!bgmOn||document.hidden||!inGame))stopMp3(!bgmOn||document.hidden?.1:(mode==='goal'?1.4:.3));
   if(!bgmOn||mode==='pause'||document.hidden)return;
   if(inGame&&bgmBuf){if(!bgmSrc)startMp3();return;}
