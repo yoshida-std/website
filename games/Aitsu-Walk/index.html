@@ -302,9 +302,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;});
 
 // ===== 音（WebAudio の合成音）=====
-let ac=null,master=null,bgmOn=true,bgmTimer=0,bgmStep=0,bgmNext=0;
+let ac=null,master=null,bgmOn=true;
 let bgmBuf=null,bgmSrc=null,bgmGain=null,bgmLoading=false; // ゲーム中の BGM（bgm.wav。ユーザー提供）
-const BGM_VOL=.35;
+const BGM_VOL=.25;
 function ensureAudio(){
   if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);}
   if(ac.state==='suspended')ac.resume();
@@ -347,27 +347,15 @@ function se(n){
   else if(n==='ding'){tone(880,t,.12,'square',.07);tone(1320,t+.1,.25,'square',.07);}
   else if(n==='ok'){tone(660,t,.08,'square',.07);tone(990,t+.08,.12,'square',.07);}
 }
-const MEL=[0,null,2,null,4,null,7,4, 2,null,4,2,0,null,null,null, 0,null,2,null,4,null,7,9, 7,null,4,null,2,null,null,null];
-const BASS=[0,-3,-7,-5];
 function bgmTick(){
   if(!ac)return;
-  const inGame=mode==='play'||mode==='pause'; // ゲーム中は、bgm.wav（タイトル・結果は、これまでの合成の BGM）
+  const inGame=mode==='play'||mode==='pause'; // BGM はゲーム中だけ（bgm.wav）。タイトル・結果の画面は、無音
   if(bgmSrc&&(!bgmOn||document.hidden||!inGame))stopMp3(!bgmOn||document.hidden?.1:(mode==='goal'?1.4:.3));
   if(!bgmOn||mode==='pause'||document.hidden)return;
-  if(inGame&&bgmBuf){if(!bgmSrc)startMp3();return;}
-  const sp=60/136/2;
-  if(bgmNext<ac.currentTime)bgmNext=ac.currentTime+.05;
-  while(bgmNext<ac.currentTime+.25){
-    const s=bgmStep%32,bar=Math.floor(s/8);
-    const m=MEL[s];
-    if(m!==null)tone(440*Math.pow(2,(72+m-69)/12),bgmNext,sp*1.6,'square',.035);
-    if(s%2===0)tone(440*Math.pow(2,(40+BASS[bar]-69)/12),bgmNext,sp*1.8,'triangle',.11);
-    if(s%4===2)tone(8000,bgmNext,.03,'square',.012);
-    bgmNext+=sp;bgmStep++;
-  }
+  if(inGame&&bgmBuf&&!bgmSrc)startMp3();
 }
 setInterval(bgmTick,60);
-function setBgm(v){bgmOn=v;$('bgmBtn').textContent=v?'ON':'OFF';bgmStep=0;}
+function setBgm(v){bgmOn=v;$('bgmBtn').textContent=v?'ON':'OFF';}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(ac)ac.suspend();if(mode==='play')togglePause();}else if(ac&&mode!=='pause')ac.resume();
 });
