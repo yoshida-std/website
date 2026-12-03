@@ -529,7 +529,8 @@ function resetWorld(){
   floaters.length=0;
   Object.assign(course,{segs:[],x:-400,y:0,n:0,copied:0});
   genInCourse(()=>flat(900));
-  Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false});
+  Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false,cele:false});
+  goalFreeze=false;conf.length=0;
   ensureGen(START);
   lives=LIVES;lead=.35;bestX=START;cp=START+100;cpLane=1;cpSeg=null;wy=P.y+WATER_DEPTH;
   camY=P.y;timeAll=0;lastMilestone=0;
@@ -573,8 +574,71 @@ $('retryBtn').onclick=()=>start(RULE.id);
 $('resumeBtn').onclick=togglePause;$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();togglePause();});
 $('toTitle1').onclick=toTitle;$('toTitle2').onclick=toTitle;
 // ゴール: 結果を出して、記録（ルールごと）に残す
+// ===== ゴールの演出：派手な紙吹雪。あいつは両手を上げて、画面の右へ走り抜ける（そのあとで結果）=====
+const GOAL_T=3.4;            // 演出の長さ（秒）。そのあとで結果の画面
+let goalT=0,goalCamX=0,goalFreeze=false,goalDing=0;
+const conf=[],CONF_COL=['#ff4d6d','#ffd84d','#4dd2ff','#7cff6b','#c77dff','#ff9f1c','#ffffff','#ff7ad9'];
+function addConf(x,y,vx,vy){
+  if(conf.length>650)return;
+  conf.push({x,y,vx,vy,w:6+Math.random()*7,h:9+Math.random()*9,r:Math.random()*6.3,vr:(Math.random()-.5)*14,f:Math.random()*6.3,vf:6+Math.random()*8,c:CONF_COL[(Math.random()*CONF_COL.length)|0],life:0});
+}
+function burstConfetti(){ // 画面の左下・右下の2つの大砲と、上からのシャワー
+  const k=Math.max(.8,cssH/390);
+  for(let i=0;i<130;i++){
+    const a=(-80+Math.random()*50)*Math.PI/180,v=(450+Math.random()*520)*k;
+    addConf(cssW*.03,cssH*.98,Math.cos(a)*v,Math.sin(a)*v);
+    addConf(cssW*.97,cssH*.98,-Math.cos(a)*v,Math.sin(a)*v);
+  }
+  for(let i=0;i<110;i++)addConf(Math.random()*cssW,-20-Math.random()*cssH*.5,(Math.random()-.5)*120,60+Math.random()*160);
+}
+function stepGoal(dt){
+  goalT+=dt;
+  if(RULE.rivals)stepRivals(dt);
+  ensureGen(P.x);
+  P.v=Math.min(VFAST,Math.max(P.v,300)+ACC*1.2*dt);P.x=Math.min(P.x+P.v*dt,GOAL_X+1100);P.phase+=dt*(8+P.v/28);P.st='ground'; // 画面の右へ走り去る（画面の外で止める）
+  const sg=segAt(P.x);if(sg)P.y=gAt(sg,P.x);
+  P.a*=Math.max(0,1-9*dt);
+  if(goalT<2.6){ // 紙吹雪の追加（上から降らせ、ときどき大砲）
+    const n=Math.round(150*dt+Math.random());for(let i=0;i<n;i++)addConf(Math.random()*cssW,-16,(Math.random()-.5)*140,70+Math.random()*150);
+    if(((goalT*3)|0)!==(((goalT-dt)*3)|0)){const k=Math.max(.8,cssH/390);for(let i=0;i<34;i++){const a=(-78+Math.random()*44)*Math.PI/180,v=(420+Math.random()*420)*k,L=Math.random()<.5;addConf(L?cssW*.03:cssW*.97,cssH*.98,(L?1:-1)*Math.cos(a)*v,Math.sin(a)*v);}}
+  }
+  if(goalDing<2&&goalT>.45+goalDing*.4){goalDing++;se('ding');}
+  if(goalT>=GOAL_T){mode='over';$('overMenu').classList.add('show');}
+}
+function drawConfetti(dt){
+  const g=420;
+  for(let i=conf.length-1;i>=0;i--){
+    const q=conf[i];q.life+=dt;
+    q.vy+=g*dt;q.vx*=Math.pow(.35,dt);if(q.vy>240)q.vy+=(240-q.vy)*Math.min(1,3*dt);
+    q.r+=q.vr*dt;q.f+=q.vf*dt;q.x+=(q.vx+Math.sin(q.f*.5)*38)*dt;q.y+=q.vy*dt;
+    if(q.y>cssH+30||q.life>8){conf.splice(i,1);continue;}
+    fctx.save();fctx.translate(q.x,q.y);fctx.rotate(q.r);fctx.scale(1,Math.cos(q.f));
+    fctx.fillStyle=q.c;fctx.fillRect(-q.w/2,-q.h/2,q.w,q.h);fctx.restore();
+  }
+}
+function drawGoalText(){
+  if(mode!=='goal')return;
+  const t=goalT,k=Math.max(.8,cssH/390),cx=cssW/2,cy=cssH*.3;
+  // 光の筋（ゆっくり回る）
+  fctx.save();fctx.translate(cx,cy);fctx.rotate(t*.5);
+  const ra=clamp(1-(t-(GOAL_T-.5))/.5,0,1)*Math.min(1,t*4);
+  fctx.fillStyle=`rgba(255,240,150,${.2*ra})`;
+  for(let i=0;i<14;i++){fctx.rotate(Math.PI*2/14);fctx.beginPath();fctx.moveTo(0,0);fctx.lineTo(cssW*.9,-cssW*.05);fctx.lineTo(cssW*.9,cssW*.05);fctx.closePath();fctx.fill();}
+  fctx.restore();
+  // GOAL!（ぽんと飛び出す）
+  const u=clamp(t/.3,0,1),sc=u<1?1+1.7*Math.pow(u-1,3)+.7*Math.pow(u-1,2):1+.05*Math.sin(t*9);
+  fctx.save();fctx.translate(cx,cy);fctx.rotate(-.07);fctx.scale(sc*k,sc*k);fctx.globalAlpha=clamp((GOAL_T-t)/.4,0,1);
+  fctx.font='900 84px "M PLUS Rounded 1c",sans-serif';fctx.textAlign='center';fctx.textBaseline='middle';fctx.lineJoin='round';
+  fctx.lineWidth=18;fctx.strokeStyle='#2b2350';fctx.strokeText('GOAL!',0,0);
+  fctx.lineWidth=9;fctx.strokeStyle='#ff4d6d';fctx.strokeText('GOAL!',0,0);
+  const gr=fctx.createLinearGradient(0,-40,0,40);gr.addColorStop(0,'#fff6a0');gr.addColorStop(1,'#ffc400');fctx.fillStyle=gr;fctx.fillText('GOAL!',0,0);
+  fctx.restore();
+  // 最初のフラッシュ
+  if(t<.35){fctx.fillStyle=`rgba(255,255,255,${.75*(1-t/.35)})`;fctx.fillRect(0,0,cssW,cssH);}
+}
 function finishGoal(){
-  mode='over';showPlayUI(false);se('goal');rumble(320,.5,.6);$('toast').classList.remove('on');toastT=0;
+  mode='goal';goalT=0;goalDing=0;goalFreeze=true;P.cele=true;goalCamX=P.x+CAM.ahead+CAM.speedAhead*clamp(lead,0,1);burstConfetti();
+  showPlayUI(false);se('goal');rumble(320,.5,.6);$('toast').classList.remove('on');toastT=0;
   let big,unit,newRec=false,rows='',sub=`ミス ${misses}回`;
   if(RULE.id==='ta'){
     const t=runT;let l=loadList(KEY_TA).filter(n=>typeof n==='number');
@@ -591,7 +655,7 @@ function finishGoal(){
   }
   $('overTitle').textContent='ゴール！';$('overDist').textContent=big;$('overUnit').textContent=unit;
   $('newRec').textContent=newRec?'NEW RECORD!':'';$('overSub').textContent=sub;$('rank').innerHTML=rows;
-  $('overMenu').classList.add('show');
+  // 結果の画面は、演出（stepGoal）のあとで出す
 }
 $('bgmBtn1').onclick=$('bgmBtn2').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
 
@@ -962,6 +1026,8 @@ function update(dt){
     if(m>=lastMilestone+100&&mode==='play'){lastMilestone=Math.floor(m/100)*100;toast(lastMilestone+'m!');se('ding');}
     if(RULE.goal&&mode==='play'&&P.st!=='crash'&&P.x>=GOAL_X)finishGoal();
     updateHud(false);
+  }else if(mode==='goal'){
+    stepGoal(dt);
   }else if(mode==='title'){
     P.a=.3*Math.sin(timeAll*2);P.phase+=dt*3;
   }
@@ -1143,7 +1209,7 @@ function animateItems(){
 function addFloater(text,color){floaters.push({text,color,x:P.x,y:P.y,z:P.zv,t:0,life:.95});}
 function syncMeshes(){
   if(RULE.goal&&!gateGroup&&P.x>GOAL_X-3800&&segAtL(0,GOAL_X))buildGate();
-  const a=P.x-1100,b=P.x+2800;
+  const px=goalFreeze?goalCamX:P.x,a=px-1100,b=px+2800; // ゴールの演出中は、カメラの位置を基準にする
   for(let l=0;l<lanes.length;l++){
     for(const sg of lanes[l].segs){
       const vis=sg.x1>a&&sg.x0<b;
@@ -1244,6 +1310,7 @@ function poseHero(){
     bob=Math.abs(c)*2.5*clamp(P.v/300,.35,1); // 走りの上下のはずみを大きく（軽く）
     lean=-(.05+.2*clamp(P.v/VMAX,0,1))-(P.blocked>0?.1:0);
     if(P.blocked>.4)face='h';
+    if(P.cele){const w=Math.sin(timeAll*16);aL=2.55+w*.22;aR=2.55-w*.22;abd=.7;bob+=Math.abs(Math.sin(P.phase*.5))*3;} // ゴール：両手を上げて走る
   }
   // レーン移動のとき、移る向きへ顔を向ける
   if(P.swTo>=0){const k=clamp(P.swT/LANE_T,0,1);yaw+=(P.swTo>P.lane?1:-1)*.7*Math.sin(k*Math.PI);}
@@ -1410,13 +1477,13 @@ function render(){
   // カメラ（斜め上から。速いほど先を広く見る）
   const sp=clamp(lead,0,1),zc=laneZ(1.5); // カメラの奥行きは4レーンの真ん中に固定（あいつが手前・奥へ動く）
   const shx=shake>0?(Math.random()-.5)*10:0,shy=shake>0?(Math.random()-.5)*8:0;
-  const cxp=P.x+CAM.ahead+CAM.speedAhead*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
+  const cxp=goalFreeze?goalCamX:P.x+CAM.ahead+CAM.speedAhead*sp; // カメラはあいつの少し先（あいつが画面の左寄りに映る）
   if(camera.fov!==CAM.fov){camera.fov=CAM.fov;camera.updateProjectionMatrix();}
   camPos.set(cxp+shx,-camY+CAM.dy+shy,zc+CAM.dz);
   camTarget.set(cxp+CAM.yaw,-camY+CAM.look+shy,zc-CAM.tz);
   camera.position.copy(camPos);camera.lookAt(camTarget);
   // 水・レーンの明るさ
-  waterMesh.position.set(P.x+900,-wy,laneZ(1.5)-600);
+  waterMesh.position.set((goalFreeze?goalCamX:P.x)+900,-wy,laneZ(1.5)-600);
   waterTex.offset.x=(timeAll*.03)%1;waterTex.offset.y=(Math.sin(timeAll*.7)*.01); // 波がゆっくり流れる
   const al=P.swTo>=0&&P.swT>LANE_T*.5?P.swTo:P.lane; // いまのレーン（一番明るく）
   for(let l=0;l<NL;l++){const k=l===al?1:.84;laneMats[l].color.setScalar(k);laneSides[l].color.setScalar(k);}
@@ -1478,6 +1545,7 @@ function drawOverlay(){
     fctx.globalAlpha=1;
   }
   drawFloaters();
+  drawGoalText();drawConfetti(Math.min(frameDt||.016,.05));
   if(mode==='play'&&P.st==='ground'&&P.blocked>.5){
     const q=toScreen(P.x,P.y-64,P.zv);
     fctx.fillStyle='#fff';fctx.strokeStyle='#ff5a5a';fctx.lineWidth=3;fctx.font='800 15px "M PLUS Rounded 1c",sans-serif';fctx.textAlign='center';fctx.textBaseline='middle';
