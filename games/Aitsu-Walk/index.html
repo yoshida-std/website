@@ -191,6 +191,7 @@ canvas,.pad{touch-action:none}
   <div class="optList">
     <div class="optRow"><span>BGM</span><button class="btn sub" id="bgmBtn">ON</button></div>
     <div class="optRow"><span>ゲームパッド</span><button class="btn sub" id="padMapBtn">設定</button></div>
+    <div class="optRow"><span>最新のゲームにする</span><button class="btn sub" id="updBtn">アップデート</button></div>
   </div>
   <div class="copy">パッド：A＝BGM　Y＝パッド設定　B＝もどる</div>
   <button class="btn" id="optClose">もどる</button>
@@ -898,6 +899,28 @@ function finishGoal(){
   // 結果の画面は、演出（stepGoal）のあとで出す
 }
 $('bgmBtn').onclick=()=>{ensureAudio();setBgm(!bgmOn);};
+// アップデート：サーバーから最新の index.html などを取りなおして（ブラウザに残った古いものを使わない）、読みこみなおす
+let updating=false;
+$('updBtn').onclick=async()=>{
+  if(updating)return;
+  const b=$('updBtn');
+  if(location.protocol==='file:'){b.textContent='ここでは使えません';setTimeout(()=>{b.textContent='アップデート';},2200);return;}
+  if(mode==='pause'&&!confirm('いまのプレイは、とちゅうで終わります。アップデートしますか？'))return;
+  updating=true;b.textContent='確認中…';
+  try{
+    const base=location.pathname.replace(/[^/]*$/,'');
+    const get=(u)=>fetch(base+u,{cache:'reload'}).then(r=>{if(!r.ok)throw new Error(u);return r;});
+    await get('index.html'); // ここで失敗（つながらない）なら、なにも変えない
+    const small=['logo.png','aitsu-help.png','manifest.json'];
+    let n=0;try{const r=await get('sign/signs.json');n=(await r.json()).length;}catch(_){}
+    const files=small.concat(Array.from({length:n},(_,i)=>'sign/'+String(i).padStart(2,'0')+'.png'));
+    await Promise.all(files.map(u=>get(u).catch(()=>{})));
+    b.textContent='更新します…';
+    setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),250);
+  }catch(_){
+    updating=false;b.textContent='つながりません';setTimeout(()=>{b.textContent='アップデート';},2200);
+  }
+};
 
 // ===== 1フレーム分の動き =====
 // ===== ゲームパッド（Gamepad API。標準配置を想定）=====
@@ -2151,7 +2174,7 @@ if(glOk)requestAnimationFrame(loop);
 window.__dbg={syncPromo,bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},signs,rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
-<script src="../../common/line-promo/line-sticker-promo.js" data-match="あいつ" data-position="top-right" data-auto-show="false"></script>
+<script src="../../common/line-promo/line-sticker-promo.js" data-match="あいつ" data-position="top-left" data-auto-show="false"></script>
 <script>addEventListener('load',()=>{if(window.__dbg&&window.__dbg.syncPromo)window.__dbg.syncPromo();});</script>
 </body>
 </html>
