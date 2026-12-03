@@ -625,7 +625,7 @@ function cycleSel(d){selMode=MODE_ORDER[(MODE_ORDER.indexOf(selMode)+d+MODE_ORDE
 function resetWorld(){
   const seed=RULE.fixed?COURSE_SEED:((Math.random()*2147483647)|0); // 固定コース（ta・race）は、いつも同じ種
   trand=mulberry32(seed);hrand=mulberry32(seed^0x5bd1e995);irands=[0,1,2,3].map(l=>mulberry32(seed+977*(l+1)));
-  rivals.length=0;removeGate();removeStartLine();
+  rivals.length=0;removeGate();removeStartLine();removeSigns();
   for(const L of lanes){for(const sg of L.segs)dropMesh(sg);for(const it of L.items)dropItemMesh(it);}
   lanes.length=0;
   for(let l=0;l<NL;l++)lanes.push({segs:[],items:[],lastX1:-1e9});
@@ -1488,6 +1488,7 @@ function addFloater(text,color,size,life){floaters.push({text,color,size:size||2
 function syncMeshes(){
   if(RULE.goal&&!gateGroup&&P.x>GOAL_X-3800&&segAtL(0,GOAL_X))buildGate();
   const px=goalFreeze?goalCamX:P.x,a=px-1100,b=px+2800; // ゴールの演出中は、カメラの位置を基準にする
+  updateSigns(a,b);
   for(let l=0;l<lanes.length;l++){
     for(const sg of lanes[l].segs){
       const vis=sg.x1>a&&sg.x0<b;
@@ -1761,6 +1762,47 @@ function buildGate(){
     const cap=new THREE.Mesh(new THREE.SphereGeometry(8,12,8),new THREE.MeshLambertMaterial({color:0xff4d88}));cap.position.set(0,212,sz*(w/2+14));gateGroup.add(cap);
   }
   scene.add(gateGroup);
+}
+// ===== 看板（LINEアニメスタンプの APNG を、1コマずつ並べたシート sign-aitsu.png にして、貼ってある絵をずらして動かす）=====
+const SIGN_COLS=6,SIGN_ROWS=3,SIGN_N=18,SIGN_FRAME_S=.056; // 18コマ、1コマ 56ms
+const SIGN_X0=START+2400,SIGN_STEP=6000;                   // 最初はスタートの60m先。そこから150mごと
+const signs=new Map();let signRes=null;
+function signRes_(){
+  if(signRes)return signRes;
+  const img=new Image(),tex=new THREE.Texture(img);
+  img.onload=()=>{tex.needsUpdate=true;};img.src='sign-aitsu.png';
+  tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;
+  tex.repeat.set(1/SIGN_COLS,1/SIGN_ROWS);
+  const wood=new THREE.MeshLambertMaterial({color:0x8a5a2b});
+  signRes={tex,wood,
+    post:new THREE.BoxGeometry(9,44,9),
+    frame:new THREE.BoxGeometry(128,128,6),
+    face:new THREE.PlaneGeometry(116,116),
+    pic:new THREE.PlaneGeometry(108,108),
+    faceMat:new THREE.MeshBasicMaterial({color:0xfffbea}),
+    picMat:new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false})};
+  return signRes;
+}
+function buildSign(x){
+  const sg=segAtL(NL-1,x);if(!sg)return null;
+  const R=signRes_(),g=new THREE.Group();
+  g.position.set(x,-gAt(sg,x),laneZ(NL-1)-LANE_D/2-34); // いちばん奥のレーンの、さらに奥
+  for(const sx of [-38,38]){const p=new THREE.Mesh(R.post,R.wood);p.position.set(sx,22,0);g.add(p);}
+  const fr=new THREE.Mesh(R.frame,R.wood);fr.position.set(0,108,0);g.add(fr);
+  const fc=new THREE.Mesh(R.face,R.faceMat);fc.position.set(0,108,3.2);g.add(fc);
+  const pc=new THREE.Mesh(R.pic,R.picMat);pc.position.set(0,108,3.6);g.add(pc);
+  scene.add(g);return g;
+}
+function removeSigns(){for(const g of signs.values())scene.remove(g);signs.clear();}
+function updateSigns(lo,hi){
+  const last=RULE.goal?GOAL_X-1200:1e18;
+  for(const [k,g] of signs){const x=SIGN_X0+k*SIGN_STEP;if(x<lo-400||x>hi+400){scene.remove(g);signs.delete(k);}}
+  for(let k=Math.max(0,Math.ceil((lo-SIGN_X0)/SIGN_STEP));;k++){
+    const x=SIGN_X0+k*SIGN_STEP;if(x>hi||x>last)break;
+    if(signs.has(k))continue;
+    const g=buildSign(x);if(g)signs.set(k,g);
+  }
+  if(signRes){const f=Math.floor(performance.now()/1000/SIGN_FRAME_S)%SIGN_N;signRes.tex.offset.set((f%SIGN_COLS)/SIGN_COLS,1-(Math.floor(f/SIGN_COLS)+1)/SIGN_ROWS);}
 }
 // ワールド（x, y下向き, z）→ 画面の座標
 function toScreen(x,y,z){
@@ -2057,7 +2099,7 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},signs,rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
 </body>
