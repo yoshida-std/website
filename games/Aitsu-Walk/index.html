@@ -1175,7 +1175,7 @@ function eyeTex(kind){ // 'n'=ふつう（半目）、'l'='>'、'r'='<'（やら
   }
   const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t;
 }
-const HEAD_YAW=20*Math.PI/180,HEAD_SIDE=.2,HEAD_FWD=.4; // 頭は進行方向へ20度傾ける。真上から見た頭の形（楕円）：横 +20%・前へ +40%
+const HEAD_YAW=30*Math.PI/180,HEAD_SIDE=.2,HEAD_FWD=.4; // 頭は進行方向へ30度傾ける。真上から見た頭の形（楕円）：横 +20%・前へ +40%
 // 顔のふくらみ：体の面そのものを前へふくらませる（別の丸をくっつけないので、継ぎ目が出ない）
 function bulgeBody(geo,segs,npts){
   const p=geo.attributes.position;
