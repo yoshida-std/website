@@ -99,7 +99,7 @@ canvas,.pad{touch-action:none}
   <div class="row" id="modeRow">
     <button class="btn mode" data-m="ta"><b>1000m</b><b>タイムアタック</b><small id="bestTa">ベスト --</small></button>
     <button class="btn mode" data-m="run"><b>ひたすら</b><b>距離をきそう</b><small id="bestRun">ベスト 0 m</small></button>
-    <button class="btn mode" data-m="race"><b>100人のグレーと</b><b>レース</b><small id="bestRace">ベスト --</small></button>
+    <button class="btn mode" data-m="race"><b>100人</b><b>レース</b><small id="bestRace">ベスト --</small></button>
   </div>
   <div class="row"><button class="btn sub" id="helpBtn1">説明</button><button class="btn sub" id="optBtn1">オプション</button></div>
   <div class="copy" id="padHint" style="display:none"></div>
@@ -203,7 +203,7 @@ const GOAL_M=1000, GOAL_X=START+GOAL_M*METER;
 const RULES={
   ta:{id:'ta',name:'1000m タイムアタック',goal:true,fixed:true,countdown:true,lives:false,rivals:false,dmax:9},
   run:{id:'run',name:'ひたすら距離',goal:false,fixed:false,countdown:false,lives:true,rivals:false,dmax:1e9},
-  race:{id:'race',name:'100人のグレーとレース',goal:true,fixed:true,countdown:true,lives:false,rivals:true,dmax:9}
+  race:{id:'race',name:'100人レース',goal:true,fixed:true,countdown:true,lives:false,rivals:true,dmax:9}
 };
 const MODE_ORDER=['ta','run','race'];
 let RULE=RULES.run;
@@ -1839,7 +1839,7 @@ function hp3(c,t){
 }
 // 5) ルール3つ
 function hp4(c,t){
-  hSky(c);const cards=[['1000m','タイムアタック','1000mを最速で'],['ひたすら','距離をきそう','どこまで走れる？'],['100人のグレーと','レース','100人より先にゴール']];
+  hSky(c);const cards=[['1000m','タイムアタック','1000mを最速で'],['ひたすら','距離をきそう','どこまで走れる？'],['100人','レース','グレーの100人より先にゴール']];
   for(let i=0;i<3;i++){
     const x0=14+i*186,w=172;c.fillStyle='#ffffffdd';c.beginPath();c.roundRect?c.roundRect(x0,20,w,200,16):c.rect(x0,20,w,200);c.fill();
     c.fillStyle='#2b2350';c.textAlign='center';c.textBaseline='middle';c.font='800 15px "M PLUS Rounded 1c",sans-serif';c.fillText(cards[i][0],x0+w/2,44);c.fillText(cards[i][1],x0+w/2,64);
