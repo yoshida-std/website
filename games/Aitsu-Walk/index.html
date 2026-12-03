@@ -1449,7 +1449,7 @@ function initRivals(){
   for(let k=0;k<RIVALS_N;k++){
     const u=(idx[k]+.5)/RIVALS_N,f=1+RIVAL_SPREAD*Math.pow(u,1.15); // u=0 が一番速い
     const lane=k%4,n=cnt[lane]++;
-    rivals.push({lane,zo:(pr()*2-1)*34,x:START-44-Math.floor(n/3)*26-pr()*50,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
+    rivals.push({lane,zo:((n%6)-2.5)*14+(pr()-.5)*8,x:START-36-Math.floor(n/6)*24-pr()*14,v:D/(RIVAL_T0*f)*(.97+.06*rr()),ph:rr()*6.28,stT:0,stNext:8+rr()*26,fin:null,y:0,a:0,init:false});
   }
 }
 function stepRivals(dt){
