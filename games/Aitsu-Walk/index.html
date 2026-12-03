@@ -5,6 +5,22 @@
 <title>あいつが走る！</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2b2350">
+<meta name="description" content="地面の角度に合わせてあいつをかたむけて走る、4レーンの3D横スクロールゲーム。1000mタイムアタック・ひたすら距離・100人レースで遊べます。">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="あいつが走る！">
+<meta property="og:type" content="website">
+<meta property="og:title" content="あいつが走る！">
+<meta property="og:description" content="地面の角度に合わせてあいつをかたむけて走る、4レーンの3D横スクロールゲーム。1000mタイムアタック・ひたすら距離・100人レース。">
+<meta property="og:url" content="https://yoshida-std.github.io/website/games/Aitsu-Walk/">
+<meta property="og:image" content="https://yoshida-std.github.io/website/games/Aitsu-Walk/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yoshida-std.github.io/website/games/Aitsu-Walk/ogp.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
@@ -647,17 +663,21 @@ function start(r){
   for(let i=0;i<hudCache.length;i++)hudCache[i]='';
   mode='play';
   $('title').classList.remove('show');$('overMenu').classList.remove('show');$('pauseMenu').classList.remove('show');
-  showPlayUI(true);updateHud(true);se('ok');
+  showPlayUI(true);updateHud(true);se('ok');syncPromo();
 }
 function showPlayUI(on){
   $('hud').style.display=on?'flex':'none';
   $('stick').style.display=on?'block':'none';
 }
+function syncPromo(){ // LINEスタンプのボタンは、タイトルで、説明・オプションを開いていないときだけ
+  if(!window.StickerPromo)return;
+  (mode==='title'&&!sub)?StickerPromo.show():StickerPromo.hide();
+}
 function toTitle(){
   $('cdBig').classList.remove('on');
   mode='title';resetWorld();showPlayUI(false);
   $('pauseMenu').classList.remove('show');$('overMenu').classList.remove('show');$('title').classList.add('show');
-  refreshTitleBests();
+  refreshTitleBests();syncPromo();
 }
 function togglePause(){
   if(mode==='play'){mode='pause';$('pauseMenu').classList.add('show');if(ac)ac.suspend();}
@@ -2113,11 +2133,11 @@ function helpShowPage(){
   $('helpNext').textContent=helpPage<HPAGES-1?'つぎ ▶':'おわり';
   helpT=0;
 }
-function helpOpen(){sub='help';helpPage=0;helpShowPage();$('helpMenu').classList.add('show');helpLast=performance.now();if(!helpRaf)helpRaf=requestAnimationFrame(helpFrame);se('lane');}
-function helpClose(){sub=null;$('helpMenu').classList.remove('show');}
+function helpOpen(){sub='help';helpPage=0;helpShowPage();$('helpMenu').classList.add('show');helpLast=performance.now();if(!helpRaf)helpRaf=requestAnimationFrame(helpFrame);se('lane');syncPromo();}
+function helpClose(){sub=null;$('helpMenu').classList.remove('show');syncPromo();}
 function helpGo(d){const p=helpPage+d;if(p>=HPAGES){helpClose();return;}if(p<0)return;helpPage=p;helpShowPage();}
-function optOpen(){sub='opt';$('optMenu').classList.add('show');}
-function optClose(){sub=null;$('optMenu').classList.remove('show');}
+function optOpen(){sub='opt';$('optMenu').classList.add('show');syncPromo();}
+function optClose(){sub=null;$('optMenu').classList.remove('show');syncPromo();}
 for(const id of ['helpBtn1','helpBtn2'])$(id).onclick=helpOpen;
 for(const id of ['optBtn1','optBtn2'])$(id).onclick=optOpen;
 $('helpPrev').onclick=()=>helpGo(-1);$('helpNext').onclick=()=>helpGo(1);$('helpClose').onclick=helpClose;$('optClose').onclick=optClose;
@@ -2128,8 +2148,10 @@ $('plClose').onclick=learnClose;
 $('plReset').onclick=()=>{padMap=null;try{localStorage.removeItem('aitsuWalk.padMap');}catch(_){}learn.res='reset';learnShow();};
 resetWorld();
 if(glOk)requestAnimationFrame(loop);
-window.__dbg={bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},signs,rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
+window.__dbg={syncPromo,bgmState(){return {buf:!!bgmBuf,src:!!bgmSrc,dur:bgmBuf&&bgmBuf.duration};},drawResultImage,gameOver,helpSet(p,t){helpPage=p;helpShowPage();helpT=t;},get camera(){return camera},signs,rivals,fxBoost,fxSpring,landFx,P,inp,pad,key,stick,PERF,WIDE,segAt,gAt,get segs(){return lanes[P.lane].segs},lanes,course,CAM,get hero(){return hero},FACE,RULES,get RULE(){return RULE},rivals,GOAL_X,get cd(){return cd},get runT(){return runT},get misses(){return misses},finishGoal,rankNow,gp,pollPad,tryLane,finishSwitch,get THREE_ok(){return !!renderer},update,start,get mode(){return mode},get lives(){return lives},get wy(){return wy},distM,VMAX,TOL,LAND,get genY(){return genY}};
 })();
 </script>
+<script src="../../common/line-promo/line-sticker-promo.js" data-match="あいつ" data-position="top-right" data-auto-show="false"></script>
+<script>addEventListener('load',()=>{if(window.__dbg&&window.__dbg.syncPromo)window.__dbg.syncPromo();});</script>
 </body>
 </html>
