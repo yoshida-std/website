@@ -1775,7 +1775,7 @@ function signRes_(){
   tex.repeat.set(1/SIGN_COLS,1/SIGN_ROWS);
   const wood=new THREE.MeshLambertMaterial({color:0x8a5a2b});
   signRes={tex,wood,
-    post:new THREE.BoxGeometry(9,44,9),
+    post:new THREE.BoxGeometry(9,1,9), // 高さ1。水面までの長さに合わせて、毎フレーム伸ばす
     frame:new THREE.BoxGeometry(128,128,6),
     face:new THREE.PlaneGeometry(116,116),
     pic:new THREE.PlaneGeometry(108,108),
@@ -1787,7 +1787,8 @@ function buildSign(x){
   const sg=segAtL(NL-1,x);if(!sg)return null;
   const R=signRes_(),g=new THREE.Group();
   g.position.set(x,-gAt(sg,x),laneZ(NL-1)-LANE_D/2-34); // いちばん奥のレーンの、さらに奥
-  for(const sx of [-38,38]){const p=new THREE.Mesh(R.post,R.wood);p.position.set(sx,22,0);g.add(p);}
+  g.userData.gy=gAt(sg,x);g.userData.posts=[];
+  for(const sx of [-38,38]){const p=new THREE.Mesh(R.post,R.wood);p.position.x=sx;g.add(p);g.userData.posts.push(p);}
   const fr=new THREE.Mesh(R.frame,R.wood);fr.position.set(0,108,0);g.add(fr);
   const fc=new THREE.Mesh(R.face,R.faceMat);fc.position.set(0,108,3.2);g.add(fc);
   const pc=new THREE.Mesh(R.pic,R.picMat);pc.position.set(0,108,3.6);g.add(pc);
@@ -1801,6 +1802,10 @@ function updateSigns(lo,hi){
     const x=SIGN_X0+k*SIGN_STEP;if(x>hi||x>last)break;
     if(signs.has(k))continue;
     const g=buildSign(x);if(g)signs.set(k,g);
+  }
+  for(const g of signs.values()){ // 足は、看板の下から水面（の少し下）までのびる
+    const H=60+Math.max(0,wy-g.userData.gy)+14;
+    for(const p of g.userData.posts){p.scale.y=H;p.position.y=60-H/2;}
   }
   if(signRes){const f=Math.floor(performance.now()/1000/SIGN_FRAME_S)%SIGN_N;signRes.tex.offset.set((f%SIGN_COLS)/SIGN_COLS,1-(Math.floor(f/SIGN_COLS)+1)/SIGN_ROWS);}
 }
