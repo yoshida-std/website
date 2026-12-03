@@ -240,6 +240,8 @@ const CREST_DROP=8*D2R;       // 頂上の角の角度の変わり方（これ�
 const GRASS_V=150;            // 草の上で出せる速さ（スピードダウン）
 const BOOST_T=1.6;            // 光る矢印床の加速の長さ（秒）
 const BOOST_K=1.22;           // 加速中は、速さの上限がこの倍になる
+const RECOVER_T=1.4;          // 復帰ダッシュの長さ（秒）
+const RECOVER_V=330;          // 復帰ダッシュの出だしの速さ
 const BOOST_ADD=170;          // 踏んだ瞬間に足される速さ
 const SPRING_VY=550;          // 踏み台で上へ飛ぶ速さ（大ジャンプ。重力を下げたので、高さが同じ約210になるよう 600→550）
 const SPRING_VX_K=1.45;       // 踏み台で、いまの速さの何倍で前へ飛ぶか
@@ -1047,6 +1049,7 @@ function respawn(){
   P.x=cp;const s=segAt(cp);P.y=s?gAt(s,cp):P.gy0;
   Object.assign(P,{a:0,tgt:0,v:0,vx:0,vy:0,st:'ground',blocked:0,gy0:P.y,t:0,boostT:0});
   wy=P.y+WATER_DEPTH;camY=P.y;
+  P.boostT=RECOVER_T;P.v=Math.min(RECOVER_V,VFAST);se('boost');rumble(160,.15,.7);fxBoost(); // 復帰ダッシュ
 }
 // ===== レーンの移動 =====
 function tryLane(dir){
