@@ -2,7 +2,7 @@
 
 スマホ横画面の横スクロールゲーム（**3D・斜め上からの俯瞰視点・4レーン**）。エキサイトバイク風に右へ進む。**3つのルール**（1000m タイムアタック／ひたすら距離／100人レース。下の「ルール」）。主人公は「あいつ」（見た目は Aitsu-bom の `drawHero` と同じ）。
 クレジット：©YoshidaStudio, ©PANICPUMPKIN（タイトル画面）
-リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。まだポートフォリオ（`games.json`）には載せていない（公開前）。
+リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。ポートフォリオ（`games.json`）に公開済み（2026-12-04）。
 
 プッシュ前の確認用 Artifact: `https://claude.ai/artifact/3perkrckymuMuaTszQFGwx`（変更のたびにこの URL を更新する。`logo.png`・`aitsu-help.png`・`bgm.wav`・`sign/`・アイコン類・`manifest.json`・LINE ボタン（`promo/line-sticker-promo.js`＋`promo/sticker-catalog.json`。Artifact 用はスクリプトの `src` を `promo/…` に書き換える）は Artifact の `files` で同じパスに載せる。Artifact 用は `<html>`/`<head>`/`<body>` の外枠と viewport meta を外し、`<script src="three.min.js">` を**中身を直接埋め込んだ `<script>` に置き換えた**版を作って載せる）
 

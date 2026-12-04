@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "aitsu-walk",
+      "title": "あいつが走る！",
+      "description": "地面の角度に合わせて「あいつ」をかたむけて走れ！ぴったり合うほど速い。レーンをかえて穴や壁をよけ、坂の先でジャンプ。1000mタイムアタック・ひたすら距離・100人レースの3ルール。",
+      "path": "../../games/Aitsu-Walk/",
+      "image": "../img/games/aitsu-walk.jpg",
+      "orientation": "landscape",
+      "published": "2026-12-04"
+    },
+    {
       "id": "chibiupa-tank",
       "title": "ちびうぱのエサキャッチ！",
       "description": "水そうを泳いで、落ちてくるエサをパクッ！全10ステージと、どこまで食べられるか競う「とことん」。うんちやヌマエビ、ポンプの水流もあるキャッチゲーム。",
