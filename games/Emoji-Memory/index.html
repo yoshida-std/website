@@ -28,6 +28,13 @@ canvas{touch-action:none}
 .chip.wide{flex:1 1 calc(50% - 6px)}
 .chip.solo{flex:1 1 100%}
 .chip.cmp{grid-template-columns:auto 1fr;grid-template-areas:"nm nm" "av sc";border-radius:16px;padding:3px 8px 3px 6px;row-gap:0}
+.chip .lf{grid-area:lf;font-size:10px;line-height:1;letter-spacing:1px;color:#ff8fb0;white-space:nowrap;overflow:hidden}
+.chip .lf i{font-style:normal;opacity:.35}
+.chip.lifeon{grid-template-areas:"av nm sc" "av lf sc"}
+.chip.cmp.lifeon{grid-template-areas:"nm nm" "av sc" "lf lf"}
+.chip.cmp .lf{text-align:center;margin-top:2px}
+.chip.out{opacity:.4;filter:grayscale(1)}
+.chip.out .nm{text-decoration:line-through}
 .chip.active{background:var(--c);transform:scale(1.04);box-shadow:0 0 14px var(--c)}
 .chip .av{grid-area:av}
 .chip .nm{grid-area:nm;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -83,6 +90,8 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
 .big{display:block;width:100%;margin-top:18px;border:0;border-radius:999px;padding:14px;font-size:20px;font-weight:900;color:#fff;
   background:linear-gradient(180deg,#ff8ab8,#f0457f);box-shadow:0 5px 0 #a4204f,0 8px 18px rgba(0,0,0,.35)}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #a4204f}
+.sub2{font-size:13px;font-weight:700;margin:10px 0 5px}
+.sub2 small{font-weight:400;opacity:.7;font-size:11px}
 .sec{display:block;width:100%;margin-top:10px;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:10px;font-size:15px;font-weight:800;background:rgba(255,255,255,.08)}
 .copy{text-align:center;font-size:11px;opacity:.6;margin:14px 0 0}
 
@@ -128,6 +137,9 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
     <div id="setlist"></div>
     <h2>カードの数</h2>
     <div class="seg" id="pairs"></div>
+    <h2>ルール <small>（オプション）</small></h2>
+    <div id="streakBox"><div class="sub2">れんぞく制限 <small>（ペアをつづけて そろえられる回数。こえたら こうたい）</small></div><div class="seg" id="streak"></div></div>
+    <div class="sub2">ライフ制 <small>（はずすと1つへる。0になるとだつらく）</small></div><div class="seg" id="life"></div>
     <button class="big" id="btnStart">スタート！</button>
     <p class="copy">©YoshidaStudio, ©PANICPUMPKIN</p>
   </div>
@@ -187,7 +199,7 @@ let W=0,H=0,DPR=1;
 
 let setsIndex=[];               // sets.json の sets
 const setMeta={};               // id -> set.json
-let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,sets:[],pairs:8,sound:true};
+let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,streak:2,life:0,sets:[],pairs:8,sound:true};
 const LEVELS=[{name:'よわい',p:.35},{name:'ふつう',p:.7},{name:'つよい',p:1}];
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(cfg));}catch(e){}}
@@ -397,6 +409,14 @@ function renderSetup(){
   const lv=$('#level');lv.innerHTML='';
   LEVELS.forEach((L,k)=>{const b=document.createElement('button');b.textContent=L.name;b.className=k===cfg.level?'on':'';
     b.onclick=()=>{cfg.level=k;save();sfx.tap();renderSetup();};lv.appendChild(b);});
+  // ルール
+  $('#streakBox').classList.toggle('hidden',cfg.n<2);
+  const st=$('#streak');st.innerHTML='';
+  [0,2,3,5].forEach(v=>{const b=document.createElement('button');b.textContent=v?v+'回':'なし';b.className=v===cfg.streak?'on':'';
+    b.onclick=()=>{cfg.streak=v;save();sfx.tap();renderSetup();};st.appendChild(b);});
+  const lf=$('#life');lf.innerHTML='';
+  [0,3,5,7].forEach(v=>{const b=document.createElement('button');b.textContent=v?'ライフ'+v:'なし';b.className=v===cfg.life?'on':'';
+    b.onclick=()=>{cfg.life=v;save();sfx.tap();renderSetup();};lf.appendChild(b);});
   // セット
   const sl=$('#setlist');sl.innerHTML='';
   setsIndex.forEach(s=>{
@@ -462,9 +482,9 @@ async function startGame(){
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     cards.forEach((c,i)=>c.delay=i*.035);
     const players=[];
-    for(let i=0;i<cfg.n;i++)players.push({name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null,cpu:isCpuSlot(i)});
+    for(let i=0;i<cfg.n;i++)players.push({name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null,cpu:isCpuSlot(i),life:cfg.life,out:false});
     G={cards,players,pairs,turn:0,first:null,lock:true,moves:0,found:0,over:false,
-       cpuBusy:false,t0:0,tEnd:0,introEnd:nowS()+cards.length*.035+.5,timer:null,skip:null};
+       opts:{streak:cfg.n>1?cfg.streak:0,life:cfg.life},streak:0,cpuBusy:false,t0:0,tEnd:0,introEnd:nowS()+cards.length*.035+.5,timer:null,skip:null};
     particles=[];
     $('#loading').classList.add('hidden');
     $('#hud').classList.remove('hidden');$('#remain').classList.remove('hidden');
@@ -489,18 +509,23 @@ function buildHud(){
     const c=document.createElement('div');c.className='chip'+(G.players.length===1?' solo':G.players.length===2?' wide':' cmp');c.style.setProperty('--c',p.color);
     const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name;
     const sc=document.createElement('span');sc.className='sc';
+    if(G.opts.life)c.classList.add('lifeon');
+    const lfE=document.createElement('span');lfE.className='lf';p.lfEl=lfE;
     c.append(p.av?avatar(p.av.set,p.av.i,G.players.length>=3?26:32):document.createElement('span'),nm,sc);
+    if(G.opts.life)c.appendChild(lfE);
     box.appendChild(c);p.el=c;p.scEl=sc;
   });
 }
 function updateHud(popIdx){
   G.players.forEach((p,i)=>{
-    p.el.classList.toggle('active',i===G.turn&&!G.over);
+    p.el.classList.toggle('active',i===G.turn&&!G.over&&!p.out);
+    p.el.classList.toggle('out',p.out);
+    if(G.opts.life)p.lfEl.innerHTML='♥'.repeat(Math.max(0,p.life))+'<i>'+'♥'.repeat(G.opts.life-Math.max(0,p.life))+'</i>';
     p.scEl.textContent=G.players.length===1?G.moves+'手':p.score;
     if(i===popIdx){p.scEl.classList.remove('pop');void p.scEl.offsetWidth;p.scEl.classList.add('pop');}
   });
   const left=G.pairs-G.found;
-  $('#remain').textContent='のこり '+left+' ペア';
+  $('#remain').textContent='のこり '+left+' ペア'+(G.opts.streak?'　れんぞく '+G.streak+'/'+G.opts.streak:'');
   const hb=$('#hud').getBoundingClientRect().bottom;
   $('#remain').style.top=(hb+1)+'px';
 }
@@ -564,6 +589,13 @@ function pick(c){
       const p=G.players[G.turn];p.score++;G.found++;sfx.match();
       updateHud(G.turn);
       if(G.found>=G.pairs){finish();return;}
+      G.streak++;
+      if(G.opts.streak&&G.streak>=G.opts.streak){
+        updateHud();banner(G.opts.streak+'れんぞく！ こうたい',p.color);
+        later(1100,()=>{advanceTurn();announceTurn();later(650,()=>{G.lock=false;});});
+        return;
+      }
+      updateHud();
       banner(G.players.length>1?'ペア！ もういちど':'ペア！',p.color);
       later(550,()=>{G.lock=false;});
     });
@@ -572,13 +604,15 @@ function pick(c){
       G.skip=null;if(G.timer){clearTimeout(G.timer);G.timer=null;}
       [a,b].forEach(x=>{x.state='down';flip(x,false);x.shakeT=nowS();});
       sfx.miss();
+      const cur=G.players[G.turn];
+      if(G.opts.life){cur.life--;if(cur.life<=0)cur.out=true;}
+      updateHud();
+      const alive=G.players.filter(p=>!p.out).length;
+      if(cur.out){banner(cur.name+' だつらく…',cur.color);}
+      if(cur.out&&alive<=1){later(1300,()=>finish());return;}
       if(G.players.length>1){
-        later(480,()=>{
-          G.turn=(G.turn+1)%G.players.length;updateHud();
-          banner(G.players[G.turn].name+'の番！',G.players[G.turn].color);sfx.turn();
-          later(650,()=>{G.lock=false;});
-        });
-      }else{updateHud();later(300,()=>{G.lock=false;});}
+        later(cur.out?1250:480,()=>{advanceTurn();announceTurn();later(650,()=>{G.lock=false;});});
+      }else{later(300,()=>{G.lock=false;});}
     };
     G.timer=setTimeout(()=>{G.timer=null;next();},1200);
     later(450,()=>{if(G.timer)G.skip=next;});   // めくり終わってからスキップ可
@@ -615,31 +649,44 @@ function cpuTick(){
   G.cpuBusy=true;const g=G;
   cpuPlay().catch(e=>console.error(e)).finally(()=>{g.cpuBusy=false;});
 }
+function advanceTurn(){
+  const n=G.players.length;let t=G.turn;
+  do{t=(t+1)%n;}while(G.players[t].out&&t!==G.turn);
+  G.turn=t;G.streak=0;
+}
+function announceTurn(){
+  updateHud();
+  banner(G.players[G.turn].name+'の番！',G.players[G.turn].color);sfx.turn();
+}
 function later(ms,f){const g=G;setTimeout(()=>{if(G===g&&!g.over)f();},ms);}
 
 function finish(){
-  G.over=true;G.tEnd=nowS();sfx.win();
-  const ps=G.players.map((p,i)=>({p,i})).sort((a,b)=>b.p.score-a.p.score||a.i-b.i);
-  const top=ps[0].p.score;
-  const winners=ps.filter(x=>x.p.score===top);
+  G.over=true;G.tEnd=nowS();if(G.players.length===1&&G.players[0].out)sfx.miss();else sfx.win();
+  const val=p=>(p.out?0:1000)+p.score;
+  const ps=G.players.map((p,i)=>({p,i})).sort((a,b)=>val(b.p)-val(a.p)||a.i-b.i);
+  const top=val(ps[0].p);
+  const winners=ps.filter(x=>val(x.p)===top);
   const list=$('#resList');list.innerHTML='';
   let rank=0,prev=-1;
   ps.forEach((x,k)=>{
-    if(x.p.score!==prev){rank=k+1;prev=x.p.score;}
-    const li=document.createElement('li');if(x.p.score===top&&G.players.length>1)li.className='win';
+    if(val(x.p)!==prev){rank=k+1;prev=val(x.p);}
+    const li=document.createElement('li');if(val(x.p)===top&&G.players.length>1)li.className='win';
     const rk=document.createElement('span');rk.className='rk';rk.textContent=G.players.length>1?(rank===1?'🏆':rank):'';
     const nm=document.createElement('span');nm.className='nm';nm.textContent=x.p.name;nm.style.color=x.p.color==='#ffb02e'?'#ffd35a':'#fff';
-    const sc=document.createElement('span');sc.className='sc';sc.innerHTML=x.p.score+'<small> ペア</small>';
+    const sc=document.createElement('span');sc.className='sc';sc.innerHTML=x.p.score+'<small> ペア'+(x.p.out?'・だつらく':'')+'</small>';
     li.append(rk,x.p.av?avatar(x.p.av.set,x.p.av.i,34):document.createElement('span'),nm,sc);
     list.appendChild(li);
   });
   const sec=Math.round(G.tEnd-G.t0);
-  if(G.players.length===1){
+  if(G.players.length===1&&G.players[0].out){
+    $('#resTitle').textContent='ゲームオーバー';
+    $('#resSub').textContent='ライフが なくなった… '+G.found+'ペア';
+  }else if(G.players.length===1){
     $('#resTitle').textContent='クリア！';
     $('#resSub').textContent=G.moves+'手　'+Math.floor(sec/60)+'分'+(sec%60)+'秒';
   }else if(winners.length===1){
     $('#resTitle').textContent=winners[0].p.name+'の勝ち！';
-    $('#resSub').textContent='ぜんぶで '+G.moves+' 手';
+    $('#resSub').textContent=G.found<G.pairs?'さいごまで のこった！':'ぜんぶで '+G.moves+' 手';
   }else{
     $('#resTitle').textContent='ひきわけ！';
     $('#resSub').textContent=winners.map(w=>w.p.name).join('・');
