@@ -7,6 +7,14 @@
       "path": "../charip/aitsu/3d/",
       "image": "../img/3d/aitsu.jpg",
       "published": "2026-12-05"
+    },
+    {
+      "id": "aitsu-mob",
+      "title": "あいつモブ（3Dモデル）",
+      "description": "ゲーム「あいつが走る！」の100人レースに出てくる、グレーのあいつ。頭と帽子は「あいつ」と同じで、ブラウザで回して見られ、だれでもダウンロードできます。",
+      "path": "../charip/aitsu/3d/aitsu-mob/",
+      "image": "../img/3d/aitsu-mob.jpg",
+      "published": "2026-12-05"
     }
   ]
 }

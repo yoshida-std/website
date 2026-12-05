@@ -1,6 +1,6 @@
 // あいつの3Dプレビュー。「3Dで見る」を押したときに、Three.js と GLTFLoader などを読みこむ（ページを軽くするため）
 (function(){
-  const box=document.getElementById('viewer'),btn=document.getElementById('v3dStart'),stage=document.getElementById('v3dStage');
+  const box=document.getElementById('viewer'),BASE=(document.getElementById('viewer').dataset.base||''),MODEL=(document.getElementById('viewer').dataset.model||'aitsu.glb'),btn=document.getElementById('v3dStart'),stage=document.getElementById('v3dStage');
   const ui=document.getElementById('v3dUi'),msg=document.getElementById('v3dMsg');
   let started=false;
   function glOk(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(_){return false;}}
@@ -9,7 +9,7 @@
     if(started)return;started=true;btn.disabled=true;btn.textContent='読みこみ中…';
     if(!glOk()){msg.textContent='この端末では3D表示を使えません。ダウンロードしたモデルは、ほかのアプリで見られます。';btn.hidden=true;return;}
     try{
-      await load('lib/three.min.js');await load('lib/GLTFLoader.js');await load('lib/OrbitControls.js');await load('aitsu-face.js');
+      await load(BASE+'lib/three.min.js');await load(BASE+'lib/GLTFLoader.js');await load(BASE+'lib/OrbitControls.js');await load(BASE+'aitsu-face.js');
       init();
     }catch(e){started=false;btn.disabled=false;btn.textContent='3Dで見る';msg.textContent='読みこめませんでした。通信を確かめて、もう一度おしてください。';}
   }
@@ -26,7 +26,7 @@
     controls.update();
     let mixer=null,actions={},cur=null,model=null,eyes=null,hurt=null,face='n';
     const clock=new THREE.Clock();
-    new THREE.GLTFLoader().load('aitsu.glb',(g)=>{
+    new THREE.GLTFLoader().load(MODEL,(g)=>{
       model=g.scene;scene.add(model);
       mixer=new THREE.AnimationMixer(model);
       for(const c of g.animations)actions[c.name]=mixer.clipAction(c);
