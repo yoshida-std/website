@@ -138,6 +138,8 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
     <h2>カードの数</h2>
     <div class="seg" id="pairs"></div>
     <h2>ルール <small>（オプション）</small></h2>
+    <div id="orderBox"><div class="sub2">じゅんばん <small>（スタート時）</small></div><div class="seg" id="shuffle"></div>
+    <div class="sub2">回戦数 <small>（かった人が つぎの回戦で いちばん手）</small></div><div class="seg" id="rounds"></div></div>
     <div id="streakBox"><div class="sub2">れんぞく制限 <small>（ペアをつづけて そろえられる回数。こえたら こうたい）</small></div><div class="seg" id="streak"></div></div>
     <div class="sub2">ライフ制 <small>（はずすと1つへる。0になるとだつらく）</small></div><div class="seg" id="life"></div>
     <button class="big" id="btnStart">スタート！</button>
@@ -199,7 +201,7 @@ let W=0,H=0,DPR=1;
 
 let setsIndex=[];               // sets.json の sets
 const setMeta={};               // id -> set.json
-let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,streak:2,life:0,sets:[],pairs:8,sound:true};
+let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,streak:2,life:0,shuffle:false,rounds:1,sets:[],pairs:8,sound:true};
 const LEVELS=[{name:'よわい',p:.35},{name:'ふつう',p:.7},{name:'つよい',p:1}];
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(cfg));}catch(e){}}
@@ -411,6 +413,13 @@ function renderSetup(){
     b.onclick=()=>{cfg.level=k;save();sfx.tap();renderSetup();};lv.appendChild(b);});
   // ルール
   $('#streakBox').classList.toggle('hidden',cfg.n<2);
+  $('#orderBox').classList.toggle('hidden',cfg.n<2);
+  const sh=$('#shuffle');sh.innerHTML='';
+  [[false,'そのまま'],[true,'シャッフル']].forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.className=v===cfg.shuffle?'on':'';
+    b.onclick=()=>{cfg.shuffle=v;save();sfx.tap();renderSetup();};sh.appendChild(b);});
+  const rd=$('#rounds');rd.innerHTML='';
+  [1,3,5,7].forEach(v=>{const b=document.createElement('button');b.textContent=v+'回戦';b.className=v===cfg.rounds?'on':'';
+    b.onclick=()=>{cfg.rounds=v;save();sfx.tap();renderSetup();};rd.appendChild(b);});
   const st=$('#streak');st.innerHTML='';
   [0,2,3,5].forEach(v=>{const b=document.createElement('button');b.textContent=v?v+'回':'なし';b.className=v===cfg.streak?'on':'';
     b.onclick=()=>{cfg.streak=v;save();sfx.tap();renderSetup();};st.appendChild(b);});
@@ -448,6 +457,7 @@ function renderSetup(){
 
 /* ---------- ゲーム ---------- */
 let G=null;
+let S={rounds:1,round:1,startIdx:0};   // 何回戦か・いま何回戦め・つぎに最初にめくる人
 let particles=[];
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const easeOutBack=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);};
@@ -457,8 +467,9 @@ const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 function isCpuSlot(i){return cfg.n>1&&!!cfg.cpu[i];}
 function pname(i){return (cfg.names[i]||'').trim()||((isCpuSlot(i)?'CPU':'プレイヤー')+(i+1));}
 
-async function startGame(){
+async function startGame(next){
   ensureAudio();
+  const prev=next&&G?G:null;
   $('#setup').classList.add('hidden');$('#result').classList.add('hidden');$('#pause').classList.add('hidden');
   $('#loading').classList.remove('hidden');
   try{
@@ -481,9 +492,18 @@ async function startGame(){
     });
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     cards.forEach((c,i)=>c.delay=i*.035);
-    const players=[];
-    for(let i=0;i<cfg.n;i++)players.push({name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null,cpu:isCpuSlot(i),life:cfg.life,out:false});
-    G={cards,players,pairs,turn:0,first:null,lock:true,moves:0,found:0,over:false,
+    let players;
+    if(prev){   // 同じシリーズの つぎの回戦
+      players=prev.players;
+      players.forEach(p=>{p.score=0;p.life=cfg.life;p.out=false;});
+      S.round++;
+    }else{
+      players=[];
+      for(let i=0;i<cfg.n;i++)players.push({name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null,cpu:isCpuSlot(i),life:cfg.life,out:false,wins:0,total:0});
+      if(cfg.shuffle&&cfg.n>1)for(let i=players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[players[i],players[j]]=[players[j],players[i]];}
+      S={rounds:cfg.n>1?cfg.rounds:1,round:1,startIdx:0};
+    }
+    G={cards,players,pairs,turn:prev?S.startIdx:0,first:null,lock:true,moves:0,found:0,over:false,
        opts:{streak:cfg.n>1?cfg.streak:0,life:cfg.life},streak:0,cpuBusy:false,t0:0,tEnd:0,introEnd:nowS()+cards.length*.035+.5,timer:null,skip:null};
     particles=[];
     $('#loading').classList.add('hidden');
@@ -492,7 +512,8 @@ async function startGame(){
     await sleep(Math.max(300,(G.introEnd-nowS())*1000));
     if(!G||G.over)return;
     G.t0=nowS();
-    banner(G.players[0].name+(G.players.length>1?'の番！':' スタート！'),G.players[0].color);sfx.turn();
+    const sp=G.players[G.turn];
+    banner((S.rounds>1?'第'+S.round+'回戦　':'')+sp.name+(G.players.length>1?'の番！':' スタート！'),sp.color);sfx.turn();
     await sleep(700);
     if(G&&!G.over)G.lock=false;
   }catch(e){
@@ -513,19 +534,20 @@ function buildHud(){
     const lfE=document.createElement('span');lfE.className='lf';p.lfEl=lfE;
     c.append(p.av?avatar(p.av.set,p.av.i,G.players.length>=3?26:32):document.createElement('span'),nm,sc);
     if(G.opts.life)c.appendChild(lfE);
-    box.appendChild(c);p.el=c;p.scEl=sc;
+    box.appendChild(c);p.el=c;p.scEl=sc;p.nmEl=nm;
   });
 }
 function updateHud(popIdx){
   G.players.forEach((p,i)=>{
     p.el.classList.toggle('active',i===G.turn&&!G.over&&!p.out);
     p.el.classList.toggle('out',p.out);
+    p.nmEl.textContent=p.name+(S.rounds>1&&p.wins?' ★'+p.wins:'');
     if(G.opts.life)p.lfEl.innerHTML='♥'.repeat(Math.max(0,p.life))+'<i>'+'♥'.repeat(G.opts.life-Math.max(0,p.life))+'</i>';
     p.scEl.textContent=G.players.length===1?G.moves+'手':p.score;
     if(i===popIdx){p.scEl.classList.remove('pop');void p.scEl.offsetWidth;p.scEl.classList.add('pop');}
   });
   const left=G.pairs-G.found;
-  $('#remain').textContent='のこり '+left+' ペア'+(G.opts.streak?'　れんぞく '+G.streak+'/'+G.opts.streak:'');
+  $('#remain').textContent=(S.rounds>1?'第'+S.round+'/'+S.rounds+'回戦　':'')+'のこり '+left+' ペア'+(G.opts.streak?'　れんぞく '+G.streak+'/'+G.opts.streak:'');
   const hb=$('#hud').getBoundingClientRect().bottom;
   $('#remain').style.top=(hb+1)+'px';
 }
@@ -663,20 +685,40 @@ function later(ms,f){const g=G;setTimeout(()=>{if(G===g&&!g.over)f();},ms);}
 function finish(){
   G.over=true;G.tEnd=nowS();if(G.players.length===1&&G.players[0].out)sfx.miss();else sfx.win();
   const val=p=>(p.out?0:1000)+p.score;
-  const ps=G.players.map((p,i)=>({p,i})).sort((a,b)=>val(b.p)-val(a.p)||a.i-b.i);
-  const top=val(ps[0].p);
-  const winners=ps.filter(x=>val(x.p)===top);
+  const multi=S.rounds>1&&G.players.length>1;
+  // この回戦の順位
+  const rs=G.players.map((p,i)=>({p,i})).sort((a,b)=>val(b.p)-val(a.p)||a.i-b.i);
+  const rtop=val(rs[0].p);
+  const winners=rs.filter(x=>val(x.p)===rtop);
+  if(multi){
+    winners.forEach(w=>w.p.wins++);
+    G.players.forEach(p=>p.total+=p.score);
+    S.startIdx=G.players.indexOf(winners[0].p);   // かった人が つぎの回戦で いちばん手
+  }
+  const last=!multi||S.round>=S.rounds;
+  updateHud();
+  G.nextRound=multi&&!last;
+  // 表に出す行
+  let items;
+  if(multi&&last){
+    const k=p=>p.wins*1000+p.total;
+    items=G.players.map((p,i)=>({p,i,key:k(p),big:p.wins,small:' 勝　(ペア合計 '+p.total+')'})).sort((a,b)=>b.key-a.key||a.i-b.i);
+  }else{
+    items=rs.map(x=>({p:x.p,key:val(x.p),big:x.p.score,small:' ペア'+(x.p.out?'・だつらく':'')+(multi?'　★'+x.p.wins:'')}));
+  }
+  const top=items[0].key;
   const list=$('#resList');list.innerHTML='';
   let rank=0,prev=-1;
-  ps.forEach((x,k)=>{
-    if(val(x.p)!==prev){rank=k+1;prev=val(x.p);}
-    const li=document.createElement('li');if(val(x.p)===top&&G.players.length>1)li.className='win';
+  items.forEach((x,k)=>{
+    if(x.key!==prev){rank=k+1;prev=x.key;}
+    const li=document.createElement('li');if(x.key===top&&G.players.length>1)li.className='win';
     const rk=document.createElement('span');rk.className='rk';rk.textContent=G.players.length>1?(rank===1?'🏆':rank):'';
     const nm=document.createElement('span');nm.className='nm';nm.textContent=x.p.name;nm.style.color=x.p.color==='#ffb02e'?'#ffd35a':'#fff';
-    const sc=document.createElement('span');sc.className='sc';sc.innerHTML=x.p.score+'<small> ペア'+(x.p.out?'・だつらく':'')+'</small>';
+    const sc=document.createElement('span');sc.className='sc';sc.innerHTML=x.big+'<small>'+x.small+'</small>';
     li.append(rk,x.p.av?avatar(x.p.av.set,x.p.av.i,34):document.createElement('span'),nm,sc);
     list.appendChild(li);
   });
+  const champs=items.filter(x=>x.key===top);
   const sec=Math.round(G.tEnd-G.t0);
   if(G.players.length===1&&G.players[0].out){
     $('#resTitle').textContent='ゲームオーバー';
@@ -684,6 +726,12 @@ function finish(){
   }else if(G.players.length===1){
     $('#resTitle').textContent='クリア！';
     $('#resSub').textContent=G.moves+'手　'+Math.floor(sec/60)+'分'+(sec%60)+'秒';
+  }else if(multi&&last){
+    $('#resTitle').textContent=champs.length===1?champs[0].p.name+'の優勝！':'ひきわけ！';
+    $('#resSub').textContent=champs.length===1?S.rounds+'回戦 おわり':champs.map(w=>w.p.name).join('・');
+  }else if(multi){
+    $('#resTitle').textContent='第'+S.round+'回戦　'+(winners.length===1?winners[0].p.name+'の勝ち！':'ひきわけ！');
+    $('#resSub').textContent='つぎは '+G.players[S.startIdx].name+' から';
   }else if(winners.length===1){
     $('#resTitle').textContent=winners[0].p.name+'の勝ち！';
     $('#resSub').textContent=G.found<G.pairs?'さいごまで のこった！':'ぜんぶで '+G.moves+' 手';
@@ -691,9 +739,10 @@ function finish(){
     $('#resTitle').textContent='ひきわけ！';
     $('#resSub').textContent=winners.map(w=>w.p.name).join('・');
   }
+  $('#btnAgain').textContent=G.nextRound?'つぎの回戦へ':'もういちど';
   setTimeout(()=>{if(!G||!G.over)return;
     $('#result').classList.remove('hidden');
-    const col=winners[0].p.rgb;
+    const col=champs[0].p.rgb;
     for(let k=0;k<5;k++)setTimeout(()=>{if(G&&G.over){burst(W*(.15+.175*k),H*.25,[1,.85,.35],26);burst(W*(.15+.175*k),H*.4,col,18);}},k*160);
   },900);
 }
@@ -708,7 +757,7 @@ function burst(x,y,rgb,n){
 
 /* ---------- ボタン ---------- */
 $('#btnStart').onclick=()=>{startGame();};
-$('#btnAgain').onclick=()=>{ensureAudio();sfx.tap();resetGame();startGame();};
+$('#btnAgain').onclick=()=>{ensureAudio();sfx.tap();if(G&&G.nextRound){startGame(true);}else{resetGame();startGame();}};
 $('#btnRestart').onclick=()=>{sfx.tap();resetGame();startGame();};
 function toSetup(){resetGame();$('#result').classList.add('hidden');$('#pause').classList.add('hidden');
   $('#hud').classList.add('hidden');$('#remain').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();}
