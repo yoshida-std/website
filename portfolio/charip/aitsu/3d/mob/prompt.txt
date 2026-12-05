@@ -1,0 +1,28 @@
+Three.js（r128）で作ったブラウザゲームに、3Dモデル「あいつモブ」（ゲーム「あいつが走る！」の100人レースに出てくる、グレーの「あいつ」）を取り込んでください。ビルドなし、index.html 1枚で動くゲームです。
+
+【用意するファイル（ダウンロードして、ゲームのフォルダに置く）】
+- mob.glb … あいつモブのモデル（https://yoshida-std.github.io/website/portfolio/charip/aitsu/3d/mob/mob.glb）
+- GLTFLoader.js … https://yoshida-std.github.io/website/portfolio/charip/aitsu/3d/lib/GLTFLoader.js（Three.js r128 用。three.min.js のあとに <script> で読む）
+- aitsu-face.js … https://yoshida-std.github.io/website/portfolio/charip/aitsu/3d/aitsu-face.js（頭をカメラへ向ける部品。three.min.js のあとに <script> で読む）
+
+【読み込み】
+- GLTFLoader で mob.glb を読み、scene.add(gltf.scene)。非同期なので、読み込みが終わってから使う。
+- ゲームを file:// で開かないこと（python3 -m http.server などで配信して確認する）。
+
+【モデルの仕様】
+- 単位は無し。足もとが原点（y=0）、高さは約62。上が +Y。体の前（顔・目・帽子のつばが向く側）が +Z。
+- いちばん外のノード「AitsuMob」（gltf.scene.children[0]）に、位置・回転・大きさをつける。中の「model」は触らない。向きを変えるときは AitsuMob の rotation.y を回す（回さなければ +Z 向き。横向きのゲームで右へ走らせるなら rotation.y = +π/2、左なら -π/2）。
+- 部品（ノード名）: body（体の下半分）／limbs の中に armL・armR（腕。肩が支点）と legL・legR（足。つけねが支点）／head の中に headSkin（顔）・hat（帽子。中に capDome・brim・capButton）・eyeL・eyeR（目。黒い楕円の点）。armL・legL は、正面から見て画面の左がわ。
+- 頭（head）は体と別の部品。カメラからの向きに合わせて、毎フレーム head.rotation.y だけを変える。これは aitsu-face.js がやってくれるので、レンダリングの直前に毎フレーム AitsuFace.update(AitsuMob, camera) を呼ぶ（AitsuMob は上の「AitsuMob」ノード、clone した体にもそれぞれ呼ぶ）。体の向きがカメラからおよそ95°までは、頭（目・帽子）はカメラのほうを向く（頭・帽子の形は、ゲームと同じで、少し右（画面の右）へ傾いている＝これが「正面」。体が正面を向いていても、頭は右向きに見える）。後ろ向き（150°より後ろ）は、体といっしょに後ろを向き、目（eyeL・eyeR）は消える（後ろ向きは、正面の向きを反転しただけ）。横から見るゲームでも、頭は画面のほう（カメラ）を向いたままになる。
+- 手足を自分で動かすなら: legL・legR は rotation.z をふる（±0.8 rad ほど）。armL・armR は rotation を (∓0.42, 0, ふり) にする（armL が -0.42、armR が +0.42）。アニメ「run」「idle」を使うなら、自分で動かさなくてよい。
+- アニメ: 「run」（0.6秒のくり返し）と「idle」（2.8秒のくり返し）が入っている。THREE.AnimationMixer(gltf.scene) と gltf.animations で再生し、毎フレーム mixer.update(dt)。走る速さに合わせるなら action.timeScale を変える。
+- 材質（MeshStandardMaterial、両面）: 体 mobBody（#999a9e）／帽子 mobHat（#bcbcc2）／手足 mobLimb（#969698）／目 mobEye（#14141a）。ゲームでは100人ぶんの灰色を少しずつ変えている。色を変えるなら、材質の color だけを変える。ライトは AmbientLight と DirectionalLight を置くとよい。
+
+【やってほしいこと】
+（ここに、ゲームでの使い方を書く。例：プレイヤーのキャラを、このモデルに置きかえる／走るときは run、止まっているときは idle を再生する、など）
+
+【守ること】
+- モデルの形・帽子・顔は直さない。head の向きは aitsu-face.js にまかせる（head.rotation を自分で書かない）。目を消すのも同じ部品が行う（eyeL・eyeR の visible を自分で触らない）。
+- 同じモデルを何体も出すときは、gltf.scene.clone(true) を使う（ジオメトリと材質は共有される。1体ずつ色を変えたいときは、材質を material.clone() してから color を変える）。
+- スマホ向けのゲームなら、ダブルタップ拡大・ピンチ・スクロール・長押しの抑止を入れる。
+- 動作確認は、スマホ幅で Playwright などで行い、表示・向き・アニメを確かめる。

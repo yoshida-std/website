@@ -48,7 +48,7 @@ const PAGES = [
     file: "ogp-3d.jpg",
     title: ["3Dモデル"],
     sub: "回して見て、ダウンロード",
-    tiles: ["3d/aitsu.jpg"],
+    tiles: ["3d/aitsu.jpg", "3d/mob.jpg"],
   },
 ];
 
