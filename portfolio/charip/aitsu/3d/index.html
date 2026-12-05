@@ -92,6 +92,7 @@
       <div class="grp"><span class="lbl">ポーズ</span><button class="m3-btn" type="button" data-pose="idle" aria-pressed="true">待つ</button><button class="m3-btn" type="button" data-pose="run" aria-pressed="false">走る</button></div>
       <div class="grp"><span class="lbl">目</span><button class="m3-btn" type="button" data-face="n" aria-pressed="true">ふつう</button><button class="m3-btn" type="button" data-face="h" aria-pressed="false">やられ</button></div>
       <div class="grp"><button class="m3-btn" type="button" data-spin aria-pressed="true">自動で回す</button></div>
+      <div class="grp"><label class="lbl" for="turn">体の向き</label><input id="turn" type="range" min="-180" max="180" step="5" value="0" data-turn style="width:140px"><span class="lbl" data-turnval style="min-width:3.5em">0°</span></div>
     </div>
     <p class="m3-msg" id="v3dMsg">ドラッグで回転、ピンチ（マウスはホイール）で拡大・縮小できます。</p>
   </section>
@@ -99,6 +100,7 @@
   <h2>ダウンロード</h2>
   <div class="m3-dl">
     <a class="m3-btn main" href="aitsu.glb" download>aitsu.glb（約410KB）</a>
+    <a class="m3-btn" href="aitsu-face.js" download>aitsu-face.js（頭の向き）</a>
     <a class="m3-btn" href="eye-hurt-left.png" download>やられ目（左）</a>
     <a class="m3-btn" href="eye-hurt-right.png" download>やられ目（右）</a>
   </div>
@@ -107,10 +109,10 @@
   <h2>モデルの仕様</h2>
   <table class="m3-spec">
     <tr><th>形式</th><td>glTF 2.0（.glb）。ポーズ用のアニメ「run」「idle」入り</td></tr>
-    <tr><th>向き・大きさ</th><td>足もとが原点、上が +Y、顔は +Z 向き、走る向きは +X。高さは約62（単位なし）</td></tr>
-    <tr><th>部品の名前</th><td>body／armL・armR／legL・legR／head／hat／capDome／brim／capButton／eyeL・eyeR</td></tr>
+    <tr><th>向き・大きさ</th><td>足もとが原点、上が +Y、体の前は +Z。高さは約62（単位なし）</td></tr>
+    <tr><th>部品の名前</th><td>body／limbs（armL・armR／legL・legR）／head（headSkin・hat・eyeL・eyeR）。左右は、正面から見た画面の左右</td></tr>
     <tr><th>材質</th><td>体・帽子は白（両面）。目は光の影響を受けない板で、絵を差しかえられます</td></tr>
-    <tr><th>動かし方</th><td>手足は、肩・つけねの部品を回します（指示文にくわしく書いてあります）</td></tr>
+    <tr><th>動かし方</th><td>手足は、肩・つけねの部品を回します。頭（顔・帽子）は、体が向きをかえてもカメラのほうを向き続けます（後ろ向きだけは、体といっしょに後ろを向いて、目が消えます）。この動きは付属の <code>aitsu-face.js</code> が行います</td></tr>
   </table>
 
   <h2>ゲームに取り込む AI指示文</h2>
@@ -121,6 +123,7 @@
 【用意するファイル（ダウンロードして、ゲームのフォルダに置く）】
 - aitsu.glb … あいつのモデル（https://yoshida-std.github.io/website/portfolio/charip/aitsu/3d/aitsu.glb）
 - GLTFLoader.js … https://yoshida-std.github.io/website/portfolio/charip/aitsu/3d/lib/GLTFLoader.js（Three.js r128 用。three.min.js のあとに &lt;script&gt; で読む）
+- aitsu-face.js … https://yoshida-std.github.io/website/portfolio/charip/aitsu/3d/aitsu-face.js（頭をカメラへ向ける部品。three.min.js のあとに &lt;script&gt; で読む）
 - eye-hurt-left.png / eye-hurt-right.png … やられ顔（＞ ＜）の目の絵（使うときだけ）
 
 【読み込み】
@@ -128,10 +131,11 @@
 - ゲームを file:// で開かないこと（python3 -m http.server などで配信して確認する）。
 
 【モデルの仕様】
-- 単位は無し。足もとが原点（y=0）、高さは約62。上が +Y。顔（目・帽子のつば）が向いているのが +Z。体が走る向き（横向きのランナーとして見たときの進む向き）は +X（顔がこちらを向いたまま、横から見て右へ走る）。
-- いちばん外のノード「Aitsu」（gltf.scene.children[0]）に、位置・回転・大きさをつける。中の「model」は触らない。進む向きを変えるときは、Aitsu の rotation.y を回す。
-- 部品（ノード名）: body（体）／armL・armR（腕。肩が支点）／legL・legR（足。つけねが支点）／head（目をのせた頭）／hat（帽子）／capDome（帽子のドーム）／brim（つば）／capButton（てっぺんのボタン）／eyeL・eyeR（目の板）。
-- 手足の動かし方: legL・legR は rotation.z をふる（±0.8 rad ほど）。armL・armR は rotation を (±0.42, 0, ふり) にする（armL が +0.42、armR が -0.42）。
+- 単位は無し。足もとが原点（y=0）、高さは約62。上が +Y。体の前（顔・目・帽子のつばが向く側）が +Z。
+- いちばん外のノード「Aitsu」（gltf.scene.children[0]）に、位置・回転・大きさをつける。中の「model」は触らない。向きを変えるときは Aitsu の rotation.y を回す（回さなければ +Z 向き。横向きのゲームで右へ走らせるなら rotation.y = +π/2、左なら -π/2）。
+- 部品（ノード名）: body（体の下半分）／limbs の中に armL・armR（腕。肩が支点）と legL・legR（足。つけねが支点）／head の中に headSkin（顔）・hat（帽子。中に capDome・brim・capButton）・eyeL・eyeR（目の板）。armL・legL は、正面から見て画面の左がわ。
+- 頭（head）は体と別の部品。カメラからの向きに合わせて、毎フレーム head.rotation.y だけを変える。これは aitsu-face.js がやってくれるので、レンダリングの直前に毎フレーム AitsuFace.update(Aitsu, camera) を呼ぶ（Aitsu は上の「Aitsu」ノード、clone した体にもそれぞれ呼ぶ）。体の向きがカメラからおよそ95°までは、頭（目・帽子）はカメラのほうを向く。後ろ向き（150°より後ろ）は、体といっしょに後ろを向き、目（eyeL・eyeR）は消える（後ろ向きは、正面の向きを反転しただけ）。横から見るゲームでも、頭は画面のほう（カメラ）を向いたままになる。
+- 手足を自分で動かすなら: legL・legR は rotation.z をふる（±0.8 rad ほど）。armL・armR は rotation を (∓0.42, 0, ふり) にする（armL が -0.42、armR が +0.42）。アニメ「run」「idle」を使うなら、自分で動かさなくてよい。
 - アニメ: 「run」（0.6秒のくり返し）と「idle」（2.8秒のくり返し）が入っている。THREE.AnimationMixer(gltf.scene) と gltf.animations で再生し、毎フレーム mixer.update(dt)。走る速さに合わせるなら action.timeScale を変える。
 - 材質: 体・帽子は MeshStandardMaterial の白（#f4f4f2、両面）。目は光の影響を受けない板（KHR_materials_unlit）。ライトは AmbientLight と DirectionalLight を置くとよい。
 - 目をやられ顔に替える: eyeL.material.map と eyeR.material.map を、TextureLoader で読んだ eye-hurt-left.png / eye-hurt-right.png に差しかえ、texture.flipY=false にして material.needsUpdate=true。
@@ -140,7 +144,7 @@
 （ここに、ゲームでの使い方を書く。例：プレイヤーのキャラを、このモデルに置きかえる／走るときは run、止まっているときは idle を再生する、など）
 
 【守ること】
-- モデルの形・帽子・顔は直さない。色を変えるときは、材質の color だけを変える（複数体出すときは、material.clone() してから）。
+- モデルの形・帽子・顔は直さない。head の向きは aitsu-face.js にまかせる（head.rotation を自分で書かない）。目を消すのも同じ部品が行う（eyeL・eyeR の visible を自分で触らない）。色を変えるときは、材質の color だけを変える（複数体出すときは、material.clone() してから）。
 - 同じモデルを何体も出すときは、gltf.scene.clone(true) を使う（ジオメトリは共有される）。
 - スマホ向けのゲームなら、ダブルタップ拡大・ピンチ・スクロール・長押しの抑止を入れる。
 - 動作確認は、スマホ幅で Playwright などで行い、表示・向き・アニメを確かめる。

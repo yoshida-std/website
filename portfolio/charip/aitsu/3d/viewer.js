@@ -9,7 +9,7 @@
     if(started)return;started=true;btn.disabled=true;btn.textContent='読みこみ中…';
     if(!glOk()){msg.textContent='この端末では3D表示を使えません。ダウンロードしたモデルは、ほかのアプリで見られます。';btn.hidden=true;return;}
     try{
-      await load('lib/three.min.js');await load('lib/GLTFLoader.js');await load('lib/OrbitControls.js');
+      await load('lib/three.min.js');await load('lib/GLTFLoader.js');await load('lib/OrbitControls.js');await load('aitsu-face.js');
       init();
     }catch(e){started=false;btn.disabled=false;btn.textContent='3Dで見る';msg.textContent='読みこめませんでした。通信を確かめて、もう一度おしてください。';}
   }
@@ -51,7 +51,9 @@
     const spin=ui.querySelector('[data-spin]');spin.onclick=()=>{controls.autoRotate=!controls.autoRotate;spin.setAttribute('aria-pressed',controls.autoRotate);};
     let vis=true;new IntersectionObserver(es=>{vis=es[0].isIntersecting;}).observe(stage);
     new ResizeObserver(()=>{renderer.setSize(W(),H());camera.aspect=W()/H();camera.updateProjectionMatrix();}).observe(stage);
-    renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());if(!vis)return;if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera);});
+    const turn=ui.querySelector('[data-turn]'),turnVal=ui.querySelector('[data-turnval]');
+    if(turn)turn.oninput=()=>{if(model)model.rotation.y=turn.value*Math.PI/180;turnVal.textContent=turn.value+'°';};
+    renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());if(!vis)return;if(mixer)mixer.update(dt);controls.update();if(model)AitsuFace.update(model,camera);renderer.render(scene,camera);});
     window.__v3d={scene,camera,controls,play,setFace,get model(){return model;}};
   }
   btn.onclick=start;
