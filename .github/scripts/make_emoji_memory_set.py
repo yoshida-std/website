@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LINE絵文字（APNG / GIF / 静止画）を、えもじしんけいすいじゃく用の「セット」に変換する。
+"""LINE絵文字（APNG / GIF / 静止画）を、絵文字あわせ用の「セット」に変換する。
 
 使い方:
   python3 -I .github/scripts/make_emoji_memory_set.py --src <絵文字の画像が入ったフォルダ> --id chibiupa --name ちびうぱ
