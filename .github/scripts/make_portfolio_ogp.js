@@ -8,7 +8,7 @@
  * 必要なもの: Playwright（chromium）と、見出しのフォント @fontsource/noto-sans-jp
  *   npm install playwright @fontsource/noto-sans-jp   （別の場所に入れたなら NODE_PATH でその node_modules を指す）
  *
- * 出力: portfolio/img/ogp.jpg（トップ。ヘッダー画像）と ogp-line.jpg / ogp-games.jpg / ogp-charip.jpg / ogp-famicom.jpg。
+ * 出力: portfolio/img/ogp.jpg（トップ。ヘッダー画像）と ogp-line.jpg / ogp-games.jpg / ogp-charip.jpg / ogp-famicom.jpg / ogp-3d.jpg。
  * 青い地・左にロボット・右に見出し（とサムネイル）という共通のデザイン。
  * 一覧ページを足したときは、下の PAGES に1つ足して作り直し、そのページの og:image に指定する。
  */
@@ -43,6 +43,12 @@ const PAGES = [
     titleSize: 68,
     sub: "実機で動く ROM を配布中",
     tiles: ["famicom/horihori.jpg"],
+  },
+  {
+    file: "ogp-3d.jpg",
+    title: ["3Dモデル"],
+    sub: "回して見て、ダウンロード",
+    tiles: ["3d/aitsu.jpg"],
   },
 ];
 
