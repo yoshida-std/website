@@ -2,7 +2,7 @@
 """LINE絵文字（APNG / GIF / 静止画）を、絵文字あわせ用の「セット」に変換する。
 
 使い方:
-  python3 -I .github/scripts/make_emoji_memory_set.py --src <絵文字の画像が入ったフォルダ> --id chibiupa --name ちびうぱ
+  python3 -I .github/scripts/make_emoji_memory_set.py --src <絵文字の画像が入ったフォルダ> --id chibiupa --name "【めちゃ動く】ちびうぱ vol.2 冬と日常"（--name は実際に販売している商品名）
 
 出力（games/Emoji-Memory/sets/<id>/）:
   001.webp ...  1つの絵文字の全コマを格子に並べたスプライトシート
