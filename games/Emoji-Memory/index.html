@@ -140,6 +140,7 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
     <h2>ルール <small>（オプション）</small></h2>
     <div id="orderBox"><div class="sub2">じゅんばん <small>（スタート時）</small></div><div class="seg" id="shuffle"></div>
     <div class="sub2">回戦数 <small>（かった人が つぎの回戦で いちばん手）</small></div><div class="seg" id="rounds"></div></div>
+    <div class="sub2">カードの ならび</div><div class="seg" id="messy"></div>
     <div id="streakBox"><div class="sub2">れんぞく制限 <small>（ペアをつづけて そろえられる回数。こえたら こうたい）</small></div><div class="seg" id="streak"></div></div>
     <div class="sub2">ライフ制 <small>（はずすと1つへる。0になるとだつらく）</small></div><div class="seg" id="life"></div>
     <button class="big" id="btnStart">スタート！</button>
@@ -201,7 +202,7 @@ let W=0,H=0,DPR=1;
 
 let setsIndex=[];               // sets.json の sets
 const setMeta={};               // id -> set.json
-let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,streak:2,life:0,shuffle:false,rounds:1,sets:[],pairs:8,sound:true};
+let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,streak:2,life:0,messy:false,shuffle:false,rounds:1,sets:[],pairs:8,sound:true};
 const LEVELS=[{name:'よわい',p:.35},{name:'ふつう',p:.7},{name:'つよい',p:1}];
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(cfg));}catch(e){}}
@@ -270,7 +271,7 @@ void main(){
 // カード
 const cardP=compile(`
 attribute vec2 a_pos;
-uniform vec2 u_res,u_center,u_size;uniform float u_angle,u_scale;
+uniform vec2 u_res,u_center,u_size;uniform float u_angle,u_scale,u_rot;
 varying vec2 v_px;varying float v_cos;
 void main(){
   v_px=a_pos*u_size;
@@ -278,7 +279,8 @@ void main(){
   vec2 q=v_px*u_scale;
   float z=q.x*sa;
   float f=1100./(1100.-z);
-  vec2 s=u_center+vec2(q.x*ca*f,q.y*f);
+  float cr=cos(u_rot),sr=sin(u_rot);
+  vec2 s=u_center+mat2(cr,sr,-sr,cr)*vec2(q.x*ca*f,q.y*f);
   gl_Position=vec4(s.x/u_res.x*2.-1.,1.-s.y/u_res.y*2.,0.,1.);
   v_cos=ca;
 }`,`
@@ -412,6 +414,9 @@ function renderSetup(){
   LEVELS.forEach((L,k)=>{const b=document.createElement('button');b.textContent=L.name;b.className=k===cfg.level?'on':'';
     b.onclick=()=>{cfg.level=k;save();sfx.tap();renderSetup();};lv.appendChild(b);});
   // ルール
+  const ms=$('#messy');ms.innerHTML='';
+  [[false,'せいれつ'],[true,'ばらばら']].forEach(([v,t])=>{const b=document.createElement('button');b.innerHTML=t+'<small>'+(v?'すこし曲がる':'きちんと')+'</small>';b.className=v===cfg.messy?'on':'';
+    b.onclick=()=>{cfg.messy=v;save();sfx.tap();renderSetup();};ms.appendChild(b);});
   $('#streakBox').classList.toggle('hidden',cfg.n<2);
   $('#orderBox').classList.toggle('hidden',cfg.n<2);
   const sh=$('#shuffle');sh.innerHTML='';
@@ -488,7 +493,8 @@ async function startGame(next){
     chosen.forEach((c,k)=>{
       for(let r=0;r<2;r++)cards.push({pair:k,em:c.e,m:c.m,tex:texs[k],
         total:c.e.d.reduce((a,b)=>a+b,0),state:'down',a0:0,a1:0,t0:-9,dur:.4,angle:0,
-        upAt:0,shakeT:-9,matchT:-9,owner:-1,delay:0,x:0,y:0,w:0,h:0});
+        upAt:0,shakeT:-9,matchT:-9,owner:-1,delay:0,x:0,y:0,w:0,h:0,
+        rot:0,jx:Math.random()*2-1,jy:Math.random()*2-1,jr:Math.random()*2-1});
     });
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     cards.forEach((c,i)=>c.delay=i*.035);
@@ -504,7 +510,7 @@ async function startGame(next){
       S={rounds:cfg.n>1?cfg.rounds:1,round:1,startIdx:0};
     }
     G={cards,players,pairs,turn:prev?S.startIdx:0,first:null,lock:true,moves:0,found:0,over:false,
-       opts:{streak:cfg.n>1?cfg.streak:0,life:cfg.life},streak:0,cpuBusy:false,t0:0,tEnd:0,introEnd:nowS()+cards.length*.035+.5,timer:null,skip:null};
+       opts:{streak:cfg.n>1?cfg.streak:0,life:cfg.life,messy:cfg.messy},streak:0,cpuBusy:false,t0:0,tEnd:0,introEnd:nowS()+cards.length*.035+.5,timer:null,skip:null};
     particles=[];
     $('#loading').classList.add('hidden');
     $('#hud').classList.remove('hidden');$('#remain').classList.remove('hidden');
@@ -562,7 +568,7 @@ function layoutBoard(){
   const hb=$('#hud').getBoundingClientRect().bottom+16;
   const sb=$('#safeB').getBoundingClientRect().height;
   const availW=W-24,top=hb+6,availH=H-top-sb-14;
-  const gap=Math.max(6,Math.min(12,W*.022));
+  const gap=Math.max(6,Math.min(12,W*.022))+(G.opts.messy?5:0);
   let best=null;
   for(let cols=2;cols<=8;cols++){
     const rows=Math.ceil(n/cols);
@@ -577,6 +583,8 @@ function layoutBoard(){
     const cnt=r===rows-1?n-(rows-1)*cols:cols;
     const rw=cnt*w+(cnt-1)*gap;
     c.w=w;c.h=h;c.x=(W-rw)/2+k*(w+gap)+w/2;c.y=y0+r*(h+gap)+h/2;
+    c.rot=0;
+    if(G.opts.messy){c.x+=c.jx*4;c.y+=c.jy*4;c.rot=c.jr*.09;}   // すこしずれて、すこし曲がる（最大およそ5度）
   });
 }
 
@@ -586,7 +594,9 @@ function flip(c,up){
 }
 function hit(x,y){
   for(const c of G.cards){
-    if(Math.abs(x-c.x)<=c.w/2&&Math.abs(y-c.y)<=c.h/2)return c;
+    const dx=x-c.x,dy=y-c.y,cr=Math.cos(c.rot),sr=Math.sin(c.rot);
+    const lx=dx*cr+dy*sr,ly=-dx*sr+dy*cr;
+    if(Math.abs(lx)<=c.w/2&&Math.abs(ly)<=c.h/2)return c;
   }
   return null;
 }
@@ -823,7 +833,7 @@ function draw(now){
     gl.uniform1f(u.u_mode,1);gl.uniform1f(u.u_radius,12);
     G.cards.forEach((c,i)=>{const P=poses[i];if(!P)return;
       gl.uniform2f(u.u_core,c.w/2,c.h/2);gl.uniform2f(u.u_center,c.x+P.ox,c.y+P.oy+7);
-      gl.uniform1f(u.u_angle,c.angle);gl.uniform1f(u.u_scale,P.sc);gl.uniform2f(u.u_size,c.w+60,c.h+60);
+      gl.uniform1f(u.u_angle,c.angle);gl.uniform1f(u.u_scale,P.sc);gl.uniform1f(u.u_rot,c.rot);gl.uniform2f(u.u_size,c.w+60,c.h+60);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);});
     // カード
     gl.uniform1f(u.u_mode,0);
@@ -832,7 +842,7 @@ function draw(now){
     for(const i of order){
       const c=G.cards[i],P=poses[i];if(!P)continue;
       gl.uniform2f(u.u_core,c.w/2,c.h/2);gl.uniform1f(u.u_radius,Math.min(c.w,c.h)*.16);
-      gl.uniform2f(u.u_center,c.x+P.ox,c.y+P.oy);gl.uniform1f(u.u_angle,c.angle);gl.uniform1f(u.u_scale,P.sc);
+      gl.uniform2f(u.u_center,c.x+P.ox,c.y+P.oy);gl.uniform1f(u.u_angle,c.angle);gl.uniform1f(u.u_scale,P.sc);gl.uniform1f(u.u_rot,c.rot);
       gl.uniform2f(u.u_size,c.w,c.h);
       // 絵
       const e=c.em,fi=c.angle>1.2?frameOf(c,now):0;
