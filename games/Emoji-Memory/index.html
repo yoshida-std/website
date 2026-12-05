@@ -67,6 +67,8 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
 .names{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .nrow{display:flex;align-items:center;gap:8px}
 .nrow i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 8px var(--c)}
+.ctog{flex:none;width:44px;height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);font-size:20px;line-height:1;padding:0}
+.ctog.on{background:#3aa0ff;border-color:#fff}
 .nrow input{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:700;padding:8px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;
   -webkit-user-select:text;user-select:text;outline:none}
 .nrow input:focus{border-color:#ffd35a}
@@ -121,6 +123,7 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
     <h2>あそぶ人数</h2>
     <div class="seg" id="pcount"></div>
     <div class="names" id="names"></div>
+    <div id="levelBox" class="hidden"><h2>CPUのつよさ</h2><div class="seg" id="level"></div></div>
     <h2>えもじセット <small>（えらんだセットからランダムで出ます）</small></h2>
     <div id="setlist"></div>
     <h2>カードの数</h2>
@@ -184,7 +187,8 @@ let W=0,H=0,DPR=1;
 
 let setsIndex=[];               // sets.json の sets
 const setMeta={};               // id -> set.json
-let cfg={n:2,names:['','','','','',''],sets:[],pairs:8,sound:true};
+let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,sets:[],pairs:8,sound:true};
+const LEVELS=[{name:'よわい',p:.35},{name:'ふつう',p:.7},{name:'つよい',p:1}];
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(cfg));}catch(e){}}
 
@@ -375,12 +379,24 @@ function renderSetup(){
   const nm=$('#names');nm.innerHTML='';
   for(let i=0;i<cfg.n;i++){
     const r=document.createElement('div');r.className='nrow';r.style.setProperty('--c',COLORS[i]);
-    const inp=document.createElement('input');inp.maxLength=8;inp.placeholder='プレイヤー'+(i+1);inp.value=cfg.names[i]||'';
+    const inp=document.createElement('input');inp.maxLength=8;inp.placeholder=(isCpuSlot(i)?'CPU':'プレイヤー')+(i+1);inp.value=cfg.names[i]||'';
     inp.setAttribute('enterkeyhint','done');
     inp.oninput=()=>{cfg.names[i]=inp.value;save();};
     inp.onkeydown=e=>{if(e.key==='Enter')inp.blur();};
-    r.appendChild(document.createElement('i'));r.appendChild(inp);nm.appendChild(r);
+    r.appendChild(document.createElement('i'));
+    if(cfg.n>1){
+      const t=document.createElement('button');t.className='ctog'+(cfg.cpu[i]?' on':'');t.textContent=cfg.cpu[i]?'🤖':'👤';
+      t.setAttribute('aria-label',cfg.cpu[i]?'CPU':'人');
+      t.onclick=()=>{cfg.cpu[i]=!cfg.cpu[i];save();sfx.tap();renderSetup();};r.appendChild(t);
+    }
+    r.appendChild(inp);nm.appendChild(r);
   }
+  // CPUのつよさ
+  const anyCpu=cfg.n>1&&cfg.cpu.slice(0,cfg.n).some(Boolean);
+  $('#levelBox').classList.toggle('hidden',!anyCpu);
+  const lv=$('#level');lv.innerHTML='';
+  LEVELS.forEach((L,k)=>{const b=document.createElement('button');b.textContent=L.name;b.className=k===cfg.level?'on':'';
+    b.onclick=()=>{cfg.level=k;save();sfx.tap();renderSetup();};lv.appendChild(b);});
   // セット
   const sl=$('#setlist');sl.innerHTML='';
   setsIndex.forEach(s=>{
@@ -418,7 +434,8 @@ const easeOutBack=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(
 const hex=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
 const nowS=()=>performance.now()/1000;
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
-function pname(i){return (cfg.names[i]||'').trim()||('プレイヤー'+(i+1));}
+function isCpuSlot(i){return cfg.n>1&&!!cfg.cpu[i];}
+function pname(i){return (cfg.names[i]||'').trim()||((isCpuSlot(i)?'CPU':'プレイヤー')+(i+1));}
 
 async function startGame(){
   ensureAudio();
@@ -445,9 +462,9 @@ async function startGame(){
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     cards.forEach((c,i)=>c.delay=i*.035);
     const players=[];
-    for(let i=0;i<cfg.n;i++)players.push({name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null});
+    for(let i=0;i<cfg.n;i++)players.push({name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null,cpu:isCpuSlot(i)});
     G={cards,players,pairs,turn:0,first:null,lock:true,moves:0,found:0,over:false,
-       t0:0,tEnd:0,introEnd:nowS()+cards.length*.035+.5,timer:null,skip:null};
+       cpuBusy:false,t0:0,tEnd:0,introEnd:nowS()+cards.length*.035+.5,timer:null,skip:null};
     particles=[];
     $('#loading').classList.add('hidden');
     $('#hud').classList.remove('hidden');$('#remain').classList.remove('hidden');
@@ -530,7 +547,7 @@ cvs.addEventListener('pointerdown',e=>{
   if(!G||G.over)return;
   ensureAudio();
   if(G.skip){const f=G.skip;G.skip=null;f();return;}   // はずれの表示中にタップ → すぐ進む
-  if(G.lock||!$('#pause').classList.contains('hidden'))return;
+  if(G.lock||G.players[G.turn].cpu||!$('#pause').classList.contains('hidden'))return;
   const c=hit(e.clientX,e.clientY);
   if(!c||c.state!=='down')return;
   pick(c);
@@ -538,7 +555,7 @@ cvs.addEventListener('pointerdown',e=>{
 
 function pick(c){
   sfx.flip();
-  c.state='up';flip(c,true);
+  c.state='up';flip(c,true);c.rem=Math.random()<LEVELS[cfg.level].p;
   if(!G.first){G.first=c;return;}
   const a=G.first,b=c;G.first=null;G.lock=true;G.moves++;
   if(a.pair===b.pair){
@@ -567,6 +584,36 @@ function pick(c){
     later(450,()=>{if(G.timer)G.skip=next;});   // めくり終わってからスキップ可
     updateHud();
   }
+}
+/* ---------- CPU ---------- */
+// 見えたカード（c.rem が true のもの）だけ覚えている。つよさで覚えている確率が変わる
+async function cpuPlay(){
+  const g=G;
+  const ok=()=>G===g&&!g.over;
+  const wait=async ms=>{await sleep(ms);while(ok()&&!$('#pause').classList.contains('hidden'))await sleep(200);return ok();};
+  if(!await wait(700+Math.random()*400))return;
+  const down=()=>g.cards.filter(c=>c.state==='down');
+  const mem=c=>c.rem===true;
+  const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  // 1枚目: 覚えているペアがあればそれ、なければ知らないカード
+  let first=null;
+  const ds=down();
+  for(const c of ds){if(mem(c)&&ds.some(o=>o!==c&&o.pair===c.pair&&mem(o))){first=c;break;}}
+  if(!first){const unk=ds.filter(c=>!mem(c));first=rnd(unk.length?unk:ds);}
+  if(!first)return;
+  pick(first);
+  if(!await wait(750+Math.random()*350))return;
+  // 2枚目: 1枚目の相方を覚えていればそれ、なければ知らないカード
+  const rest=down();
+  let second=rest.find(c=>c.pair===first.pair&&mem(c));
+  if(!second){const unk=rest.filter(c=>!mem(c));second=rnd(unk.length?unk:rest);}
+  if(second)pick(second);
+}
+function cpuTick(){
+  if(!G||G.over||G.lock||G.cpuBusy||!G.players[G.turn].cpu)return;
+  if(!$('#pause').classList.contains('hidden')||!$('#result').classList.contains('hidden'))return;
+  G.cpuBusy=true;const g=G;
+  cpuPlay().catch(e=>console.error(e)).finally(()=>{g.cpuBusy=false;});
 }
 function later(ms,f){const g=G;setTimeout(()=>{if(G===g&&!g.over)f();},ms);}
 
@@ -729,7 +776,7 @@ function drawParticles(){
   gl.drawArrays(gl.POINTS,0,n);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
 }
-function loop(){draw(nowS());requestAnimationFrame(loop);}
+function loop(){cpuTick();draw(nowS());requestAnimationFrame(loop);}
 
 /* ---------- 起動 ---------- */
 (async function init(){
