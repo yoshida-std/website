@@ -76,6 +76,7 @@
       <a href="line/">LINEスタンプ</a>
       <a href="games/">ゲーム</a>
       <a href="charip/">キャラクターIP</a>
+      <a href="3d/">3Dモデル</a>
       <span>ツール</span>
       <a href="#note">note</a>
     </nav>
@@ -103,6 +104,11 @@
     <a class="card is-ready" href="charip/">
       <h2>キャラクターIP</h2>
       <p>ヨシダスタジオのキャラクターと、お借りしているキャラクターの紹介。</p>
+      <span class="badge">見る</span>
+    </a>
+    <a class="card is-ready" href="3d/">
+      <h2>3Dモデル</h2>
+      <p>ブラウザで回して見られる、ダウンロードできる3Dモデル。</p>
       <span class="badge">見る</span>
     </a>
     <div class="card">
@@ -139,6 +145,7 @@
       <li><a href="line/">LINEスタンプ・絵文字</a></li>
       <li><a href="games/">ブラウザゲーム</a></li>
       <li><a href="charip/">キャラクターIP</a></li>
+      <li><a href="3d/">3Dモデル</a></li>
       <li><a href="https://note.com/yoshida_std" target="_blank" rel="noopener">note</a></li>
       <li><a href="https://www.youtube.com/channel/UCnCCTBOk6s1M7PFz2q1VZCQ" target="_blank" rel="noopener">YouTube</a></li>
       <li><a href="https://store.line.me/stickershop/author/112324/ja" target="_blank" rel="noopener">LINE STORE</a></li>
@@ -294,7 +301,7 @@
 })();
 
 // 新しいゲーム・キャラクターがあるときは、カードの見出しの横にも「NEW」を付ける
-[["games/", "games/games.json"], ["charip/", "charip/charip.json"]].forEach(function (c) {
+[["games/", "games/games.json"], ["charip/", "charip/charip.json"], ["3d/", "3d/models.json"]].forEach(function (c) {
   fetch(c[1], { cache: "no-cache" })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
