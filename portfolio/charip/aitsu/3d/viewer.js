@@ -19,14 +19,14 @@
     renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(W(),H());
     stage.appendChild(renderer.domElement);
     const scene=new THREE.Scene();
-    scene.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(-40,90,70);scene.add(dl);
+    scene.add(new THREE.AmbientLight(0xffffff,.7));const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-40,90,70);scene.add(dl);
     const camera=new THREE.PerspectiveCamera(30,W()/H(),1,1000);camera.position.set(0,70,140);
     const controls=new THREE.OrbitControls(camera,renderer.domElement);
     controls.target.set(0,28,0);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=70;controls.maxDistance=260;controls.autoRotate=true;controls.autoRotateSpeed=2;
     controls.update();
     let mixer=null,actions={},cur=null,model=null,eyes=null,hurt=null,face='n';
     const clock=new THREE.Clock();
-    new THREE.GLTFLoader().load(MODEL+'?v=3',(g)=>{
+    new THREE.GLTFLoader().load(MODEL+'?v=4',(g)=>{
       model=g.scene;scene.add(model);
       mixer=new THREE.AnimationMixer(model);
       for(const c of g.animations)actions[c.name]=mixer.clipAction(c);

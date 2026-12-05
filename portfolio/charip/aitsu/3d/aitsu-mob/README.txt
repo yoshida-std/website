@@ -55,6 +55,7 @@ Three.js 以外（Unity・Godot・Blender など）では、この動きは入�
     // 毎フレーム:  if (mixer) { mixer.update(dt); AitsuFace.update(aitsu, camera); }  renderer.render(scene, camera);
   </script>
   ライトは AmbientLight と DirectionalLight を置くときれいに見えます。
+  ゲームと同じ明るさにするなら、AmbientLight(0xffffff, 0.7) と DirectionalLight(0xffffff, 0.62)（位置 (-400, 900, 700)）。
 
 ■ ゲームに取り込むとき
 prompt.txt を AI に貼り、「やってほしいこと」の欄にゲームでの使い方を書いてください。
