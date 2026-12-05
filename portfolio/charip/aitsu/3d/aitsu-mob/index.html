@@ -92,7 +92,7 @@
       <button class="m3-btn main m3-start" id="v3dStart" type="button">3Dで見る</button>
     </div>
     <div class="m3-ui" id="v3dUi" hidden>
-      <div class="grp"><span class="lbl">ポーズ</span><button class="m3-btn" type="button" data-pose="idle" aria-pressed="true">待つ</button><button class="m3-btn" type="button" data-pose="run" aria-pressed="false">走る</button></div>
+      <div class="grp"><span class="lbl">ポーズ</span><button class="m3-btn" type="button" data-pose="idle" aria-pressed="true">待つ</button><button class="m3-btn" type="button" data-pose="run" aria-pressed="false">走る</button><button class="m3-btn" type="button" data-pose="jump" aria-pressed="false">ジャンプ</button><button class="m3-btn" type="button" data-pose="hurt" aria-pressed="false">やられ</button><button class="m3-btn" type="button" data-pose="goal" aria-pressed="false">ゴール</button></div>
       <div class="grp"><button class="m3-btn" type="button" data-spin aria-pressed="true">自動で回す</button></div>
       <div class="grp"><label class="lbl" for="turn">体の向き</label><input id="turn" type="range" min="-180" max="180" step="5" value="0" data-turn style="width:140px"><span class="lbl" data-turnval style="min-width:3.5em">0°</span></div>
     </div>
@@ -101,14 +101,15 @@
 
   <h2>ダウンロード</h2>
   <div class="m3-dl">
-    <a class="m3-btn main" href="aitsu-mob.glb" download>aitsu-mob.glb（約450KB）</a>
+    <a class="m3-btn main" href="aitsu-mob-3d.zip" download>まとめてダウンロード（zip・約170KB）</a>
+    <a class="m3-btn" href="aitsu-mob.glb" download>aitsu-mob.glb（約460KB）</a>
     <a class="m3-btn" href="../aitsu-face.js" download>aitsu-face.js（頭の向き）</a>
   </div>
-  <p class="note" style="margin-top:8px">glTF 2.0（バイナリ）。Blender・Three.js・Unity・Godot などで開けます。ゲームに入れるときは、下の指示文が使えます。頭の向きをカメラへ向ける部品 aitsu-face.js は、あいつのページと同じものです。</p>
+  <p class="note" style="margin-top:8px">glTF 2.0（バイナリ）。Blender・Three.js・Unity・Godot などで開けます。zip には、モデル・頭の向きの部品・AI指示文・利用条件・README（使い方と Three.js の例）が全部入っています。ゲームに入れるときは、下の指示文が使えます。頭の向きをカメラへ向ける部品 aitsu-face.js は、あいつのページと同じものです。</p>
 
   <h2>モデルの仕様</h2>
   <table class="m3-spec">
-    <tr><th>形式</th><td>glTF 2.0（.glb）。ポーズ用のアニメ「run」「idle」入り</td></tr>
+    <tr><th>形式</th><td>glTF 2.0（.glb）。動きのアニメ5つ入り（run・idle・jump・hurt・goal）</td></tr>
     <tr><th>向き・大きさ</th><td>足もとが原点、上が +Y、体の前は +Z。高さは約62（単位なし）</td></tr>
     <tr><th>部品の名前</th><td>body／limbs（armL・armR／legL・legR）／head（headSkin・hat・eyeL・eyeR）。いちばん外のノード名は「AitsuMob」。左右は、正面から見た画面の左右</td></tr>
     <tr><th>材質</th><td>体・帽子・手足はグレー（両面）、目は黒い楕円の点。色は材質の color で変えられます</td></tr>
@@ -135,8 +136,8 @@
 - 部品（ノード名）: body（体の下半分）／limbs の中に armL・armR（腕。肩が支点）と legL・legR（足。つけねが支点）／head の中に headSkin（顔）・hat（帽子。中に capDome・brim・capButton）・eyeL・eyeR（目。黒い楕円の点）。armL・legL は、正面から見て画面の左がわ。
 - 頭（head）は体と別の部品。カメラからの向きに合わせて、毎フレーム head.rotation.y だけを変える。これは aitsu-face.js がやってくれるので、レンダリングの直前に毎フレーム AitsuFace.update(AitsuMob, camera) を呼ぶ（AitsuMob は上の「AitsuMob」ノード、clone した体にもそれぞれ呼ぶ）。体の向きがカメラからおよそ95°までは、頭（目・帽子）はカメラのほうを向く（頭・帽子の形は、ゲームと同じで、少し右（画面の右）へ傾いている＝これが「正面」。体が正面を向いていても、頭は右向きに見える）。後ろ向き（150°より後ろ）は、体といっしょに後ろを向き、目（eyeL・eyeR）は消える（後ろ向きは、正面の向きを反転しただけ）。横から見るゲームでも、頭は画面のほう（カメラ）を向いたままになる。
 - 手足を自分で動かすなら: legL・legR は rotation.z をふる（±0.8 rad ほど）。armL・armR は rotation を (∓0.42, 0, ふり) にする（armL が -0.42、armR が +0.42）。アニメ「run」「idle」を使うなら、自分で動かさなくてよい。
-- アニメ: 「run」（0.6秒のくり返し）と「idle」（2.8秒のくり返し）が入っている。THREE.AnimationMixer(gltf.scene) と gltf.animations で再生し、毎フレーム mixer.update(dt)。走る速さに合わせるなら action.timeScale を変える。
-- 材質（MeshStandardMaterial、両面）: 体 mobBody（#999a9e）／帽子 mobHat（#bcbcc2）／手足 mobLimb（#969698）／目 mobEye（#14141a）。ゲームでは100人ぶんの灰色を少しずつ変えている。色を変えるなら、材質の color だけを変える。ライトは AmbientLight と DirectionalLight を置くとよい。
+- アニメ（すべてくり返し）: 「run」（走る。0.6秒）「idle」（待つ。2.8秒）「jump」（ジャンプ中の姿勢。1.0秒）「hurt」（やられて手足をばたつかせる。0.45秒）「goal」（ゴール。両手を上げて走る。0.6秒）が入っている。ゲームの状態に合わせて切りかえる（走る→run、止まっている→idle、空中→jump、ミス→hurt、ゴール→goal）。切りかえるときは、前の action.fadeOut(0.2) と次の action.reset().fadeIn(0.2).play() でなめらかにつなぐ。THREE.AnimationMixer(gltf.scene) と gltf.animations（名前で探す）で再生し、毎フレーム mixer.update(dt)。走る速さに合わせるなら action.timeScale を変える。
+- 材質（MeshStandardMaterial、両面）: 体 mobBody（#999a9e）／帽子 mobHat（#bcbcc2）／手足 mobLimb（#969698）／目 mobEye（#14141a）。ゲームでは100人ぶんの灰色を少しずつ変えている。色を変えるなら、材質の color だけを変える。ライトは AmbientLight と DirectionalLight を置くとよい（ゲームと同じ明るさにするなら、AmbientLight(0xffffff, 0.7) と DirectionalLight(0xffffff, 0.62)（位置 (-400, 900, 700)））。
 
 【やってほしいこと】
 （ここに、ゲームでの使い方を書く。例：プレイヤーのキャラを、このモデルに置きかえる／走るときは run、止まっているときは idle を再生する、など）
@@ -148,14 +149,22 @@
 - 動作確認は、スマホ幅で Playwright などで行い、表示・向き・アニメを確かめる。
 </textarea>
 
-  <h2>使うときは</h2>
-  <p>「あいつ」は、よそおいさんのキャラクターです。使い方のルールは、<a href="https://yosooi.jp/aitsu/" target="_blank" rel="noopener">元のページ</a>を確かめてください。このモデルは、ヨシダスタジオがそのキャラクターを3Dにしたものです。</p>
+  <h2>利用条件</h2>
+  <p>このモデルは <strong>CC0 1.0（パブリックドメイン相当）</strong>で配布します。ヨシダスタジオは、このモデルに関する権利を主張しません。次のことが、連絡もクレジット表記もなしでできます。</p>
+  <ul>
+    <li>個人利用・商用利用</li>
+    <li>改変・色変え・トリミング</li>
+    <li>再配布（改変したものの配布も）</li>
+    <li>グッズ化・販売、ゲームやアプリへの組み込み</li>
+  </ul>
+  <p class="note">クレジットは付けても付けなくてもかまいません。付けるなら、たとえば「あいつ（よそおいさん）／3Dモデル：ヨシダスタジオ」です。無保証で、使った結果は自己責任です。条件の全文は <a href="../LICENSE.txt">LICENSE.txt</a>。</p>
+  <p>「あいつ」は、よそおいさんのキャラクターで、よそおいさんも CC0 で公開しています（<a href="https://yosooi.jp/aitsu/" target="_blank" rel="noopener">元のページ</a>）。このモデルは、ヨシダスタジオがそのキャラクターを3Dにしたものです。ここに載せているのはモデルだけです。ゲーム「あいつが走る！」のプログラムや、LINE スタンプの絵は含まれません。</p>
   <p class="note">帽子の形・顔の向きなどは、ゲーム「あいつが走る！」の見た目のままです。</p>
 </main>
 
 <footer class="site-footer">
   <div class="wrap">©YoshidaStudio</div>
 </footer>
-<script src="../viewer.js?v=2"></script>
+<script src="../viewer.js?v=4"></script>
 </body>
 </html>

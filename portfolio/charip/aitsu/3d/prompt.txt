@@ -16,9 +16,9 @@ Three.js（r128）で作ったブラウザゲームに、3Dモデル「あいつ
 - 部品（ノード名）: body（体の下半分）／limbs の中に armL・armR（腕。肩が支点）と legL・legR（足。つけねが支点）／head の中に headSkin（顔）・hat（帽子。中に capDome・brim・capButton）・eyeL・eyeR（目の板）。armL・legL は、正面から見て画面の左がわ。
 - 頭（head）は体と別の部品。カメラからの向きに合わせて、毎フレーム head.rotation.y だけを変える。これは aitsu-face.js がやってくれるので、レンダリングの直前に毎フレーム AitsuFace.update(Aitsu, camera) を呼ぶ（Aitsu は上の「Aitsu」ノード、clone した体にもそれぞれ呼ぶ）。体の向きがカメラからおよそ95°までは、頭（目・帽子）はカメラのほうを向く（頭・帽子の形は、ゲームと同じで、少し右（画面の右）へ傾いている＝これが「正面」。体が正面を向いていても、頭は右向きに見える）。後ろ向き（150°より後ろ）は、体といっしょに後ろを向き、目（eyeL・eyeR）は消える（後ろ向きは、正面の向きを反転しただけ）。横から見るゲームでも、頭は画面のほう（カメラ）を向いたままになる。
 - 手足を自分で動かすなら: legL・legR は rotation.z をふる（±0.8 rad ほど）。armL・armR は rotation を (∓0.42, 0, ふり) にする（armL が -0.42、armR が +0.42）。アニメ「run」「idle」を使うなら、自分で動かさなくてよい。
-- アニメ: 「run」（0.6秒のくり返し）と「idle」（2.8秒のくり返し）が入っている。THREE.AnimationMixer(gltf.scene) と gltf.animations で再生し、毎フレーム mixer.update(dt)。走る速さに合わせるなら action.timeScale を変える。
-- 材質: 体・帽子は MeshStandardMaterial の白（#f4f4f2、両面）。目は光の影響を受けない板（KHR_materials_unlit）。ライトは AmbientLight と DirectionalLight を置くとよい。
-- 目をやられ顔に替える: eyeL.material.map と eyeR.material.map を、TextureLoader で読んだ eye-hurt-left.png / eye-hurt-right.png に差しかえ、texture.flipY=false にして material.needsUpdate=true。
+- アニメ（すべてくり返し）: 「run」（走る。0.6秒）「idle」（待つ。2.8秒）「jump」（ジャンプ中の姿勢。1.0秒）「hurt」（やられて手足をばたつかせる。0.45秒）「goal」（ゴール。両手を上げて走る。0.6秒）が入っている。ゲームの状態に合わせて切りかえる（走る→run、止まっている→idle、空中→jump、ミス→hurt、ゴール→goal）。切りかえるときは、前の action.fadeOut(0.2) と次の action.reset().fadeIn(0.2).play() でなめらかにつなぐ。THREE.AnimationMixer(gltf.scene) と gltf.animations（名前で探す）で再生し、毎フレーム mixer.update(dt)。走る速さに合わせるなら action.timeScale を変える。
+- 材質: 体・帽子は MeshStandardMaterial の白（#f4f4f2、両面）。目は光の影響を受けない板（KHR_materials_unlit）。ライトは AmbientLight と DirectionalLight を置くとよい（ゲームと同じ明るさにするなら、AmbientLight(0xffffff, 0.7) と DirectionalLight(0xffffff, 0.62)（位置 (-400, 900, 700)））。
+- 目をやられ顔に替える（アニメ「hurt」のときに合わせて替えるとよい。目の絵は、アニメでは変わらない）: eyeL.material.map と eyeR.material.map を、TextureLoader で読んだ eye-hurt-left.png / eye-hurt-right.png に差しかえ、texture.flipY=false にして material.needsUpdate=true。
 
 【やってほしいこと】
 （ここに、ゲームでの使い方を書く。例：プレイヤーのキャラを、このモデルに置きかえる／走るときは run、止まっているときは idle を再生する、など）
