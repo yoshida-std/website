@@ -26,7 +26,7 @@
     controls.update();
     let mixer=null,actions={},cur=null,model=null,eyes=null,hurt=null,face='n';
     const clock=new THREE.Clock();
-    new THREE.GLTFLoader().load(MODEL+'?v=4',(g)=>{
+    new THREE.GLTFLoader().load(MODEL+'?v=5',(g)=>{
       model=g.scene;scene.add(model);
       mixer=new THREE.AnimationMixer(model);
       for(const c of g.animations)actions[c.name]=mixer.clipAction(c);
