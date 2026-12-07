@@ -8,6 +8,14 @@
   "pixelArt": false,
   "autoShow": true,
   "items": {
+    "6b162e769f308d618d52c03c": {
+      "type": "emoji",
+      "name": "【めちゃ動く】あいつ vol.4 冬",
+      "url": "https://line.me/S/emoji/?id=6b162e769f308d618d52c03c",
+      "image": "https://stickershop.line-scdn.net/sticonshop/v1/product/6b162e769f308d618d52c03c/iPhone/main.png?v=1",
+      "nameEn": "aitsu mecha-ugoku 4 winter",
+      "description": "よそおいさん作のオープンソースキャラクター“あいつ”の絵文字です。あいつ/かわいい/シュール/文字なし/冬/寒い/あったか/クリスマス/年末/お正月/こたつ/鍋/雪/使える"
+    },
     "38373661": {
       "type": "sticker",
       "name": "【動く】もちちねこ 日常あいさつ vol.2",
@@ -87,14 +95,6 @@
       "image": "https://stickershop.line-scdn.net/sticonshop/v1/product/6acde806d523bf4a8db470ba/iPhone/main.png?v=1",
       "nameEn": "Chibi-woopa ugoku-keigo",
       "description": "ウーパールーパー/ホワイトボード/敬語/日常/おもしろい/かわいい/使える/リアクション/大人/丁寧/デカ文字/文字"
-    },
-    "37261934": {
-      "type": "sticker",
-      "name": "【動く】たいじろう ハコダテ vol.1",
-      "url": "https://line.me/S/sticker/37261934",
-      "image": "https://stickershop.line-scdn.net/stickershop/v1/product/37261934/LINEStorePC/main.png?v=1",
-      "nameEn": "Taijiro's Hokkaido-Ben ugoku1",
-      "description": "方言/函館/北海道/ネコ/イカ/かわいい/おもしろい/ちいさくてかわいい/デカ文字"
     },
     "37239651": {
       "type": "sticker",
