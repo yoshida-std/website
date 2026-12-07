@@ -1407,6 +1407,33 @@ function update(dt){
 // ===== 描画（Three.js。斜め上からの俯瞰）=====
 const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
+// ===== シーン（ステージの雰囲気）=====
+// 'default'＝いままでの見た目。'winter'＝冬（雪の地面・くもり空・凍った水・雪がぱらつく）。
+// いまは切り替えの画面はない。何も付けなければ冬（下の SCENE_ID の初期値）。アドレスに ?scene=default を付けると通常の見た目に戻る。
+// 地面の色は、メッシュを作るときに焼きこむ（buildSegMesh・buildGrass）。切り替えを足すときは、applyScene で空・水・光を作りなおし、地面と草のメッシュを捨てて作りなおす。
+const SCENES={
+  default:{
+    sky:['#5aaef0','#a6d6fa','#dcf0ff','#e4f4ff'],fog:0xe4f4ff,
+    water:['#1f86d6','#2a9be6'],crest:'255,255,255',spark:'190,235,255',
+    amb:[0xffffff,.7],dir:[0xffffff,.62],
+    G1:[.42,.86,.58],G2:[.30,.70,.47],SO:[.88,.62,.40],SO2:[.82,.55,.35],SS:[.70,.47,.30],LN:[.94,1,.96],
+    W:{G1:[.98,.55,.45],G2:[.84,.36,.30],SO:[.86,.42,.36],SO2:[.76,.34,.30],SS:[.62,.28,.25]},
+    grassBase:[.22,.58,.32],grassLeaf:r=>[r(.3,.45),r(.75,.95),r(.3,.5)],
+    snow:0
+  },
+  winter:{
+    sky:['#8fa9c9','#b9cbe0','#e2ebf4','#edf3f9'],fog:0xedf3f9,
+    water:['#2f6f9e','#3d84b4'],crest:'235,246,255',spark:'215,238,255',
+    amb:[0xe9f1ff,.78],dir:[0xf4f8ff,.6],
+    G1:[.82,.9,1],G2:[.68,.8,.94],SO:[.62,.54,.52],SO2:[.56,.48,.47],SS:[.47,.41,.43],LN:[.62,.74,.9],
+    W:{G1:[.93,.66,.64],G2:[.78,.46,.46],SO:[.74,.5,.52],SO2:[.68,.44,.47],SS:[.56,.38,.42]},
+    grassBase:[.5,.74,.74],grassLeaf:r=>[r(.38,.52),r(.66,.82),r(.62,.78)],
+    snow:240
+  }
+};
+let SCENE_ID='winter';
+try{const m=(location.search+location.hash).match(/(?:scene=|#)(\w+)/);if(m&&SCENES[m[1]])SCENE_ID=m[1];}catch(_){}
+const SC=SCENES[SCENE_ID];
 let renderer=null,scene,camera,terrain,itemGroup,waterMesh,waterTex,hero,heroGroup,shadowGroup,shadowMesh;
 const laneMats=[],laneSides=[];
 const laneZ=l=>-l*LANE_D;
@@ -1430,31 +1457,31 @@ function resize(){
 function initGL(){
   try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}
   catch(e){$('glerr').style.display='flex';return false;}
-  renderer.setClearColor(0xe4f4ff);
+  renderer.setClearColor(SC.fog);
   scene=new THREE.Scene();
   // 空: 上ほど濃い青、地平線に近いほど白っぽい。霧の色は地平線の色にそろえて、遠くの水が空にとけるようにする
   const sc=document.createElement('canvas');sc.width=4;sc.height=256;const sg=sc.getContext('2d');
-  const sgr=sg.createLinearGradient(0,0,0,256);sgr.addColorStop(0,'#5aaef0');sgr.addColorStop(.45,'#a6d6fa');sgr.addColorStop(.8,'#dcf0ff');sgr.addColorStop(1,'#e4f4ff');
+  const sgr=sg.createLinearGradient(0,0,0,256);sgr.addColorStop(0,SC.sky[0]);sgr.addColorStop(.45,SC.sky[1]);sgr.addColorStop(.8,SC.sky[2]);sgr.addColorStop(1,SC.sky[3]);
   sg.fillStyle=sgr;sg.fillRect(0,0,4,256);
   scene.background=new THREE.CanvasTexture(sc);
-  scene.fog=new THREE.Fog(0xe4f4ff,SKY_FOG_NEAR,SKY_FOG_FAR);
+  scene.fog=new THREE.Fog(SC.fog,SKY_FOG_NEAR,SKY_FOG_FAR);
   camera=new THREE.PerspectiveCamera(40,16/9,10,8000);
-  scene.add(new THREE.AmbientLight(0xffffff,.7));
-  const dl=new THREE.DirectionalLight(0xffffff,.62);dl.position.set(-400,900,700);scene.add(dl);
+  scene.add(new THREE.AmbientLight(SC.amb[0],SC.amb[1]));
+  const dl=new THREE.DirectionalLight(SC.dir[0],SC.dir[1]);dl.position.set(-400,900,700);scene.add(dl);
   terrain=new THREE.Group();scene.add(terrain);
   itemGroup=new THREE.Group();scene.add(itemGroup);
   for(let l=0;l<NL;l++){laneMats.push(new THREE.MeshLambertMaterial({vertexColors:true})); // 天面
     laneSides.push(new THREE.MeshLambertMaterial({vertexColors:true}));}               // 側面（前面・左右）
   // 水面: 濃い青に、動く波の模様（波がしらの白い線と、きらきら）。空と見分けがつくよう、空よりずっと濃い色にする
   const wc=document.createElement('canvas');wc.width=wc.height=256;const wg=wc.getContext('2d');
-  const grad=wg.createLinearGradient(0,0,0,256);grad.addColorStop(0,'#1f86d6');grad.addColorStop(1,'#2a9be6');wg.fillStyle=grad;wg.fillRect(0,0,256,256);
+  const grad=wg.createLinearGradient(0,0,0,256);grad.addColorStop(0,SC.water[0]);grad.addColorStop(1,SC.water[1]);wg.fillStyle=grad;wg.fillRect(0,0,256,256);
   let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
   wg.lineCap='round';
   for(let i=0;i<26;i++){ // 波がしら（短い白い線）
-    const x=rn()*256,y=rn()*256,w=14+rn()*34;wg.strokeStyle=`rgba(255,255,255,${.35+rn()*.3})`;wg.lineWidth=2+rn()*2;
+    const x=rn()*256,y=rn()*256,w=14+rn()*34;wg.strokeStyle=`rgba(${SC.crest},${.35+rn()*.3})`;wg.lineWidth=2+rn()*2;
     for(const dx of [-256,0,256]){wg.beginPath();wg.moveTo(x+dx,y);wg.quadraticCurveTo(x+dx+w/2,y-4,x+dx+w,y);wg.stroke();}
   }
-  for(let i=0;i<34;i++){wg.fillStyle=`rgba(190,235,255,${.2+rn()*.25})`;wg.beginPath();wg.arc(rn()*256,rn()*256,1.5+rn()*2,0,7);wg.fill();} // きらきら
+  for(let i=0;i<34;i++){wg.fillStyle=`rgba(${SC.spark},${.2+rn()*.25})`;wg.beginPath();wg.arc(rn()*256,rn()*256,1.5+rn()*2,0,7);wg.fill();} // きらきら
   waterTex=new THREE.CanvasTexture(wc);waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping;waterTex.repeat.set(45,15);waterTex.anisotropy=4;
   waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(9000,3000),new THREE.MeshBasicMaterial({map:waterTex}));
   waterMesh.rotation.x=-Math.PI/2;scene.add(waterMesh);
@@ -1466,8 +1493,35 @@ function initGL(){
   shadowMesh=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
   shadowMesh.rotation.x=-Math.PI/2;shadowMesh.scale.set(26,11,1);
   shadowGroup.add(shadowMesh);scene.add(shadowGroup);
+  if(SC.snow)buildSnow(SC.snow);
   resize();
   return true;
+}
+// ===== 雪（冬のシーン）：カメラのまわりの箱の中を、ぱらぱら降る。世界に固定した粒を、カメラの動きにあわせてまわりこませるので、走ると後ろへ流れて見える =====
+let snow=null;
+const SNOW_W=2200,SNOW_H=760,SNOW_D=1500;
+function buildSnow(n){
+  const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,32,32);
+  const r=mulberry32(4242),pos=new Float32Array(n*3),d=[];
+  for(let i=0;i<n;i++)d.push({x:r()*SNOW_W,y:r()*SNOW_H,z:r()*SNOW_D,vy:45+r()*55,ph:r()*6.28,f:.6+r()*1.2,am:10+r()*22});
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),color:0xffffff,size:15,sizeAttenuation:true,transparent:true,opacity:.92,depthWrite:false,fog:false}));
+  pts.frustumCulled=false;scene.add(pts);snow={pts,d,t:0};
+}
+const wrapN=(v,L)=>((v%L)+L)%L;
+function updateSnow(cx,cy,cz){
+  if(!snow)return;
+  snow.t+=Math.min(.05,frameDt||.016);const t=snow.t,a=snow.pts.geometry.attributes.position.array,wind=26;
+  for(let i=0;i<snow.d.length;i++){
+    const p=snow.d[i];
+    const x=cx+wrapN(p.x+wind*t-cx,SNOW_W)-SNOW_W*.3+Math.sin(t*p.f+p.ph)*p.am;
+    const y=cy+wrapN(p.y-p.vy*t-cy,SNOW_H)-SNOW_H*.5;
+    const z=cz+wrapN(p.z-cz,SNOW_D)-SNOW_D*.5;
+    a[i*3]=x;a[i*3+1]=y;a[i*3+2]=z;
+  }
+  snow.pts.geometry.attributes.position.needsUpdate=true;
 }
 const SKY_FOG_NEAR=520, SKY_FOG_FAR=2150; // 遠くの水が空の色にとける距離（近いほど空が広く見える）
 const WATER_DEPTH=140;   // 水面の深さ（足場から。あいつが落ちて水に着くまでが画面に映る高さ）
@@ -1479,10 +1533,9 @@ function buildSegMesh(l,sg){
   const t0=-sg.y0,t1=-sg.y1,bd=14,bot=-GROUND_BOTTOM; // 地面は下の水の底まで埋まっている（宙にうかない）
   const pos=[],col=[],idx=[];
   const quad=(a,b,c,d,k)=>{const i=pos.length/3;for(const v of [a,b,c,d]){pos.push(v[0],v[1],v[2]);col.push(k[0],k[1],k[2]);}idx.push(i,i+1,i+2,i,i+2,i+3);};
-  let G1=[.42,.86,.58],G2=[.30,.70,.47],SO=[.88,.62,.40],SO2=[.82,.55,.35],SS=[.70,.47,.30];
-  if(sg.hz==='wall'){G1=[.98,.55,.45];G2=[.84,.36,.30];SO=[.86,.42,.36];SO2=[.76,.34,.30];SS=[.62,.28,.25];} // 壁は赤っぽい色
+  const {G1,G2,SO,SO2,SS}=sg.hz==='wall'?SC.W:SC; // 壁は赤っぽい色
   const x0=sg.x0,x1=sg.x1;
-  const LN=[.94,1,.96],ew=2.5; // レーンの境目に、細い白線（溝のかわり）
+  const LN=SC.LN,ew=2.5; // レーンの境目に、細い白線（溝のかわり）
   quad([x0,t0,zf],[x1,t1,zf],[x1,t1,zf-ew],[x0,t0,zf-ew],LN);                   // 上：手前の線
   quad([x0,t0,zf-ew],[x1,t1,zf-ew],[x1,t1,zb+ew],[x0,t0,zb+ew],G1);             // 上：走路
   quad([x0,t0,zb+ew],[x1,t1,zb+ew],[x1,t1,zb],[x0,t0,zb],LN);                   // 上：奥の線
@@ -1540,12 +1593,12 @@ function buildSpring(l,it){
 function buildGrass(l,it){
   const sg=it.seg,z=laneZ(l),hw=LANE_W/2-8,pos=[],col=[];
   const tri=(a,b,c,k)=>{pos.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);col.push(k[0],k[1],k[2],k[0],k[1],k[2],k[0],k[1],k[2]);};
-  const y0=-gAt(sg,it.x0)+.6,y1=-gAt(sg,it.x1)+.6,D=[.22,.58,.32];
+  const y0=-gAt(sg,it.x0)+.6,y1=-gAt(sg,it.x1)+.6,D=SC.grassBase;
   tri([it.x0,y0,z+hw],[it.x1,y1,z+hw],[it.x1,y1,z-hw],D);tri([it.x0,y0,z+hw],[it.x1,y1,z-hw],[it.x0,y0,z-hw],D); // しき物
   const n=Math.round((it.x1-it.x0)*.6);
   for(let i=0;i<n;i++){ // 草の葉（先がとがった三角）
     const x=rnd(it.x0+2,it.x1-2),zz=z+rnd(-hw,hw),y=-gAt(sg,x)+.6,h=rnd(10,19),w=rnd(2,3.2),lean=rnd(-3,3),lz=rnd(-2,2);
-    const k=[rnd(.3,.45),rnd(.75,.95),rnd(.3,.5)];
+    const k=SC.grassLeaf(rnd);
     tri([x-w,y,zz],[x+w,y,zz],[x+lean,y+h,zz+lz],k);
     tri([x,y,zz-w],[x,y,zz+w],[x+lean,y+h,zz+lz],[k[0]*.85,k[1]*.85,k[2]*.85]);
   }
@@ -2014,6 +2067,7 @@ function render(){
   if(gs){const gy=gAt(gs,P.x);shadowGroup.visible=true;shadowGroup.position.set(P.x,-gy+1.2,P.zv);shadowGroup.rotation.z=gs.ang;
     const hgt=clamp((gy-P.y)/160,0,1);shadowMesh.scale.set(26*(1-.4*hgt),11*(1-.4*hgt),1);shadowMesh.material.opacity=.3*(1-.6*hgt);}
   else shadowGroup.visible=false;
+  updateSnow(cxp,-camY+CAM.look,zc);
   renderer.render(scene,camera);
   drawOverlay();
 }
