@@ -1409,7 +1409,7 @@ const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
 // ===== シーン（ステージの雰囲気）=====
 // 'default'＝いままでの見た目。'winter'＝冬（雪の地面・くもり空・凍った水・雪がぱらつく）。
-// いまは切り替えの画面はない。アドレスに ?scene=winter か #winter を付けると冬になる（付けなければ default）。
+// いまは切り替えの画面はない。何も付けなければ冬（下の SCENE_ID の初期値）。アドレスに ?scene=default を付けると通常の見た目に戻る。
 // 地面の色は、メッシュを作るときに焼きこむ（buildSegMesh・buildGrass）。切り替えを足すときは、applyScene で空・水・光を作りなおし、地面と草のメッシュを捨てて作りなおす。
 const SCENES={
   default:{
@@ -1431,7 +1431,7 @@ const SCENES={
     snow:240
   }
 };
-let SCENE_ID='default';
+let SCENE_ID='winter';
 try{const m=(location.search+location.hash).match(/(?:scene=|#)(\w+)/);if(m&&SCENES[m[1]])SCENE_ID=m[1];}catch(_){}
 const SC=SCENES[SCENE_ID];
 let renderer=null,scene,camera,terrain,itemGroup,waterMesh,waterTex,hero,heroGroup,shadowGroup,shadowMesh;
