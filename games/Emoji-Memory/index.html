@@ -99,6 +99,19 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #a4204f}
 .sub2{font-size:13px;font-weight:700;margin:10px 0 5px}
 .sub2 small{font-weight:400;opacity:.7;font-size:11px}
+.setcard.add{display:block;text-align:center;font:inherit;font-weight:800;font-size:15px;color:#fff;border-style:dashed;padding:12px}
+.setcard .acts{display:flex;gap:6px;margin-left:auto}
+.mini{font:inherit;font-size:11px;font-weight:800;color:#fff;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.mini.del.arm{background:#e0407f;border-color:#fff}
+#custom{padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 18px);box-sizing:border-box;align-items:flex-start;background:rgba(10,8,40,.88);z-index:20}
+#custom .panel{background:rgba(40,36,110,.96)}
+#custom h3{margin:0 0 6px;text-align:center;font-size:20px;font-weight:900}
+.note{font-size:12px;line-height:1.6;opacity:.85;margin:6px 0 10px}
+.note.small{font-size:11px;opacity:.65;margin-top:14px}
+#cstat{font-size:13px;font-weight:700;margin:10px 0 6px;white-space:pre-line;min-height:1em}
+#cprev{display:flex;flex-wrap:wrap;gap:4px;max-height:200px;overflow:hidden}
+.cname{margin-top:10px}
+.sec:disabled,.big:disabled{opacity:.4}
 .sec{display:block;width:100%;margin-top:10px;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:10px;font-size:15px;font-weight:800;background:rgba(255,255,255,.08)}
 .copy{text-align:center;font-size:11px;opacity:.6;margin:14px 0 0}
 
@@ -152,6 +165,22 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
     <div class="sub2">ライフ制 <small>（はずすと1つへる。0になるとだつらく）</small></div><div class="seg" id="life"></div>
     <button class="big" id="btnStart">スタート！</button>
     <p class="copy">©YoshidaStudio, ©PANICPUMPKIN</p>
+  </div>
+</div>
+
+<div id="custom" class="screen scrollable hidden">
+  <div class="panel">
+    <h3>カスタムセットを作る</h3>
+    <p class="note">LINE絵文字の<b>申請用ZIP</b>（001.png … 040.png）、または<b>APNG・PNG</b>の画像（まとめて選べます）から、自分だけの絵文字セットを作れます。アニメもそのまま動きます。このゲームで書き出したZIPも読み込めます。</p>
+    <input id="cfile" type="file" multiple hidden accept=".zip,.png,.apng,.gif,.webp,image/png,image/gif,image/webp,application/zip">
+    <button class="sec" id="btnPick">ファイルをえらぶ…</button>
+    <div id="cstat"></div>
+    <div id="cprev"></div>
+    <div class="nrow cname"><input id="cname" maxlength="40" placeholder="セットの名前" enterkeyhint="done"></div>
+    <button class="big" id="btnCSave" disabled>このセットを使う（保存）</button>
+    <button class="sec" id="btnCDl" disabled>ZIPをダウンロード</button>
+    <button class="sec" id="btnCClose">とじる</button>
+    <p class="note small">保存したセットは、この端末のブラウザの中だけに残ります。ほかの端末で使うときは「ZIPをダウンロード」して、そちらで読み込んでください。ご自身で作った（権利のある）絵文字だけをお使いください。</p>
   </div>
 </div>
 
@@ -376,7 +405,7 @@ function loadTex(url){
   });
 }
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json();}
-async function getSetMeta(id){return setMeta[id]||(setMeta[id]=await getJSON('sets/'+id+'/set.json'));}
+async function getSetMeta(id){if(customs[id])return customs[id].meta;return setMeta[id]||(setMeta[id]=await getJSON('sets/'+id+'/set.json'));}
 
 /* ---------- アイコン（thumbs.webp の1コマ） ---------- */
 function avatar(setId,idx,size){
@@ -384,7 +413,7 @@ function avatar(setId,idx,size){
   el.style.width=el.style.height=size+'px';
   if(!s)return el;
   const cols=s.thumbCols,rows=Math.ceil(s.count/cols);
-  el.style.backgroundImage='url(sets/'+setId+'/thumbs.webp)';
+  el.style.backgroundImage='url("'+assetUrl(setId,s.thumbs||'thumbs.webp')+'")';
   el.style.backgroundSize=(cols*size)+'px '+(rows*size)+'px';
   el.style.backgroundPosition=(-(idx%cols)*size)+'px '+(-Math.floor(idx/cols)*size)+'px';
   return el;
@@ -438,13 +467,18 @@ function renderSetup(){
   const lf=$('#life');lf.innerHTML='';
   [0,3,5,7].forEach(v=>{const b=document.createElement('button');b.textContent=v?'ライフ'+v:'なし';b.className=v===cfg.life?'on':'';
     b.onclick=()=>{cfg.life=v;save();sfx.tap();renderSetup();};lf.appendChild(b);});
-  // セット
+  // セット（標準のセット → カスタムセット → 追加）
   const sl=$('#setlist');sl.innerHTML='';
-  setsIndex.forEach(s=>{
+  const toggle=id=>{
+    const k=cfg.sets.indexOf(id);
+    if(k>=0){if(cfg.sets.length>1)cfg.sets.splice(k,1);}else cfg.sets.push(id);
+    save();sfx.tap();renderSetup();
+  };
+  const card=s=>{
     const b=document.createElement('div');b.className='setcard'+(cfg.sets.includes(s.id)?' on':'');
-    b.setAttribute('role','button');b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click();}};
+    b.setAttribute('role','button');b.tabIndex=0;b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();b.click();}};
     const mos=document.createElement('span');mos.className='mos';
-    for(let k=0;k<4;k++)mos.appendChild(avatar(s.id,Math.floor(k*s.count/4),36));
+    for(let k=0;k<Math.min(4,s.count);k++)mos.appendChild(avatar(s.id,Math.floor(k*s.count/4),36));
     const t=document.createElement('span');t.className='t';t.textContent=s.name;
     const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=s.count+'こ';
     const ck=document.createElement('span');ck.className='ck';ck.textContent='✓';
@@ -454,13 +488,26 @@ function renderSetup(){
       const lk=document.createElement('a');lk.className='lk';lk.href=s.url;lk.target='_blank';lk.rel='noopener noreferrer';lk.textContent='LINEで見る ↗';
       lk.onclick=e=>e.stopPropagation();ft.appendChild(lk);
     }
-    b.onclick=()=>{
-      const i=cfg.sets.indexOf(s.id);
-      if(i>=0){if(cfg.sets.length>1)cfg.sets.splice(i,1);}else cfg.sets.push(s.id);
-      save();sfx.tap();renderSetup();
-    };
-    sl.appendChild(b);
-  });
+    if(s.custom){   // カスタムセット: ダウンロード・削除
+      const acts=document.createElement('span');acts.className='acts';
+      const dl=document.createElement('button');dl.className='mini';dl.textContent='ダウンロード';
+      dl.onclick=async e=>{e.stopPropagation();const c=customs[s.id];if(c)try{await downloadSet(c.meta,c.blobs,s.name);}catch(err){console.error(err);}};
+      const del=document.createElement('button');del.className='mini del';del.textContent='削除';
+      let armed=null;
+      del.onclick=e=>{e.stopPropagation();
+        if(armed){clearTimeout(armed);deleteCustom(s.id);return;}
+        del.textContent='ほんとうに削除';del.classList.add('arm');
+        armed=setTimeout(()=>{armed=null;del.textContent='削除';del.classList.remove('arm');},3000);};
+      acts.append(dl,del);ft.appendChild(acts);
+    }
+    b.onclick=()=>toggle(s.id);
+    return b;
+  };
+  setsIndex.filter(s=>!s.custom).forEach(s=>sl.appendChild(card(s)));
+  const cs=setsIndex.filter(s=>s.custom&&!s.draft);
+  if(cs.length){const h=document.createElement('div');h.className='sub2';h.textContent='カスタムセット';sl.appendChild(h);cs.forEach(s=>sl.appendChild(card(s)));}
+  const add=document.createElement('button');add.className='setcard add';add.textContent='＋ カスタムセットを作る';
+  add.onclick=()=>{sfx.tap();openCustom();};sl.appendChild(add);
   // カード数
   const pool=poolSize();
   if(cfg.pairs>pool||!PAIR_OPTS.includes(cfg.pairs)){cfg.pairs=PAIR_OPTS.filter(p=>p<=pool).pop()||pool;}
@@ -471,6 +518,319 @@ function renderSetup(){
     b.style.flexBasis='28%';
     b.onclick=()=>{cfg.pairs=p;save();sfx.tap();renderSetup();};pr.appendChild(b);
   });
+}
+
+/* ---------- カスタムセット（ブラウザの中で作る・保存する・ダウンロードする） ---------- */
+// 作り方: LINE絵文字の申請用ZIP（001.png…）／APNG・PNG・GIF・WebP の画像／このゲームで書き出したZIP を読み込む
+// → 1つの絵文字の全コマを格子に並べた画像（sets/<id>/001.webp と同じ形）に変換して、IndexedDB に保存する
+const CUSTOM_S=160,CUSTOM_T=96,CUSTOM_TC=8,CUSTOM_MAX=40,CUSTOM_MIN=6,MAX_FR=20;
+const customs={};   // id -> {meta, blobs:{ファイル名:Blob}, urls:{}}
+function assetUrl(setId,file){
+  const c=customs[setId];
+  if(!c)return 'sets/'+setId+'/'+file;
+  return c.urls[file]||(c.urls[file]=URL.createObjectURL(c.blobs[file]));
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crcFin(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+
+// ZIP を読む（無圧縮と deflate。ZIP64 は非対応）
+async function readZip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0)throw new Error('ZIPとして読めませんでした');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);
+  const out=[],td=new TextDecoder('utf-8');
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=td.decode(u8.subarray(p+46,p+46+nl));
+    p+=46+nl+el+cl;
+    if(name.endsWith('/'))continue;
+    const start=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);
+    out.push({name,method,data:u8.subarray(start,start+csize)});
+  }
+  return out;
+}
+async function zipData(en){
+  if(en.method===0)return en.data;
+  if(en.method===8){
+    const s=new Blob([en.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  throw new Error('このZIPの圧縮方式には対応していません');
+}
+// ZIP を書く（無圧縮。画像はもともと圧縮されている）
+async function writeZip(files){
+  const te=new TextEncoder(),parts=[],central=[];let off=0;
+  const d=new Date(),dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const nm=te.encode(f.name),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crcFin(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,nm.length,true);
+    parts.push(lh.buffer,nm,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    central.push(ch.buffer,nm);
+    off+=30+nm.length+data.length;
+  }
+  const cdSize=central.reduce((a,x)=>a+x.byteLength,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cdSize,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...central,end.buffer],{type:'application/zip'});
+}
+
+// 画像を S×S の canvas に収める（縦横比はそのまま）
+function fitCanvas(src,w,h,S){
+  const c=document.createElement('canvas');c.width=c.height=S;
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';
+  const s=Math.min(S/w,S/h);x.drawImage(src,(S-w*s)/2,(S-h*s)/2,w*s,h*s);
+  return c;
+}
+// APNG を自分で読んで、コマごとの画像にする（ImageDecoder が無いブラウザでも動く）。APNG でなければ null
+async function apngFrames(u8,S){
+  const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  let p=8,ihdr=null,hasAct=false,cur=null;const pre=[],frames=[];
+  while(p+12<=u8.length){
+    const len=dv.getUint32(p),type=String.fromCharCode(u8[p+4],u8[p+5],u8[p+6],u8[p+7]),d=u8.subarray(p+8,p+8+len);p+=12+len;
+    if(type==='IHDR')ihdr=d;
+    else if(type==='acTL')hasAct=true;
+    else if(type==='PLTE'||type==='tRNS')pre.push({type,d});
+    else if(type==='fcTL'){
+      const f=new DataView(d.buffer,d.byteOffset,d.byteLength);
+      cur={w:f.getUint32(4),h:f.getUint32(8),x:f.getUint32(12),y:f.getUint32(16),
+        num:f.getUint16(20),den:f.getUint16(22)||100,dispose:d[24],blend:d[25],chunks:[]};
+      frames.push(cur);
+    }
+    else if(type==='IDAT'){if(cur)cur.chunks.push(d);}      // fcTL が先にあれば、この画像が1コマ目
+    else if(type==='fdAT'){if(cur)cur.chunks.push(d.subarray(4));}
+    else if(type==='IEND')break;
+  }
+  if(!hasAct||!ihdr||!frames.length)return null;
+  const W=new DataView(ihdr.buffer,ihdr.byteOffset).getUint32(0),H=new DataView(ihdr.buffer,ihdr.byteOffset).getUint32(4);
+  const chunk=(type,data)=>{const b=new Uint8Array(12+data.length),v=new DataView(b.buffer);
+    v.setUint32(0,data.length);for(let i=0;i<4;i++)b[4+i]=type.charCodeAt(i);b.set(data,8);v.setUint32(8+data.length,crcFin(b.subarray(4,8+data.length)));return b;};
+  const full=document.createElement('canvas');full.width=W;full.height=H;
+  const fx=full.getContext('2d');
+  const out=[];let prev=null,snap=null;
+  for(let i=0;i<Math.min(frames.length,MAX_FR);i++){
+    const f=frames[i];
+    // 前のコマの後始末（dispose）
+    if(prev){
+      if(prev.op===1)fx.clearRect(prev.f.x,prev.f.y,prev.f.w,prev.f.h);
+      else if(prev.op===2&&snap){fx.clearRect(0,0,W,H);fx.drawImage(snap,0,0);}
+    }
+    let op=f.dispose;if(i===0&&op===2)op=1;
+    if(op===2){snap=document.createElement('canvas');snap.width=W;snap.height=H;snap.getContext('2d').drawImage(full,0,0);}
+    // このコマだけの PNG を組み立てて読む
+    const h2=new Uint8Array(ihdr);const hv=new DataView(h2.buffer);hv.setUint32(0,f.w);hv.setUint32(4,f.h);
+    const parts=[new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),chunk('IHDR',h2),...pre.map(c=>chunk(c.type,c.d)),...f.chunks.map(c=>chunk('IDAT',c)),chunk('IEND',new Uint8Array(0))];
+    const bmp=await createImageBitmap(new Blob(parts,{type:'image/png'}));
+    if(f.blend===0)fx.clearRect(f.x,f.y,f.w,f.h);
+    fx.drawImage(bmp,f.x,f.y);bmp.close&&bmp.close();
+    out.push({c:fitCanvas(full,W,H,S),d:Math.max(20,Math.round(f.num/f.den*1000))});
+    prev={op,f};
+  }
+  return out;
+}
+// 1つの絵文字ファイル → コマの配列 [{c:canvas, d:ms}]
+async function decodeEmoji(u8,S){
+  if(u8[0]===0x89&&u8[1]===0x50&&u8[2]===0x4e&&u8[3]===0x47){
+    const fr=await apngFrames(u8,S);if(fr)return fr;
+  }else if(typeof ImageDecoder!=='undefined'){   // GIF・アニメWebP（対応ブラウザのみ）
+    const type=u8[0]===0x47?'image/gif':(u8[0]===0x52?'image/webp':'');
+    if(type){
+      try{
+        const dec=new ImageDecoder({data:u8,type});await dec.tracks.ready;
+        const n=Math.min(dec.tracks.selectedTrack.frameCount,MAX_FR),out=[];
+        for(let i=0;i<n;i++){const {image}=await dec.decode({frameIndex:i});
+          out.push({c:fitCanvas(image,image.displayWidth,image.displayHeight,S),d:Math.max(20,Math.round((image.duration||100000)/1000))});image.close();}
+        dec.close();if(out.length)return out;
+      }catch(e){}
+    }
+  }
+  const bmp=await createImageBitmap(new Blob([u8]));
+  const c=fitCanvas(bmp,bmp.width,bmp.height,S);bmp.close&&bmp.close();
+  return [{c,d:100}];
+}
+const toBlob=(cv,q)=>new Promise(r=>cv.toBlob(r,'image/webp',q));
+const extOf=b=>b.type==='image/webp'?'webp':'png';   // WebP を書き出せないブラウザ（Safari）は PNG になる
+const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+
+// ファイル（ZIP・画像）→ セット。{meta, blobs, count, anim, skipped, imported}
+async function buildSet(files,status){
+  const items=[],skipped=[];let imp=null;
+  for(const f of files){
+    const buf=await f.arrayBuffer(),u8=new Uint8Array(buf);
+    if(u8[0]===0x50&&u8[1]===0x4b){
+      const ents=await readZip(buf);
+      const base=e=>e.name.split('/').pop();
+      const ok=ents.filter(e=>!e.name.startsWith('__MACOSX')&&!base(e).startsWith('.'));
+      const js=ok.find(e=>base(e)==='set.json');
+      if(js){imp={ents:ok,json:JSON.parse(new TextDecoder().decode(await zipData(js)))};continue;}
+      let imgs=ok.filter(e=>/\.(png|apng|gif|webp)$/i.test(base(e)));
+      const nums=imgs.filter(e=>/^\d+\.(png|apng|gif|webp)$/i.test(base(e)));   // LINE の申請用ZIPは 001.png…
+      if(nums.length)imgs=nums;else imgs=imgs.filter(e=>!/^(tab_|main)/i.test(base(e)));
+      for(const e of imgs)items.push({name:base(e),get:()=>zipData(e)});
+    }else if(/\.(png|apng|gif|webp)$/i.test(f.name)||/^image\//.test(f.type)){
+      if(/^tab_/i.test(f.name)){skipped.push(f.name);continue;}
+      items.push({name:f.name,get:async()=>u8});
+    }else skipped.push(f.name);
+  }
+  if(imp){   // このゲームで書き出したZIP
+    const m=imp.json,blobs={};
+    const need=[...m.emojis.map(e=>e.f),m.thumbs||'thumbs.webp'];
+    for(const nm of need){
+      const e=imp.ents.find(x=>x.name.split('/').pop()===nm);
+      if(!e)throw new Error('ZIPの中に '+nm+' がありません');
+      blobs[nm]=new Blob([await zipData(e)],{type:/\.webp$/.test(nm)?'image/webp':'image/png'});
+    }
+    m.thumbs=m.thumbs||'thumbs.webp';
+    return {meta:m,blobs,count:m.emojis.length,anim:m.emojis.filter(e=>e.n>1).length,skipped,imported:true};
+  }
+  items.sort((a,b)=>natural(a.name,b.name));
+  const use=items.slice(0,CUSTOM_MAX);
+  items.slice(CUSTOM_MAX).forEach(x=>skipped.push(x.name+'（'+CUSTOM_MAX+'個をこえた分）'));
+  const S=CUSTOM_S,emojis=[],blobs={},firsts=[];let anim=0;
+  for(let i=0;i<use.length;i++){
+    status('へんかん中… '+(i+1)+'/'+use.length);
+    let fr;
+    try{fr=await decodeEmoji(await use[i].get(),S);}catch(e){console.error(use[i].name,e);skipped.push(use[i].name);continue;}
+    const n=fr.length,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
+    const sheet=document.createElement('canvas');sheet.width=cols*S;sheet.height=rows*S;
+    const sx=sheet.getContext('2d');
+    fr.forEach((q,k)=>sx.drawImage(q.c,(k%cols)*S,Math.floor(k/cols)*S));
+    const b=await toBlob(sheet,.85),nm=String(emojis.length+1).padStart(3,'0')+'.'+extOf(b);
+    blobs[nm]=b;emojis.push({f:nm,n,cols,rows,d:fr.map(q=>q.d)});firsts.push(fr[0].c);
+    if(n>1)anim++;
+    await new Promise(r=>setTimeout(r,0));   // 画面を固めない
+  }
+  if(emojis.length){
+    const T=CUSTOM_T,tc=document.createElement('canvas');
+    tc.width=CUSTOM_TC*T;tc.height=Math.ceil(emojis.length/CUSTOM_TC)*T;
+    const tx=tc.getContext('2d');tx.imageSmoothingQuality='high';
+    firsts.forEach((c,k)=>tx.drawImage(c,(k%CUSTOM_TC)*T,Math.floor(k/CUSTOM_TC)*T,T,T));
+    const tb=await toBlob(tc,.85),tn='thumbs.'+extOf(tb);blobs[tn]=tb;
+    return {meta:{name:'',size:S,thumb:T,thumbCols:CUSTOM_TC,thumbs:tn,emojis},blobs,count:emojis.length,anim,skipped,imported:false};
+  }
+  return {meta:null,blobs:{},count:0,anim:0,skipped,imported:false};
+}
+
+// 保存（IndexedDB。使えない環境では、このページを開いている間だけ）
+function idb(){return new Promise((res,rej)=>{
+  if(!window.indexedDB)return rej(new Error('no idb'));
+  const r=indexedDB.open('emojiMemory',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('custom',{keyPath:'id'});
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function dbDo(mode,f){const db=await idb();return new Promise((res,rej)=>{
+  const tx=db.transaction('custom',mode),st=tx.objectStore('custom'),rq=f(st);
+  tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});}
+const dbAll=()=>dbDo('readonly',s=>s.getAll());
+const dbPut=r=>dbDo('readwrite',s=>s.put(r));
+const dbDel=id=>dbDo('readwrite',s=>s.delete(id));
+
+function registerCustom(id,meta,blobs,extra){
+  meta.id=id;
+  unregisterCustom(id);
+  customs[id]={meta,blobs,urls:{}};
+  setsIndex.push(Object.assign({id,name:meta.name,count:meta.emojis.length,thumbCols:meta.thumbCols,thumbs:meta.thumbs,custom:true},extra||{}));
+}
+function unregisterCustom(id){
+  const c=customs[id];
+  if(c)Object.values(c.urls).forEach(u=>URL.revokeObjectURL(u));
+  delete customs[id];delete setMeta[id];
+  const i=setsIndex.findIndex(s=>s.id===id);if(i>=0)setsIndex.splice(i,1);
+}
+async function loadCustoms(){
+  try{
+    const recs=await dbAll();
+    (recs||[]).sort((a,b)=>(a.created||0)-(b.created||0)).forEach(r=>registerCustom(r.id,r.meta,r.blobs));
+  }catch(e){console.warn('カスタムセットを読めませんでした',e);}
+}
+
+// ダウンロード（ZIP: set.json・コマの画像・thumbs・README.txt。そのままこのゲームに読み込める）
+async function downloadSet(meta,blobs,name){
+  const m=Object.assign({},meta,{name});
+  const files=[{name:'set.json',blob:new Blob([JSON.stringify(m)],{type:'application/json'})}];
+  m.emojis.forEach(e=>files.push({name:e.f,blob:blobs[e.f]}));
+  files.push({name:m.thumbs,blob:blobs[m.thumbs]});
+  files.push({name:'README.txt',blob:new Blob([
+    '絵文字あわせ カスタムセット「'+name+'」\r\n\r\n'+
+    '・このZIPは、ゲームの設定画面「＋カスタムセットを作る」から、そのまま読み込めます。\r\n'+
+    '・ゲームの標準セットにするときは、このZIPの中身を games/Emoji-Memory/sets/<セットのid>/ に置き、\r\n'+
+    '  games/Emoji-Memory/sets/sets.json に {"id":"<セットのid>","name":"<名前>","count":'+m.emojis.length+',"thumbCols":'+m.thumbCols+'} を足してください。\r\n'+
+    '・1つの絵文字の全コマを格子に並べた画像（'+m.size+'px × コマ数）と、コマごとの時間（set.json の d、ミリ秒）でできています。\r\n'
+  ],{type:'text/plain'})});
+  const zip=await writeZip(files);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(zip);
+  // ファイル名は半角英数字だけ（日本語だと、ブラウザによっては拡張子が付かないため）。セット名は set.json の中に入っている
+  const slug=name.replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30);
+  const d=new Date(),z=n=>String(n).padStart(2,'0');
+  a.download='emoji-set'+(slug?'_'+slug:'')+'_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'.zip';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+}
+
+/* --- 作成ウィンドウ --- */
+let draft=null;
+function openCustom(){
+  clearDraft();$('#cname').value='';$('#cstat').textContent='';$('#cprev').innerHTML='';
+  $('#btnCSave').disabled=$('#btnCDl').disabled=true;
+  $('#custom').classList.remove('hidden');
+}
+function closeCustom(){clearDraft();$('#custom').classList.add('hidden');}
+function clearDraft(){draft=null;unregisterCustom('draft');}
+async function onPickFiles(files){
+  if(!files.length)return;
+  const st=$('#cstat');
+  $('#btnCSave').disabled=$('#btnCDl').disabled=true;$('#btnPick').disabled=true;
+  clearDraft();$('#cprev').innerHTML='';
+  try{
+    st.textContent='読み込み中…';
+    const r=await buildSet(files,t=>{st.textContent=t;});
+    if(!r.count){st.textContent='絵文字の画像が見つかりませんでした。001.png のような画像か、LINE絵文字の申請用ZIPを選んでください。';return;}
+    draft=r;
+    if(!$('#cname').value.trim())$('#cname').value=r.meta.name||'カスタムセット';
+    registerCustom('draft',Object.assign({},r.meta),r.blobs,{draft:true});
+    const box=$('#cprev');for(let i=0;i<r.count;i++)box.appendChild(avatar('draft',i,34));
+    let msg=r.count+'個（うごくもの '+r.anim+'個）';
+    if(r.count<CUSTOM_MIN)msg+='\n※ ゲームに使うには '+CUSTOM_MIN+'個以上が必要です';
+    if(r.skipped.length)msg+='\n読めなかった・使わなかったファイル: '+r.skipped.slice(0,5).join('、')+(r.skipped.length>5?' ほか'+(r.skipped.length-5)+'件':'');
+    st.textContent=msg;
+    $('#btnCDl').disabled=false;$('#btnCSave').disabled=r.count<CUSTOM_MIN;
+  }catch(e){console.error(e);st.textContent='読み込めませんでした: '+(e.message||e);}
+  finally{$('#btnPick').disabled=false;}
+}
+$('#btnPick').onclick=()=>$('#cfile').click();
+$('#cfile').onchange=e=>{const fs=[...e.target.files];e.target.value='';onPickFiles(fs);};
+$('#btnCClose').onclick=()=>{sfx.tap();closeCustom();};
+$('#btnCDl').onclick=async()=>{
+  if(!draft)return;
+  const name=$('#cname').value.trim()||'カスタムセット';
+  try{await downloadSet(draft.meta,draft.blobs,name);}catch(e){console.error(e);$('#cstat').textContent='ダウンロードできませんでした: '+e.message;}
+};
+$('#btnCSave').onclick=async()=>{
+  if(!draft)return;
+  const name=$('#cname').value.trim()||'カスタムセット',d=draft;
+  const id='c-'+Date.now().toString(36);
+  const meta=Object.assign({},d.meta,{name});delete meta.id;
+  clearDraft();
+  registerCustom(id,meta,d.blobs);
+  try{await dbPut({id,name,meta:customs[id].meta,blobs:d.blobs,created:Date.now()});}
+  catch(e){console.warn('保存できませんでした（このページを開いている間だけ使えます）',e);}
+  cfg.sets.push(id);save();sfx.tap();
+  closeCustom();renderSetup();
+};
+async function deleteCustom(id){
+  unregisterCustom(id);
+  cfg.sets=cfg.sets.filter(x=>x!==id);
+  if(!cfg.sets.length)cfg.sets=setsIndex.filter(s=>!s.custom).map(s=>s.id).slice(0,1);
+  save();
+  try{await dbDel(id);}catch(e){}
+  renderSetup();
 }
 
 /* ---------- ゲーム ---------- */
@@ -501,7 +861,7 @@ async function startGame(next){
     const avatars=pool.slice(0,Math.max(cfg.n,0)).map(x=>({set:x.set,i:x.i}));
     // テクスチャを読む
     let done=0;$('#loadN').textContent='0/'+pairs;
-    const texs=await Promise.all(chosen.map(c=>loadTex('sets/'+c.set+'/'+c.e.f).then(t=>{$('#loadN').textContent=(++done)+'/'+pairs;return t;})));
+    const texs=await Promise.all(chosen.map(c=>loadTex(assetUrl(c.set,c.e.f)).then(t=>{$('#loadN').textContent=(++done)+'/'+pairs;return t;})));
     const cards=[];
     chosen.forEach((c,k)=>{
       for(let r=0;r<2;r++)cards.push({pair:k,em:c.e,m:c.m,tex:texs[k],
@@ -895,7 +1255,12 @@ function drawParticles(){
   gl.drawArrays(gl.POINTS,0,n);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
 }
-function loop(){cpuTick();draw(nowS());requestAnimationFrame(loop);}
+const customEl=$('#custom');
+function loop(){
+  // カスタムセットの作成ウィンドウが開いている間は、後ろの描画を止める（変換に CPU を回す）
+  if(customEl.classList.contains('hidden')){cpuTick();draw(nowS());}
+  requestAnimationFrame(loop);
+}
 
 /* ---------- 起動 ---------- */
 (async function init(){
@@ -903,6 +1268,7 @@ function loop(){cpuTick();draw(nowS());requestAnimationFrame(loop);}
   requestAnimationFrame(loop);
   try{
     setsIndex=(await getJSON('sets/sets.json')).sets;
+    await loadCustoms();
     cfg.sets=cfg.sets.filter(id=>setsIndex.some(s=>s.id===id));
     if(!cfg.sets.length)cfg.sets=setsIndex.map(s=>s.id);
     cfg.n=Math.max(1,Math.min(MAX_PLAYERS,cfg.n|0||2));
