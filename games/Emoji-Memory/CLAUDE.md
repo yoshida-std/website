@@ -3,7 +3,7 @@
 LINE絵文字（アニメ絵文字も可）を使った神経衰弱。スマホ縦画面、1〜8人で順番に遊ぶ（1台を回す）。盤面は WebGL（生の WebGL1、ライブラリなし）、メニュー・得点表示は HTML。まだポートフォリオ（`games.json`）には載せていない（サムネイルも未作成）。
 リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。
 
-プッシュ前の確認用 Artifact: `https://claude.ai/artifact/SipsTd8B6E8CghTP6Go3AC`（変更のたびにこの URL を更新する。`index.html`・`img/title.webp`・`sets/sets.json`・`sets/<id>/*` を同じパスで載せる。87ファイル）
+プッシュ前の確認用 Artifact: `https://claude.ai/artifact/SipsTd8B6E8CghTP6Go3AC`（変更のたびにこの URL を更新する。`index.html`・`img/title.webp`・`sets/sets.json`・`sets/<id>/*` を同じパスで載せる。129ファイル）
 
 ## ファイル
 - `index.html` … 1枚完結。音は WebAudio の合成音
@@ -11,7 +11,7 @@ LINE絵文字（アニメ絵文字も可）を使った神経衰弱。スマホ�
 - `sets/sets.json` … セットの一覧（`id` `name` `count` `thumbCols` `url`）。`url` は LINE STORE の販売ページ（絵文字は `https://line.me/S/emoji/?id=商品ID`。商品IDはカタログ `sticker-catalog.json` のキー）で、セット選択のカードの右下に緑の小さいボタン「LINEで見る ↗」が出る（押してもセットの選択は変わらない。`url` が無ければ出さない）。画面のセット選択はこれを読む
 - `sets/<id>/` … 1セット。`001.webp`… は絵文字1個の**全コマを格子に並べたスプライトシート**（1コマ160px）、`thumbs.webp` は全絵文字の1コマ目（96px、8列。セット選択の見本とプレイヤーのアイコン）、`set.json` は各絵文字のコマ数 `n`・格子 `cols` `rows`・コマごとの時間 `d`（ms）
 - `.github/scripts/make_emoji_memory_set.py` … セットを作るスクリプト（Pillow。APNG/GIF/静止画のフォルダ → `sets/<id>/` と `sets.json` への追記）
-- 今あるセット: `taijiro-dance`（【めちゃ動く】たいじろうズ ダンス？vol.1。LINE絵文字の商品ID 6a6c17c1117a5b0a0e144731。ユーザー提供のLINE絵文字40個、すべてアニメ。約2.7MB）、`chibiupa`（名前は実際に販売している商品名「【めちゃ動く】ちびうぱ vol.2 冬と日常」。ユーザー提供のLINE絵文字40個、すべてアニメ。全体で約2.8MB）
+- 今あるセット: `aitsu-vol4`（【めちゃ動く】あいつ vol.4。ユーザー提供のLINE絵文字40個、すべてアニメ。約3.3MB。**販売ページの商品IDがまだカタログに無く、`url` は未設定（「LINEで見る」ボタンなし）。名前も vol.1〜3 の名づけから推測したもの。販売開始後にカタログで本当の名前・ID を確認して、`sets.json` の `name` と `url` を直す**）、`taijiro-dance`（【めちゃ動く】たいじろうズ ダンス？vol.1。LINE絵文字の商品ID 6a6c17c1117a5b0a0e144731。ユーザー提供のLINE絵文字40個、すべてアニメ。約2.7MB）、`chibiupa`（名前は実際に販売している商品名「【めちゃ動く】ちびうぱ vol.2 冬と日常」。ユーザー提供のLINE絵文字40個、すべてアニメ。全体で約2.8MB）
 - **セット名（`--name`）は、LINE STORE で実際に販売している絵文字の商品名にする**（ヨシダスタジオの絵文字の販売ページへつながるため）。名前は `common/line-promo/sticker-catalog.json` の `items`（`type` が `emoji`）で調べられる。カタログの説明文（`description`）で、どの商品か見分ける（例: vol.1 は「文字なし」、vol.2 は「文字少なめ」）
 
 ## セットを足す
