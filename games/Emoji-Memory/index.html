@@ -29,6 +29,11 @@ canvas{touch-action:none}
   transition:background .25s,transform .25s,box-shadow .25s}
 .chip.wide{flex:1 1 calc(50% - 6px)}
 .chip.solo{flex:1 1 100%}
+.chip.five{flex:1 1 calc(25% - 6px);padding:2px 6px 2px 4px}
+.chip.five .nm{font-size:10px}
+.chip.five .sc{font-size:18px}
+#players:has(.five){gap:4px}
+#pcount button{flex:0 0 calc(20% - 6px)}
 .chip.cmp{grid-template-columns:auto 1fr;grid-template-areas:"nm nm" "av sc";border-radius:18px;padding:3px 8px 3px 6px;row-gap:0}
 .chip .lf{grid-area:lf;font-size:10px;line-height:1;letter-spacing:1px;color:#ff6f95;white-space:nowrap;overflow:hidden}
 .chip .lf i{font-style:normal;opacity:.35}
@@ -251,9 +256,9 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable'))e.
 
 /* ---------- 基本 ---------- */
 const $=s=>document.querySelector(s);
-const COLORS=['#ff5a7a','#3aa0ff','#2fcf7a','#ffb02e','#a76bff','#18c5c5'];
+const COLORS=['#ff5a7a','#3aa0ff','#2fcf7a','#ffb02e','#a76bff','#18c5c5','#ec5fb0','#84b81c','#5c6bc0','#a1887f'];
 const PAIR_OPTS=[6,8,10,12,15,20];
-const MAX_PLAYERS=6;
+const MAX_PLAYERS=10;
 const ASP=1.18;                 // カードの縦/横
 const SAVE_KEY='emojiMemory.v1';
 const cvs=$('#gl');
@@ -263,7 +268,7 @@ let W=0,H=0,DPR=1;
 
 let setsIndex=[];               // sets.json の sets
 const setMeta={};               // id -> set.json
-let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],level:1,streak:2,life:0,messy:false,shuffle:false,rounds:1,sets:[],pairs:8,sound:true};
+let cfg={n:2,names:['','','','','','','','','',''],cpu:[false,false,false,false,false,false,false,false,false,false],level:1,streak:2,life:0,messy:false,shuffle:false,rounds:1,sets:[],pairs:8,sound:true};
 const LEVELS=[{name:'よわい',p:.35},{name:'ふつう',p:.7},{name:'つよい',p:1}];
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(cfg));}catch(e){}}
@@ -1016,7 +1021,7 @@ async function startGame(next){
     const pairs=Math.min(cfg.pairs,pool.length);
     const chosen=pool.slice(0,pairs);
     // アイコン用（プールの別の絵文字から人数ぶん）
-    const avatars=pool.slice(0,Math.max(cfg.n,0)).map(x=>({set:x.set,i:x.i}));
+    const avatars=Array.from({length:Math.max(cfg.n,0)},(_,k)=>{const x=pool[k%pool.length];return {set:x.set,i:x.i};});
     // テクスチャを読む
     let done=0;$('#loadN').textContent='0/'+pairs;
     const texs=await Promise.all(chosen.map(c=>loadTex(assetUrl(c.set,c.e.f)).then(t=>{$('#loadN').textContent=(++done)+'/'+pairs;return t;})));
@@ -1025,7 +1030,7 @@ async function startGame(next){
       for(let r=0;r<2;r++)cards.push({pair:k,em:c.e,m:c.m,tex:texs[k],
         total:c.e.d.reduce((a,b)=>a+b,0),state:'down',a0:0,a1:0,t0:-9,dur:.4,angle:0,
         upAt:0,shakeT:-9,matchT:-9,owner:-1,delay:0,x:0,y:0,w:0,h:0,
-        rot:0,jx:Math.random()*2-1,jy:Math.random()*2-1,jr:Math.random()*2-1});
+        rot:0,jx:Math.random()*2-1,jy:Math.random()*2-1,jr:Math.random()*2-1,fl:Math.random()<.5});
     });
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     cards.forEach((c,i)=>c.delay=i*.035);
@@ -1064,12 +1069,12 @@ async function startGame(next){
 function buildHud(){
   const box=$('#players');box.innerHTML='';
   G.players.forEach((p,i)=>{
-    const c=document.createElement('div');c.className='chip'+(G.players.length===1?' solo':G.players.length===2?' wide':' cmp');c.style.setProperty('--c',p.color);
+    const c=document.createElement('div');c.className='chip'+(G.players.length===1?' solo':G.players.length===2?' wide':' cmp')+(G.players.length>=7?' five':'');c.style.setProperty('--c',p.color);
     const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name;
     const sc=document.createElement('span');sc.className='sc';
     if(G.opts.life)c.classList.add('lifeon');
     const lfE=document.createElement('span');lfE.className='lf';p.lfEl=lfE;
-    c.append(p.av?avatar(p.av.set,p.av.i,G.players.length>=3?26:32):document.createElement('span'),nm,sc);
+    c.append(p.av?avatar(p.av.set,p.av.i,G.players.length>=7?22:G.players.length>=3?26:32):document.createElement('span'),nm,sc);
     if(G.opts.life)c.appendChild(lfE);
     box.appendChild(c);p.el=c;p.scEl=sc;p.nmEl=nm;
   });
@@ -1116,7 +1121,7 @@ function layoutBoard(){
     c.w=w;c.h=h;c.x=(W-rw)/2+k*(w+gap)+w/2;c.y=y0+r*(h+gap)+h/2;
     c.bk=(r+k)%2;   // 裏面の色（市松）
     c.rot=0;
-    if(G.opts.messy){c.x+=c.jx*4;c.y+=c.jy*4;c.rot=c.jr*.09;}   // すこしずれて、すこし曲がる（最大およそ5度）
+    if(G.opts.messy){c.x+=c.jx*4;c.y+=c.jy*4;c.rot=c.jr*.09+(c.fl?Math.PI:0);}   // 上下もばらばら（半分は逆さま）   // すこしずれて、すこし曲がる（最大およそ5度）
   });
 }
 
