@@ -3,10 +3,11 @@
 LINE絵文字（アニメ絵文字も可）を使った神経衰弱。スマホ縦画面、1〜8人で順番に遊ぶ（1台を回す）。盤面は WebGL（生の WebGL1、ライブラリなし）、メニュー・得点表示は HTML。まだポートフォリオ（`games.json`）には載せていない（サムネイルも未作成）。
 リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。
 
-プッシュ前の確認用 Artifact: `https://claude.ai/artifact/SipsTd8B6E8CghTP6Go3AC`（変更のたびにこの URL を更新する。`index.html`・`sets/sets.json`・`sets/<id>/*` を同じパスで載せる。44ファイル）
+プッシュ前の確認用 Artifact: `https://claude.ai/artifact/SipsTd8B6E8CghTP6Go3AC`（変更のたびにこの URL を更新する。`index.html`・`img/title.webp`・`sets/sets.json`・`sets/<id>/*` を同じパスで載せる。44ファイル）
 
 ## ファイル
 - `index.html` … 1枚完結。音は WebAudio の合成音
+- `img/title.webp` … タイトルロゴ（ユーザー提供の画像「ヨシダスタジオの 絵文字あわせ」＋サブタイトル入り。背景のクリーム色を透明にして余白を切り、横1000px）。設定画面の一番上の `<h1>` に `<img>` で出す（文字の見出し・サブタイトル・飾りの ✦♥★ は、ロゴに含まれるので外した）
 - `sets/sets.json` … セットの一覧（`id` `name` `count` `thumbCols` `url`）。`url` は LINE STORE の販売ページ（絵文字は `https://line.me/S/emoji/?id=商品ID`。商品IDはカタログ `sticker-catalog.json` のキー）で、セット選択のカードの右下に緑の小さいボタン「LINEで見る ↗」が出る（押してもセットの選択は変わらない。`url` が無ければ出さない）。画面のセット選択はこれを読む
 - `sets/<id>/` … 1セット。`001.webp`… は絵文字1個の**全コマを格子に並べたスプライトシート**（1コマ160px）、`thumbs.webp` は全絵文字の1コマ目（96px、8列。セット選択の見本とプレイヤーのアイコン）、`set.json` は各絵文字のコマ数 `n`・格子 `cols` `rows`・コマごとの時間 `d`（ms）
 - `.github/scripts/make_emoji_memory_set.py` … セットを作るスクリプト（Pillow。APNG/GIF/静止画のフォルダ → `sets/<id>/` と `sets.json` への追記）

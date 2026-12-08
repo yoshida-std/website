@@ -82,9 +82,8 @@ canvas{touch-action:none}
 .d5{top:22px;left:52px;font-size:11px;color:#f4a6bd}
 .d6{top:66px;left:30px;font-size:12px;color:#d98ca3;letter-spacing:-1px}
 .d7{top:70px;right:36px;font-size:12px;color:#d98ca3;letter-spacing:-1px}
-h1{position:relative;margin:6px 0 2px;font-size:36px;line-height:1.1;text-align:center;font-weight:900;letter-spacing:.02em;
-  background:linear-gradient(180deg,#ffa3b9,#ee5a84);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 3px rgba(225,100,135,.45))}
+h1{margin:0 -6px 4px;line-height:0}
+h1 img{display:block;width:100%;height:auto;-webkit-user-drag:none;pointer-events:none}
 .sub{text-align:center;font-size:13px;margin:4px 0 12px}
 h2{font-size:15px;margin:16px 0 7px;font-weight:900}
 h2 small{font-weight:600;opacity:.65;font-size:11px}
@@ -175,10 +174,7 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 
 <div id="setup" class="screen scrollable hidden">
   <div class="panel">
-    <span class="deco d1">✦</span><span class="deco d2">✧</span><span class="deco d3">♥</span><span class="deco d4">★</span>
-    <span class="deco d5">•</span><span class="deco d6">ᵔᴗᵔ</span><span class="deco d7">ᵔᴗᵔ</span>
-    <h1>絵文字あわせ</h1>
-    <p class="sub">おなじ えもじを 2まい そろえよう！</p>
+    <h1><img src="img/title.webp" alt="ヨシダスタジオの 絵文字あわせ" width="1000" height="444" draggable="false"></h1>
     <h2>あそぶ人数</h2>
     <div class="seg" id="pcount"></div>
     <div class="names" id="names"></div>
