@@ -33,7 +33,7 @@ canvas{touch-action:none}
 .chip.five .nm{font-size:10px}
 .chip.five .sc{font-size:18px}
 #players:has(.five){gap:4px}
-#pcount button{flex:0 0 calc(20% - 6px)}
+#pcount button{flex:0 0 calc(25% - 6px)}
 .chip.cmp{grid-template-columns:auto 1fr;grid-template-areas:"nm nm" "av sc";border-radius:18px;padding:3px 8px 3px 6px;row-gap:0}
 .chip .lf{grid-area:lf;font-size:10px;line-height:1;letter-spacing:1px;color:#ff6f95;white-space:nowrap;overflow:hidden}
 .chip .lf i{font-style:normal;opacity:.35}
@@ -256,9 +256,9 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable'))e.
 
 /* ---------- 基本 ---------- */
 const $=s=>document.querySelector(s);
-const COLORS=['#ff5a7a','#3aa0ff','#2fcf7a','#ffb02e','#a76bff','#18c5c5','#ec5fb0','#84b81c','#5c6bc0','#a1887f'];
+const COLORS=['#ff5a7a','#3aa0ff','#2fcf7a','#ffb02e','#a76bff','#18c5c5','#ec5fb0','#84b81c'];
 const PAIR_OPTS=[6,8,10,12,15,20];
-const MAX_PLAYERS=10;
+const MAX_PLAYERS=8;
 const ASP=1.18;                 // カードの縦/横
 const SAVE_KEY='emojiMemory.v1';
 const cvs=$('#gl');
