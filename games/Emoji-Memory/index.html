@@ -139,8 +139,9 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 .note.small{font-size:11px;opacity:.65;margin-top:14px}
 #cstat{font-size:13px;font-weight:800;margin:10px 0 6px;white-space:pre-line;min-height:1em}
 .row2{display:flex;gap:8px}
+.row2 .sec{white-space:pre-line;line-height:1.25}
 .row2 .sec{margin-top:10px}
-.row2 #btnPick{flex:2}.row2 #btnCClear{flex:1;font-size:13px}
+.row2 #btnPick{flex:1}.row2 #btnCClear{flex:1}
 #btnCClear.arm{background:#f25c85;color:#fff;border-color:#fff}
 #cprev{display:flex;flex-wrap:wrap;gap:8px 7px;padding-top:4px}
 #cprev.busy{opacity:.5}
@@ -219,13 +220,16 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 <div id="custom" class="screen scrollable hidden">
   <div class="panel">
     <h3>カスタムセットを作る</h3>
-    <p class="note">LINE絵文字の<b>申請用ZIP</b>（001.png … 040.png）、または<b>APNG・PNG</b>の画像（まとめて選べます）から、自分だけの絵文字セットを作れます。アニメもそのまま動きます。このゲームで書き出したZIPも読み込めます。</p>
+    <p class="note">LINE絵文字の<b>申請用ZIP</b>（001.png … 040.png）、または<b>APNG・GIF・PNG</b>の画像（まとめて選べます）から、自分だけの絵文字セットを作れます。アニメ（APNG・GIF）もそのまま動きます。このゲームで書き出したZIPも読み込めます。</p>
+    <p class="note">📐 いちばんきれいに出るサイズは <b>180×180px</b>（LINE絵文字と同じ）です。正方形でない画像は、縦横比を保ったまま枠に収めます。</p>
     <input id="cfile" type="file" multiple hidden accept=".zip,.png,.apng,.gif,.webp,image/png,image/gif,image/webp,application/zip">
-    <div class="row2"><button class="sec" id="btnPick">ファイルをえらぶ…</button><button class="sec" id="btnCClear" disabled>すべてクリア</button></div>
+    <div class="row2"><button class="sec" id="btnPick">ファイルを
+選ぶ</button><button class="sec" id="btnCClear" disabled>すべて
+クリア</button></div>
     <div id="cstat"></div>
     <div id="cprev"></div>
     <div class="nrow cname"><input id="cname" maxlength="40" placeholder="セットの名前" enterkeyhint="done"></div>
-    <button class="big" id="btnCSave" disabled>このセットを使う（保存）</button>
+    <button class="big" id="btnCSave" disabled>セットを保存</button>
     <button class="sec" id="btnCDl" disabled>ZIPをダウンロード</button>
     <button class="sec" id="btnCClose">とじる</button>
     <p class="note small">保存したセットは、この端末のブラウザの中だけに残ります。ほかの端末で使うときは「ZIPをダウンロード」して、そちらで読み込んでください。ご自身で作った（権利のある）絵文字だけをお使いください。</p>
@@ -317,6 +321,30 @@ const sfx={
   tap(){tone(600,.05,'sine',.1);}
 };
 document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():AC.resume();});
+
+/* BGM: ゲーム中だけ sound/bgm.mp3 をループ（音量は低め）。ポーズ・結果・設定画面・音OFFでは止まり、ポーズからは続きから */
+const BGM_VOL=.22;
+let bgmBuf=null,bgmLoading=false,bgmGain=null,bgmSrc=null,bgmAt=0,bgmOff=0;
+function loadBgm(){
+  if(!AC||bgmBuf||bgmLoading)return;bgmLoading=true;
+  fetch('sound/bgm.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ng)=>AC.decodeAudioData(a,ok,ng)))
+    .then(b=>{bgmBuf=b;}).catch(e=>{console.warn('BGM',e);bgmLoading=false;});
+}
+function bgmTick(){
+  const want=!!(G&&!G.over&&AC&&cfg.sound&&$('#pause').classList.contains('hidden')&&$('#custom').classList.contains('hidden'));
+  if(want){
+    if(!bgmBuf){loadBgm();return;}
+    if(!bgmSrc){
+      if(!bgmGain){bgmGain=AC.createGain();bgmGain.connect(AC.destination);}
+      const t=AC.currentTime;bgmGain.gain.cancelScheduledValues(t);bgmGain.gain.setValueAtTime(.0001,t);bgmGain.gain.linearRampToValueAtTime(BGM_VOL,t+.8);   // ふわっと入る
+      const src=AC.createBufferSource();src.buffer=bgmBuf;src.loop=true;src.connect(bgmGain);
+      src.start(0,bgmOff%bgmBuf.duration);bgmAt=t-bgmOff;bgmSrc=src;
+    }
+  }else if(bgmSrc){
+    bgmOff=(AC.currentTime-bgmAt)%bgmBuf.duration;try{bgmSrc.stop();}catch(e){}bgmSrc=null;
+  }
+  if(!bgmSrc&&(!G||G.over))bgmOff=0;   // ゲームが終わったら、つぎは最初から
+}
 
 /* ---------- WebGL ---------- */
 function compile(vs,fs,attrs){
@@ -1004,9 +1032,9 @@ function syncDraftButtons(){
   if(!draft)return;
   const n=draft.meta.emojis.length;
   $('#btnPick').disabled=false;
-  $('#btnPick').textContent=n?'＋ 追加でえらぶ…':'ファイルをえらぶ…';
+  $('#btnPick').textContent=n?'＋ 追加で\n選ぶ':'ファイルを\n選ぶ';
   $('#btnCClear').disabled=!n;$('#btnCDl').disabled=!n;$('#btnCSave').disabled=n<CUSTOM_MIN;
-  $('#btnCSave').textContent=draft.editId?'変更を保存':'このセットを使う（保存）';
+  $('#btnCSave').textContent=draft.editId?'変更を保存':'セットを保存';
 }
 function renderDraft(note){
   const m=draft.meta,n=m.emojis.length,box=$('#cprev');box.innerHTML='';
@@ -1061,11 +1089,11 @@ let clearArm=null;
 $('#btnCClear').onclick=async()=>{
   if(!draft||draftBusy)return;
   const b=$('#btnCClear');
-  if(!clearArm){b.textContent='ほんとうにクリア';b.classList.add('arm');clearArm=setTimeout(resetClearBtn,3000);return;}
+  if(!clearArm){b.textContent='ほんとうに\nクリア';b.classList.add('arm');clearArm=setTimeout(resetClearBtn,3000);return;}
   resetClearBtn();
   draft.meta.emojis=[];draft.blobs={};draft.firsts={};sfx.tap();await refreshDraft();
 };
-function resetClearBtn(){clearTimeout(clearArm);clearArm=null;const b=$('#btnCClear');b.textContent='すべてクリア';b.classList.remove('arm');}
+function resetClearBtn(){clearTimeout(clearArm);clearArm=null;const b=$('#btnCClear');b.textContent='すべて\nクリア';b.classList.remove('arm');}
 $('#btnCDl').onclick=async()=>{
   if(!draft||draftBusy||!draft.meta.emojis.length)return;
   const name=$('#cname').value.trim()||'カスタムセット';
@@ -1405,7 +1433,7 @@ function burst(x,y,rgb,n){
 }
 
 /* ---------- ボタン ---------- */
-$('#btnStart').onclick=()=>{startGame();};
+$('#btnStart').onclick=()=>{ensureAudio();startGame();};
 /* アップデート: ブラウザに残った古いゲーム・絵文字セットを、サーバーの最新と取りかえる */
 let updating=false;
 async function checkUpdate(){
@@ -1591,6 +1619,7 @@ function drawParticles(){
 }
 const customEl=$('#custom');
 function loop(){
+  bgmTick();
   // カスタムセットの作成ウィンドウが開いている間は、後ろの描画を止める（変換に CPU を回す）
   if(customEl.classList.contains('hidden')){cpuTick();draw(nowS());}
   requestAnimationFrame(loop);
