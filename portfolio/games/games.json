@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "emoji-memory",
+      "title": "絵文字あわせ",
+      "description": "LINE絵文字で遊ぶ、スマホ縦画面の神経衰弱。1〜8人で順番に、CPU対戦もできる。アニメ絵文字や、自分で作るカスタムセットにも対応。",
+      "path": "../../games/Emoji-Memory/",
+      "image": "../img/games/emoji-memory.jpg",
+      "orientation": "portrait",
+      "published": "2026-12-08"
+    },
+    {
       "id": "aitsu-walk",
       "title": "あいつが走る！",
       "description": "地面の角度に合わせて「あいつ」をかたむけて走れ！ぴったり合うほど速い。レーンをかえて穴や壁をよけ、坂の先でジャンプ。1000mタイムアタック・ひたすら距離・100人レースの3ルール。",
