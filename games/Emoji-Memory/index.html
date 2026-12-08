@@ -83,8 +83,13 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
 .setcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;text-align:left;padding:8px 12px 10px 8px;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);position:relative}
 .setcard.on{background:rgba(255,111,165,.35);border-color:#fff}
 .setcard .mos{display:flex;gap:2px;flex:none}
+.setcard{cursor:pointer}
+.setcard .ft{grid-column:1/3;grid-row:3;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.setcard .cnt{font-size:11px;opacity:.8;padding-left:4px}
+.setcard .lk{flex:none;font-size:11px;font-weight:800;color:#fff;text-decoration:none;background:#06c755;border-radius:999px;padding:3px 10px;box-shadow:0 2px 0 #048a3c;white-space:nowrap}
+.setcard .lk:active{transform:translateY(1px)}
 .setcard .mos{grid-column:1;grid-row:1}
-.setcard .ck{grid-column:2;grid-row:1}
+.setcard .ck{grid-column:2;grid-row:1;justify-self:end}
 .setcard .t{grid-column:1/3;grid-row:2;min-width:0;font-weight:800;font-size:15px;line-height:1.35;padding-left:4px}
 .setcard .t small{display:block;font-weight:400;font-size:11px;opacity:.8}
 .setcard .ck{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
@@ -436,13 +441,19 @@ function renderSetup(){
   // セット
   const sl=$('#setlist');sl.innerHTML='';
   setsIndex.forEach(s=>{
-    const b=document.createElement('button');b.className='setcard'+(cfg.sets.includes(s.id)?' on':'');
+    const b=document.createElement('div');b.className='setcard'+(cfg.sets.includes(s.id)?' on':'');
+    b.setAttribute('role','button');b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click();}};
     const mos=document.createElement('span');mos.className='mos';
     for(let k=0;k<4;k++)mos.appendChild(avatar(s.id,Math.floor(k*s.count/4),36));
-    const t=document.createElement('span');t.className='t';t.innerHTML='';t.append(s.name);
-    const sm=document.createElement('small');sm.textContent=s.count+'こ';t.appendChild(sm);
+    const t=document.createElement('span');t.className='t';t.textContent=s.name;
+    const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=s.count+'こ';
     const ck=document.createElement('span');ck.className='ck';ck.textContent='✓';
-    b.append(mos,t,ck);
+    const ft=document.createElement('div');ft.className='ft';ft.appendChild(cnt);
+    b.append(mos,t,ck,ft);
+    if(s.url){   // LINE STORE の販売ページへ（小さいボタン。押してもセットの選択は変わらない）
+      const lk=document.createElement('a');lk.className='lk';lk.href=s.url;lk.target='_blank';lk.rel='noopener noreferrer';lk.textContent='LINEで見る ↗';
+      lk.onclick=e=>e.stopPropagation();ft.appendChild(lk);
+    }
     b.onclick=()=>{
       const i=cfg.sets.indexOf(s.id);
       if(i>=0){if(cfg.sets.length>1)cfg.sets.splice(i,1);}else cfg.sets.push(s.id);

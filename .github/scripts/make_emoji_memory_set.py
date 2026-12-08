@@ -2,7 +2,7 @@
 """LINE絵文字（APNG / GIF / 静止画）を、絵文字あわせ用の「セット」に変換する。
 
 使い方:
-  python3 -I .github/scripts/make_emoji_memory_set.py --src <絵文字の画像が入ったフォルダ> --id chibiupa --name "【めちゃ動く】ちびうぱ vol.2 冬と日常"（--name は実際に販売している商品名）
+  python3 -I .github/scripts/make_emoji_memory_set.py --src <絵文字の画像が入ったフォルダ> --id chibiupa --name "【めちゃ動く】ちびうぱ vol.2 冬と日常"--url https://line.me/S/emoji/?id=… （--name・--url は実際に販売している商品名と販売ページ）
 
 出力（games/Emoji-Memory/sets/<id>/）:
   001.webp ...  1つの絵文字の全コマを格子に並べたスプライトシート
@@ -36,6 +36,7 @@ def main():
     ap.add_argument("--src", required=True)
     ap.add_argument("--id", required=True)
     ap.add_argument("--name", required=True)
+    ap.add_argument("--url", default="", help="LINE STORE の販売ページ（セット選択の小さいボタンのリンク先）")
     ap.add_argument("--size", type=int, default=160, help="1コマの一辺(px)")
     ap.add_argument("--quality", type=int, default=82)
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "..", "games", "Emoji-Memory", "sets"))
@@ -75,7 +76,10 @@ def main():
     if os.path.exists(idx_path):
         idx = json.load(open(idx_path, encoding="utf-8"))
     idx["sets"] = [s for s in idx["sets"] if s["id"] != a.id]
-    idx["sets"].append({"id": a.id, "name": a.name, "count": len(files), "thumbCols": THUMB_COLS})
+    entry = {"id": a.id, "name": a.name, "count": len(files), "thumbCols": THUMB_COLS}
+    if a.url:
+        entry["url"] = a.url
+    idx["sets"].append(entry)
     with open(idx_path, "w", encoding="utf-8") as fp:
         json.dump(idx, fp, ensure_ascii=False, indent=1)
     tot = sum(os.path.getsize(os.path.join(out_dir, x)) for x in os.listdir(out_dir))

@@ -7,7 +7,7 @@ LINE絵文字（アニメ絵文字も可）を使った神経衰弱。スマホ�
 
 ## ファイル
 - `index.html` … 1枚完結。音は WebAudio の合成音
-- `sets/sets.json` … セットの一覧（`id` `name` `count` `thumbCols`）。画面のセット選択はこれを読む
+- `sets/sets.json` … セットの一覧（`id` `name` `count` `thumbCols` `url`）。`url` は LINE STORE の販売ページ（絵文字は `https://line.me/S/emoji/?id=商品ID`。商品IDはカタログ `sticker-catalog.json` のキー）で、セット選択のカードの右下に緑の小さいボタン「LINEで見る ↗」が出る（押してもセットの選択は変わらない。`url` が無ければ出さない）。画面のセット選択はこれを読む
 - `sets/<id>/` … 1セット。`001.webp`… は絵文字1個の**全コマを格子に並べたスプライトシート**（1コマ160px）、`thumbs.webp` は全絵文字の1コマ目（96px、8列。セット選択の見本とプレイヤーのアイコン）、`set.json` は各絵文字のコマ数 `n`・格子 `cols` `rows`・コマごとの時間 `d`（ms）
 - `.github/scripts/make_emoji_memory_set.py` … セットを作るスクリプト（Pillow。APNG/GIF/静止画のフォルダ → `sets/<id>/` と `sets.json` への追記）
 - 今あるセット: `chibiupa`（名前は実際に販売している商品名「【めちゃ動く】ちびうぱ vol.2 冬と日常」。ユーザー提供のLINE絵文字40個、すべてアニメ。全体で約2.8MB）
