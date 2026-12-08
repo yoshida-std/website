@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="ヨシダスタジオ">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=15">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -77,6 +77,7 @@
       <a href="games/">ゲーム</a>
       <a href="charip/">キャラクターIP</a>
       <a href="3d/">3Dモデル</a>
+      <a href="giphy/">GIPHY</a>
       <span>ツール</span>
       <a href="#note">note</a>
     </nav>
@@ -111,6 +112,11 @@
       <p>ブラウザで回して見られる、ダウンロードできる3Dモデル。</p>
       <span class="badge">見る</span>
     </a>
+    <a class="card is-ready" href="giphy/">
+      <h2>GIPHYスタンプ</h2>
+      <p>GIPHY で公開しているアニメスタンプと、見られた回数。</p>
+      <span class="badge">見る</span>
+    </a>
     <div class="card">
       <h2>LINEスタンプ制作支援ツール</h2>
       <p>スタンプ制作に使っている自作ツール。</p>
@@ -135,6 +141,18 @@
     <ul class="shorts" id="shorts-list"></ul>
   </section>
 
+  <section class="section" id="giphy" hidden>
+    <div class="section-head">
+      <h2>GIPHY で見られています</h2>
+      <a class="more" href="giphy/">もっと見る →</a>
+    </div>
+    <div class="giphy-total">
+      <div class="giphy-total-num"><span id="giphy-num"></span><small>回</small></div>
+      <div class="giphy-total-note" id="giphy-note"></div>
+    </div>
+    <ul class="giphy-mini" id="giphy-list"></ul>
+  </section>
+
   <section class="section about" id="about">
     <div class="section-head">
       <h2>ヨシダスタジオについて</h2>
@@ -146,6 +164,7 @@
       <li><a href="games/">ブラウザゲーム</a></li>
       <li><a href="charip/">キャラクターIP</a></li>
       <li><a href="3d/">3Dモデル</a></li>
+      <li><a href="giphy/">GIPHYスタンプ</a></li>
       <li><a href="https://note.com/yoshida_std" target="_blank" rel="noopener">note</a></li>
       <li><a href="https://www.youtube.com/channel/UCnCCTBOk6s1M7PFz2q1VZCQ" target="_blank" rel="noopener">YouTube</a></li>
       <li><a href="https://store.line.me/stickershop/author/112324/ja" target="_blank" rel="noopener">LINE STORE</a></li>
@@ -158,6 +177,7 @@
 </footer>
 
 <script src="new.js?v=2"></script>
+<script src="giphy/giphy.js?v=2"></script>
 <script>
 (function () {
   "use strict";
@@ -298,6 +318,24 @@
       section.hidden = false;
     })
     .catch(function () { /* 読めなければショートの欄は出さない */ });
+})();
+
+// GIPHY の閲覧数（stats.json は CSV から make_giphy_stats.py で作る）。0件・読めないときは欄ごと出さない
+(function () {
+  "use strict";
+  var COUNT = 5;
+  fetch("giphy/stats.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) {
+      var items = Giphy.valid(data).slice(0, COUNT);
+      if (!items.length || !(data.total > 0)) return;
+      document.getElementById("giphy-num").textContent = Giphy.big(data.total);
+      document.getElementById("giphy-note").textContent = Giphy.period(data) + " の GIPHY での閲覧数";
+      var list = document.getElementById("giphy-list");
+      items.forEach(function (it, i) { list.appendChild(Giphy.item(it, i + 1, false)); });
+      document.getElementById("giphy").hidden = false;
+    })
+    .catch(function () { /* 読めなければ GIPHY の欄は出さない */ });
 })();
 
 // 新しいゲーム・キャラクターがあるときは、カードの見出しの横にも「NEW」を付ける
