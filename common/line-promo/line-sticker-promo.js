@@ -1,5 +1,5 @@
 /*!
- * line-sticker-promo.js  v9
+ * line-sticker-promo.js  v10
  * 複数ゲームで共有する「LINEスタンプ／絵文字」誘導部品。
  * このJSと sticker-catalog.json（全スタンプ・絵文字の定義）を同じ共通パスに置きます。
  * 各ゲームは「キー」を渡すだけです。
@@ -13,6 +13,10 @@
  *   <script src="../../common/line-promo/line-sticker-promo.js" data-match="あいつ"></script>
  *   data-keys と一緒に使うと、キーで選んだものの後ろに足す（重なりは1回だけ）
  *   data-exclude="あいつの犬"（カンマ区切り）で、名前にその文字を含むものを data-match の結果から外す
+ *
+ * 【種類で選ぶ】data-type="emoji"（または "sticker"）で、その種類だけに絞る。キーも名前も指定しないときは、その種類を全部出す
+ *   <script src="../../common/line-promo/line-sticker-promo.js" data-type="emoji"></script>
+ *   data-match と一緒に使うと、名前に合うもののうちその種類だけ
  *
  * 【JSから指定】
  *   StickerPromo.init({ keys: ["12345678", "5ac1bfd5040ab15980c9b435"], position: "top-right" });
@@ -204,10 +208,12 @@
     (keys || []).forEach(function (k) {
       if (table[k]) items.push(table[k]); else console.warn("[StickerPromo] アイテムキーが見つかりません:", k);
     });
-    if (opt.match) Object.keys(table).forEach(function (k) {   // 名前に match を含むもの
+    if (opt.match || opt.type) Object.keys(table).forEach(function (k) {   // 名前に match を含むもの／type の種類のもの
       var it = table[k];
       var name = String((it && it.name) || "");
-      if (name.indexOf(opt.match) < 0 || items.indexOf(it) >= 0) return;
+      if (opt.match && name.indexOf(opt.match) < 0) return;
+      if (opt.type && ((it && it.type) || "sticker") !== opt.type) return;
+      if (items.indexOf(it) >= 0) return;
       if ((opt.exclude || []).some(function (x) { return name.indexOf(x) >= 0; })) return;   // 外すもの
       items.push(it);
     });
@@ -244,10 +250,11 @@
   global.StickerPromo = { init: init, show: show, hide: hide, open: open, close: closeModal };
 
   // data 属性があれば自動で開始
-  if (SCRIPT && (SCRIPT.dataset.keys || SCRIPT.dataset.match)) {
+  if (SCRIPT && (SCRIPT.dataset.keys || SCRIPT.dataset.match || SCRIPT.dataset.type)) {
     init({
       keys: (SCRIPT.dataset.keys || "").split(",").map(function (k) { return k.trim(); }).filter(Boolean),
       match: SCRIPT.dataset.match,
+      type: SCRIPT.dataset.type,
       exclude: (SCRIPT.dataset.exclude || "").split(",").map(function (k) { return k.trim(); }).filter(Boolean),
       catalog: SCRIPT.dataset.catalog,
       position: SCRIPT.dataset.position,

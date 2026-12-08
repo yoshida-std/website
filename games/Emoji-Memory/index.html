@@ -150,6 +150,9 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 .sec.upd:disabled{opacity:.6}
 .upmsg{text-align:center;font-size:12px;font-weight:700;margin:8px 0 0;white-space:pre-line;min-height:0}
 .upmsg:empty{display:none}
+.line{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:2.5px solid #fff;border-radius:999px;padding:11px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#5fe08b,#06c755);box-shadow:0 3px 0 #04913e,0 0 0 2px #8be3ab,inset 0 2px 0 rgba(255,255,255,.45);text-shadow:0 1px 2px rgba(0,80,30,.4)}
+.line .lg{background:#fff;color:#06c755;border-radius:6px;padding:1px 5px;font-size:12px;text-shadow:none;letter-spacing:.5px}
+.line:active{transform:translateY(2px)}
 .copy{text-align:center;font-size:11px;opacity:.6;margin:14px 0 0}
 
 #pause,#result{align-items:center;background:rgba(255,214,226,.6)}
@@ -202,6 +205,7 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
     <button class="big" id="btnStart">スタート！</button>
     <button class="sec upd" id="btnUpdate">🔄 アップデート<small>ゲームと絵文字セットを最新にする</small></button>
     <p class="upmsg" id="upmsg"></p>
+    <button class="line" id="btnLine"><span class="lg">LINE</span> ヨシダスタジオの絵文字を見る</button>
     <p class="copy">©YoshidaStudio, ©PANICPUMPKIN</p>
   </div>
 </div>
@@ -245,10 +249,12 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 <div id="loading" class="screen hidden">よみこみ中… <span id="loadN"></span></div>
 <div id="err">このブラウザでは WebGL が使えません。<br>ほかのブラウザで開いてください。</div>
 
+<!-- 共通のLINE誘導部品（common/line-promo）。種類「絵文字」を全部出す。ボタンは出さず、設定画面の「LINE」ボタン（btnLine）から開く -->
+<script src="../../common/line-promo/line-sticker-promo.js" data-type="emoji" data-title="ヨシダスタジオの LINE絵文字" data-auto-show="false"></script>
 <script>
 'use strict';
 /* ---------- スマホのタッチ対策（ダブルタップ拡大・ピンチ・長押し） ---------- */
-const KEEP='button,input,.scrollable';
+const KEEP='button,input,.scrollable,.sp-modal';   // .sp-modal ＝ LINE一覧（共通部品）。リンクのタップとスクロールを止めない
 document.addEventListener('touchstart',e=>{
   if(e.touches.length>1||!e.target.closest(KEEP))e.preventDefault();
 },{passive:false});
@@ -1436,6 +1442,7 @@ async function checkUpdate(){
     b.disabled=false;updating=false;
   }
 }
+$('#btnLine').onclick=()=>{sfx.tap();if(window.StickerPromo)StickerPromo.open();};
 $('#btnUpdate').onclick=()=>{sfx.tap();checkUpdate();};
 
 $('#btnAgain').onclick=()=>{ensureAudio();sfx.tap();if(G&&G.nextRound){startGame(true);}else{resetGame();startGame();}};
