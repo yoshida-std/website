@@ -109,7 +109,14 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
 .note{font-size:12px;line-height:1.6;opacity:.85;margin:6px 0 10px}
 .note.small{font-size:11px;opacity:.65;margin-top:14px}
 #cstat{font-size:13px;font-weight:700;margin:10px 0 6px;white-space:pre-line;min-height:1em}
-#cprev{display:flex;flex-wrap:wrap;gap:4px;max-height:200px;overflow:hidden}
+.row2{display:flex;gap:8px}
+.row2 .sec{margin-top:10px}
+.row2 #btnPick{flex:2}.row2 #btnCClear{flex:1;font-size:13px}
+#btnCClear.arm{background:#e0407f;border-color:#fff}
+#cprev{display:flex;flex-wrap:wrap;gap:8px 7px;padding-top:4px}
+#cprev.busy{opacity:.5}
+.pv{position:relative;display:inline-block;width:40px;height:40px}
+.pvx{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#e0407f;color:#fff;font-size:11px;line-height:1;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .cname{margin-top:10px}
 .sec:disabled,.big:disabled{opacity:.4}
 .sec{display:block;width:100%;margin-top:10px;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:10px;font-size:15px;font-weight:800;background:rgba(255,255,255,.08)}
@@ -173,7 +180,7 @@ h2 small{font-weight:400;opacity:.7;font-size:11px}
     <h3>カスタムセットを作る</h3>
     <p class="note">LINE絵文字の<b>申請用ZIP</b>（001.png … 040.png）、または<b>APNG・PNG</b>の画像（まとめて選べます）から、自分だけの絵文字セットを作れます。アニメもそのまま動きます。このゲームで書き出したZIPも読み込めます。</p>
     <input id="cfile" type="file" multiple hidden accept=".zip,.png,.apng,.gif,.webp,image/png,image/gif,image/webp,application/zip">
-    <button class="sec" id="btnPick">ファイルをえらぶ…</button>
+    <div class="row2"><button class="sec" id="btnPick">ファイルをえらぶ…</button><button class="sec" id="btnCClear" disabled>すべてクリア</button></div>
     <div id="cstat"></div>
     <div id="cprev"></div>
     <div class="nrow cname"><input id="cname" maxlength="40" placeholder="セットの名前" enterkeyhint="done"></div>
@@ -490,6 +497,8 @@ function renderSetup(){
     }
     if(s.custom){   // カスタムセット: ダウンロード・削除
       const acts=document.createElement('span');acts.className='acts';
+      const ed=document.createElement('button');ed.className='mini';ed.textContent='編集';
+      ed.onclick=e=>{e.stopPropagation();sfx.tap();openCustom(s.id);};
       const dl=document.createElement('button');dl.className='mini';dl.textContent='ダウンロード';
       dl.onclick=async e=>{e.stopPropagation();const c=customs[s.id];if(c)try{await downloadSet(c.meta,c.blobs,s.name);}catch(err){console.error(err);}};
       const del=document.createElement('button');del.className='mini del';del.textContent='削除';
@@ -498,7 +507,7 @@ function renderSetup(){
         if(armed){clearTimeout(armed);deleteCustom(s.id);return;}
         del.textContent='ほんとうに削除';del.classList.add('arm');
         armed=setTimeout(()=>{armed=null;del.textContent='削除';del.classList.remove('arm');},3000);};
-      acts.append(dl,del);ft.appendChild(acts);
+      acts.append(ed,dl,del);ft.appendChild(acts);
     }
     b.onclick=()=>toggle(s.id);
     return b;
@@ -507,7 +516,7 @@ function renderSetup(){
   const cs=setsIndex.filter(s=>s.custom&&!s.draft);
   if(cs.length){const h=document.createElement('div');h.className='sub2';h.textContent='カスタムセット';sl.appendChild(h);cs.forEach(s=>sl.appendChild(card(s)));}
   const add=document.createElement('button');add.className='setcard add';add.textContent='＋ カスタムセットを作る';
-  add.onclick=()=>{sfx.tap();openCustom();};sl.appendChild(add);
+  add.onclick=()=>{sfx.tap();openCustom(null);};sl.appendChild(add);
   // カード数
   const pool=poolSize();
   if(cfg.pairs>pool||!PAIR_OPTS.includes(cfg.pairs)){cfg.pairs=PAIR_OPTS.filter(p=>p<=pool).pop()||pool;}
@@ -681,19 +690,18 @@ async function buildSet(files,status){
   }
   if(imp){   // このゲームで書き出したZIP
     const m=imp.json,blobs={};
-    const need=[...m.emojis.map(e=>e.f),m.thumbs||'thumbs.webp'];
+    const need=m.emojis.map(e=>e.f);
     for(const nm of need){
       const e=imp.ents.find(x=>x.name.split('/').pop()===nm);
       if(!e)throw new Error('ZIPの中に '+nm+' がありません');
       blobs[nm]=new Blob([await zipData(e)],{type:/\.webp$/.test(nm)?'image/webp':'image/png'});
     }
-    m.thumbs=m.thumbs||'thumbs.webp';
-    return {meta:m,blobs,count:m.emojis.length,anim:m.emojis.filter(e=>e.n>1).length,skipped,imported:true};
+    return {meta:m,blobs,firsts:{},count:m.emojis.length,anim:m.emojis.filter(e=>e.n>1).length,skipped,imported:true};
   }
   items.sort((a,b)=>natural(a.name,b.name));
   const use=items.slice(0,CUSTOM_MAX);
   items.slice(CUSTOM_MAX).forEach(x=>skipped.push(x.name+'（'+CUSTOM_MAX+'個をこえた分）'));
-  const S=CUSTOM_S,emojis=[],blobs={},firsts=[];let anim=0;
+  const S=CUSTOM_S,emojis=[],blobs={},firsts={};let anim=0;
   for(let i=0;i<use.length;i++){
     status('へんかん中… '+(i+1)+'/'+use.length);
     let fr;
@@ -703,19 +711,11 @@ async function buildSet(files,status){
     const sx=sheet.getContext('2d');
     fr.forEach((q,k)=>sx.drawImage(q.c,(k%cols)*S,Math.floor(k/cols)*S));
     const b=await toBlob(sheet,.85),nm=String(emojis.length+1).padStart(3,'0')+'.'+extOf(b);
-    blobs[nm]=b;emojis.push({f:nm,n,cols,rows,d:fr.map(q=>q.d)});firsts.push(fr[0].c);
+    blobs[nm]=b;emojis.push({f:nm,n,cols,rows,d:fr.map(q=>q.d)});firsts[nm]=fr[0].c;
     if(n>1)anim++;
     await new Promise(r=>setTimeout(r,0));   // 画面を固めない
   }
-  if(emojis.length){
-    const T=CUSTOM_T,tc=document.createElement('canvas');
-    tc.width=CUSTOM_TC*T;tc.height=Math.ceil(emojis.length/CUSTOM_TC)*T;
-    const tx=tc.getContext('2d');tx.imageSmoothingQuality='high';
-    firsts.forEach((c,k)=>tx.drawImage(c,(k%CUSTOM_TC)*T,Math.floor(k/CUSTOM_TC)*T,T,T));
-    const tb=await toBlob(tc,.85),tn='thumbs.'+extOf(tb);blobs[tn]=tb;
-    return {meta:{name:'',size:S,thumb:T,thumbCols:CUSTOM_TC,thumbs:tn,emojis},blobs,count:emojis.length,anim,skipped,imported:false};
-  }
-  return {meta:null,blobs:{},count:0,anim:0,skipped,imported:false};
+  return {meta:{name:'',size:S,thumb:CUSTOM_T,thumbCols:CUSTOM_TC,thumbs:'thumbs.webp',emojis},blobs,firsts,count:emojis.length,anim,skipped,imported:false};
 }
 
 // 保存（IndexedDB。使えない環境では、このページを開いている間だけ）
@@ -746,7 +746,7 @@ function unregisterCustom(id){
 async function loadCustoms(){
   try{
     const recs=await dbAll();
-    (recs||[]).sort((a,b)=>(a.created||0)-(b.created||0)).forEach(r=>registerCustom(r.id,r.meta,r.blobs));
+    (recs||[]).sort((a,b)=>(a.created||0)-(b.created||0)).forEach(r=>{registerCustom(r.id,r.meta,r.blobs);customs[r.id].created=r.created;});
   }catch(e){console.warn('カスタムセットを読めませんでした',e);}
 }
 
@@ -774,55 +774,141 @@ async function downloadSet(meta,blobs,name){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
 }
 
-/* --- 作成ウィンドウ --- */
-let draft=null;
-function openCustom(){
-  clearDraft();$('#cname').value='';$('#cstat').textContent='';$('#cprev').innerHTML='';
-  $('#btnCSave').disabled=$('#btnCDl').disabled=true;
+/* --- 作成ウィンドウ（まとめて読み込んだあと、1つずつ削除・追加・クリアできる） --- */
+let draft=null,draftBusy=false;
+const qsa=q=>document.querySelectorAll(q);
+const emptyDraft=()=>({meta:{name:'',size:CUSTOM_S,thumb:CUSTOM_T,thumbCols:CUSTOM_TC,thumbs:'thumbs.webp',emojis:[]},blobs:{},firsts:{},editId:null,created:0,addN:0});
+async function openCustom(editId){
+  clearDraft();draft=emptyDraft();
+  $('#cname').value='';$('#cstat').textContent='';$('#cprev').innerHTML='';
   $('#custom').classList.remove('hidden');
+  const c=editId&&customs[editId];
+  if(c){   // 保存したセットを編集
+    draft.meta=Object.assign({},c.meta,{emojis:c.meta.emojis.map(e=>Object.assign({},e,{d:e.d.slice()}))});
+    draft.blobs=Object.assign({},c.blobs);draft.editId=editId;draft.created=c.created||0;
+    $('#cname').value=c.meta.name;
+  }
+  await refreshDraft();
 }
 function closeCustom(){clearDraft();$('#custom').classList.add('hidden');}
 function clearDraft(){draft=null;unregisterCustom('draft');}
+// 1コマ目（一覧用の絵）。作った直後はメモリにあり、保存したものは画像から切り出す
+async function firstFrame(f){
+  if(draft.firsts[f])return draft.firsts[f];
+  const S=draft.meta.size,bmp=await createImageBitmap(draft.blobs[f]);
+  const c=document.createElement('canvas');c.width=c.height=S;c.getContext('2d').drawImage(bmp,0,0,S,S,0,0,S,S);
+  bmp.close&&bmp.close();return draft.firsts[f]=c;
+}
+async function refreshDraft(note){
+  const d=draft,m=d.meta,n=m.emojis.length;
+  setDraftBusy(true);
+  try{
+    unregisterCustom('draft');
+    Object.keys(d.blobs).forEach(k=>{if(/^thumbs\./.test(k))delete d.blobs[k];});
+    if(n){
+      const T=m.thumb,tc=document.createElement('canvas');
+      tc.width=m.thumbCols*T;tc.height=Math.ceil(n/m.thumbCols)*T;
+      const tx=tc.getContext('2d');tx.imageSmoothingQuality='high';
+      for(let i=0;i<n;i++){const c=await firstFrame(m.emojis[i].f);if(draft!==d)return;tx.drawImage(c,(i%m.thumbCols)*T,Math.floor(i/m.thumbCols)*T,T,T);}
+      const tb=await toBlob(tc,.85),tn='thumbs.'+extOf(tb);
+      d.blobs[tn]=tb;m.thumbs=tn;
+      registerCustom('draft',Object.assign({},m),d.blobs,{draft:true});
+    }
+    renderDraft(note);
+  }catch(e){console.error(e);$('#cstat').textContent='うまく処理できませんでした: '+(e.message||e);}
+  finally{setDraftBusy(false);}
+}
+function setDraftBusy(b){
+  draftBusy=b;
+  $('#cprev').classList.toggle('busy',b);
+  if(b)qsa('#btnPick,#btnCClear,#btnCSave,#btnCDl').forEach(e=>{e.disabled=true;});
+  else syncDraftButtons();
+}
+function syncDraftButtons(){
+  if(!draft)return;
+  const n=draft.meta.emojis.length;
+  $('#btnPick').disabled=false;
+  $('#btnPick').textContent=n?'＋ 追加でえらぶ…':'ファイルをえらぶ…';
+  $('#btnCClear').disabled=!n;$('#btnCDl').disabled=!n;$('#btnCSave').disabled=n<CUSTOM_MIN;
+  $('#btnCSave').textContent=draft.editId?'変更を保存':'このセットを使う（保存）';
+}
+function renderDraft(note){
+  const m=draft.meta,n=m.emojis.length,box=$('#cprev');box.innerHTML='';
+  m.emojis.forEach((e,i)=>{
+    const w=document.createElement('span');w.className='pv';
+    w.appendChild(avatar('draft',i,40));
+    const x=document.createElement('button');x.className='pvx';x.textContent='✕';x.setAttribute('aria-label',(i+1)+'番めを削除');
+    x.onclick=()=>removeAt(i);w.appendChild(x);box.appendChild(w);
+  });
+  let msg=n?n+'個（うごくもの '+m.emojis.filter(e=>e.n>1).length+'個）　✕で1つずつ削除':'まだ絵文字がありません';
+  if(n&&n<CUSTOM_MIN)msg+='\n※ ゲームに使うには '+CUSTOM_MIN+'個以上が必要です（あと'+(CUSTOM_MIN-n)+'個）';
+  if(n>=CUSTOM_MAX)msg+='\n※ '+CUSTOM_MAX+'個まで（これ以上は追加できません）';
+  if(note)msg+='\n'+note;
+  $('#cstat').textContent=msg;
+  syncDraftButtons();
+}
+async function removeAt(i){
+  if(!draft||draftBusy)return;
+  const e=draft.meta.emojis[i];if(!e)return;
+  delete draft.blobs[e.f];delete draft.firsts[e.f];draft.meta.emojis.splice(i,1);
+  sfx.tap();await refreshDraft();
+}
 async function onPickFiles(files){
-  if(!files.length)return;
-  const st=$('#cstat');
-  $('#btnCSave').disabled=$('#btnCDl').disabled=true;$('#btnPick').disabled=true;
-  clearDraft();$('#cprev').innerHTML='';
+  if(!files.length||!draft||draftBusy)return;
+  const d=draft,st=$('#cstat');
+  setDraftBusy(true);
+  let note='';
   try{
     st.textContent='読み込み中…';
     const r=await buildSet(files,t=>{st.textContent=t;});
-    if(!r.count){st.textContent='絵文字の画像が見つかりませんでした。001.png のような画像か、LINE絵文字の申請用ZIPを選んでください。';return;}
-    draft=r;
-    if(!$('#cname').value.trim())$('#cname').value=r.meta.name||'カスタムセット';
-    registerCustom('draft',Object.assign({},r.meta),r.blobs,{draft:true});
-    const box=$('#cprev');for(let i=0;i<r.count;i++)box.appendChild(avatar('draft',i,34));
-    let msg=r.count+'個（うごくもの '+r.anim+'個）';
-    if(r.count<CUSTOM_MIN)msg+='\n※ ゲームに使うには '+CUSTOM_MIN+'個以上が必要です';
-    if(r.skipped.length)msg+='\n読めなかった・使わなかったファイル: '+r.skipped.slice(0,5).join('、')+(r.skipped.length>5?' ほか'+(r.skipped.length-5)+'件':'');
-    st.textContent=msg;
-    $('#btnCDl').disabled=false;$('#btnCSave').disabled=r.count<CUSTOM_MIN;
-  }catch(e){console.error(e);st.textContent='読み込めませんでした: '+(e.message||e);}
-  finally{$('#btnPick').disabled=false;}
+    if(draft!==d)return;
+    if(!r.count){note='絵文字の画像が見つかりませんでした。001.png のような画像か、LINE絵文字の申請用ZIPを選んでください。';}
+    else{
+      const room=CUSTOM_MAX-d.meta.emojis.length,take=r.meta.emojis.slice(0,room);
+      const prefix=d.meta.emojis.length?'a'+(++d.addN)+'_':'';   // 追加分のファイル名が重ならないように
+      take.forEach(e=>{
+        const nf=prefix+e.f;d.blobs[nf]=r.blobs[e.f];
+        if(r.firsts[e.f])d.firsts[nf]=r.firsts[e.f];
+        d.meta.emojis.push(Object.assign({},e,{f:nf}));
+      });
+      if(!$('#cname').value.trim())$('#cname').value=r.meta.name||'カスタムセット';
+      if(r.count>take.length)note=(r.count-take.length)+'個は '+CUSTOM_MAX+'個をこえたので使いませんでした';
+    }
+    if(r.skipped.length)note+=(note?'\n':'')+'読めなかった・使わなかったファイル: '+r.skipped.slice(0,5).join('、')+(r.skipped.length>5?' ほか'+(r.skipped.length-5)+'件':'');
+  }catch(e){console.error(e);note='読み込めませんでした: '+(e.message||e);}
+  await refreshDraft(note);
 }
-$('#btnPick').onclick=()=>$('#cfile').click();
+$('#btnPick').onclick=()=>{if(!draftBusy)$('#cfile').click();};
 $('#cfile').onchange=e=>{const fs=[...e.target.files];e.target.value='';onPickFiles(fs);};
 $('#btnCClose').onclick=()=>{sfx.tap();closeCustom();};
+let clearArm=null;
+$('#btnCClear').onclick=async()=>{
+  if(!draft||draftBusy)return;
+  const b=$('#btnCClear');
+  if(!clearArm){b.textContent='ほんとうにクリア';b.classList.add('arm');clearArm=setTimeout(resetClearBtn,3000);return;}
+  resetClearBtn();
+  draft.meta.emojis=[];draft.blobs={};draft.firsts={};sfx.tap();await refreshDraft();
+};
+function resetClearBtn(){clearTimeout(clearArm);clearArm=null;const b=$('#btnCClear');b.textContent='すべてクリア';b.classList.remove('arm');}
 $('#btnCDl').onclick=async()=>{
-  if(!draft)return;
+  if(!draft||draftBusy||!draft.meta.emojis.length)return;
   const name=$('#cname').value.trim()||'カスタムセット';
   try{await downloadSet(draft.meta,draft.blobs,name);}catch(e){console.error(e);$('#cstat').textContent='ダウンロードできませんでした: '+e.message;}
 };
 $('#btnCSave').onclick=async()=>{
-  if(!draft)return;
+  if(!draft||draftBusy||draft.meta.emojis.length<CUSTOM_MIN)return;
   const name=$('#cname').value.trim()||'カスタムセット',d=draft;
-  const id='c-'+Date.now().toString(36);
+  const id=d.editId||'c-'+Date.now().toString(36);
   const meta=Object.assign({},d.meta,{name});delete meta.id;
+  const blobs={};meta.emojis.forEach(e=>{blobs[e.f]=d.blobs[e.f];});blobs[meta.thumbs]=d.blobs[meta.thumbs];
+  const created=d.created||Date.now();
   clearDraft();
-  registerCustom(id,meta,d.blobs);
-  try{await dbPut({id,name,meta:customs[id].meta,blobs:d.blobs,created:Date.now()});}
+  registerCustom(id,meta,blobs);customs[id].created=created;
+  try{await dbPut({id,name,meta:customs[id].meta,blobs,created});}
   catch(e){console.warn('保存できませんでした（このページを開いている間だけ使えます）',e);}
-  cfg.sets.push(id);save();sfx.tap();
-  closeCustom();renderSetup();
+  if(!d.editId)cfg.sets.push(id);
+  save();sfx.tap();
+  $('#custom').classList.add('hidden');renderSetup();
 };
 async function deleteCustom(id){
   unregisterCustom(id);
