@@ -146,13 +146,14 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 .cname{margin-top:10px}
 .sec:disabled,.big:disabled{opacity:.4}
 .sec{display:block;width:100%;margin-top:10px;border:2.5px solid #eab5c4;border-radius:999px;padding:10px;font-size:15px;font-weight:900;color:var(--ink);background:linear-gradient(180deg,#fff9f9,#f9dde4);box-shadow:0 3px 0 #e2a5b6,inset 0 2px 0 #fff}
-.sec.upd{margin-top:46px;position:relative}
-.sec.upd::before{content:"";position:absolute;left:12%;right:12%;top:-24px;border-top:3px dotted #f0b8c8}
+.sec.upd{margin-top:30px}
+.big.start{position:relative;margin-top:46px}
+.big.start::before{content:"";position:absolute;left:12%;right:12%;top:-25px;border-top:3px dotted #f0b8c8}
 .sec.upd small{display:block;font-size:10.5px;font-weight:600;opacity:.65;margin-top:1px}
 .sec.upd:disabled{opacity:.6}
 .upmsg{text-align:center;font-size:12px;font-weight:700;margin:8px 0 0;white-space:pre-line;min-height:0}
 .upmsg:empty{display:none}
-.line{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:26px;border:2.5px solid #fff;border-radius:999px;padding:11px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#5fe08b,#06c755);box-shadow:0 3px 0 #04913e,0 0 0 2px #8be3ab,inset 0 2px 0 rgba(255,255,255,.45);text-shadow:0 1px 2px rgba(0,80,30,.4)}
+.line{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:2.5px solid #fff;border-radius:999px;padding:11px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#5fe08b,#06c755);box-shadow:0 3px 0 #04913e,0 0 0 2px #8be3ab,inset 0 2px 0 rgba(255,255,255,.45);text-shadow:0 1px 2px rgba(0,80,30,.4)}
 .line .lg{background:#fff;color:#06c755;border-radius:6px;padding:1px 5px;font-size:12px;text-shadow:none;letter-spacing:.5px}
 .line:active{transform:translateY(2px)}
 .copy{text-align:center;font-size:11px;opacity:.6;margin:14px 0 0}
@@ -204,10 +205,10 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
     <div class="sub2">カードの ならび</div><div class="seg" id="messy"></div>
     <div id="streakBox"><div class="sub2">れんぞく制限 <small>（ペアをつづけて そろえられる回数。こえたら こうたい）</small></div><div class="seg" id="streak"></div></div>
     <div class="sub2">ライフ制 <small>（はずすと1つへる。0になるとだつらく）</small></div><div class="seg" id="life"></div>
-    <button class="big" id="btnStart">スタート！</button>
     <button class="sec upd" id="btnUpdate">🔄 アップデート<small>ゲームと絵文字セットを最新にする</small></button>
     <p class="upmsg" id="upmsg"></p>
     <button class="line" id="btnLine"><span class="lg">LINE</span> ヨシダスタジオの絵文字</button>
+    <button class="big start" id="btnStart">スタート！</button>
     <p class="copy">©YoshidaStudio, ©PANICPUMPKIN</p>
   </div>
 </div>
