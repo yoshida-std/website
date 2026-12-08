@@ -97,6 +97,12 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 .names{display:flex;flex-direction:column;gap:7px;margin-top:10px}
 .nrow{display:flex;align-items:center;gap:8px}
 .nrow i{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 2.5px #fff,0 2px 4px rgba(0,0,0,.2)}
+.pplayers{margin:2px 0 10px}
+.pplayers h4{margin:0 0 6px;font-size:12px;font-weight:800;opacity:.7;text-align:center}
+.pplayers .nrow{margin-top:6px}
+.pplayers .pn{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pplayers .pn small{font-weight:600;opacity:.6;font-size:11px;margin-left:4px}
+.pplayers .ctog{height:38px}
 .ctog{flex:none;width:44px;height:42px;border-radius:14px;border:2.5px solid #eab5c4;background:linear-gradient(180deg,#fff9f9,#f9dde4);font-size:20px;line-height:1;padding:0;box-shadow:0 3px 0 #e2a5b6,inset 0 2px 0 #fff}
 .ctog.on{background:linear-gradient(180deg,#a9d4ff,#58a2f0);border-color:#fff;box-shadow:0 3px 0 #3977c4,0 0 0 2px #a5cdf6}
 .nrow input{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:800;padding:9px 14px;border-radius:16px;border:2.5px solid #f0c3cd;background:#fffaf5;color:var(--ink);
@@ -219,6 +225,7 @@ h2 small{font-weight:600;opacity:.65;font-size:11px}
 <div id="pause" class="screen hidden">
   <div class="panel">
     <h3>ひとやすみ</h3>
+    <div class="pplayers hidden" id="pplayers"></div>
     <button class="big" id="btnResume">つづける</button>
     <button class="sec" id="btnRestart">はじめから</button>
     <button class="sec" id="btnToSetup">せっていへ もどる</button>
@@ -1121,7 +1128,7 @@ async function startGame(next){
       S.round++;
     }else{
       players=[];
-      for(let i=0;i<cfg.n;i++)players.push({name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null,cpu:isCpuSlot(i),life:cfg.life,out:false,wins:0,total:0});
+      for(let i=0;i<cfg.n;i++)players.push({slot:i,name:pname(i),color:COLORS[i],rgb:hex(COLORS[i]),score:0,av:avatars[i]||null,cpu:isCpuSlot(i),life:cfg.life,out:false,wins:0,total:0});
       if(cfg.shuffle&&cfg.n>1)for(let i=players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[players[i],players[j]]=[players[j],players[i]];}
       S={rounds:cfg.n>1?cfg.rounds:1,round:1,startIdx:0};
     }
@@ -1271,20 +1278,22 @@ function pick(c){
 /* ---------- CPU ---------- */
 // 見えたカード（c.rem が true のもの）だけ覚えている。つよさで覚えている確率が変わる
 async function cpuPlay(){
-  const g=G;
-  const ok=()=>G===g&&!g.over;
+  const g=G,tidx=g.turn,me=g.players[tidx];
+  const ok=()=>G===g&&!g.over&&g.turn===tidx&&me.cpu;   // 人にもどされた・番がかわったら、そこで止める
   const wait=async ms=>{await sleep(ms);while(ok()&&!$('#pause').classList.contains('hidden'))await sleep(200);return ok();};
   if(!await wait(700+Math.random()*400))return;
   const down=()=>g.cards.filter(c=>c.state==='down');
   const mem=c=>c.rem===true;
   const rnd=a=>a[Math.floor(Math.random()*a.length)];
   // 1枚目: 覚えているペアがあればそれ、なければ知らないカード
-  let first=null;
-  const ds=down();
-  for(const c of ds){if(mem(c)&&ds.some(o=>o!==c&&o.pair===c.pair&&mem(o))){first=c;break;}}
-  if(!first){const unk=ds.filter(c=>!mem(c));first=rnd(unk.length?unk:ds);}
-  if(!first)return;
-  pick(first);
+  let first=g.first;   // すでに1枚めくってあれば（人から途中でかわったとき）、2枚目から
+  if(!first){
+    const ds=down();
+    for(const c of ds){if(mem(c)&&ds.some(o=>o!==c&&o.pair===c.pair&&mem(o))){first=c;break;}}
+    if(!first){const unk=ds.filter(c=>!mem(c));first=rnd(unk.length?unk:ds);}
+    if(!first)return;
+    pick(first);
+  }
   if(!await wait(750+Math.random()*350))return;
   // 2枚目: 1枚目の相方を覚えていればそれ、なければ知らないカード
   const rest=down();
@@ -1435,7 +1444,31 @@ function toSetup(){resetGame();$('#result').classList.add('hidden');$('#pause').
   $('#hud').classList.add('hidden');$('#remain').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();}
 $('#btnToSetup').onclick=()=>{sfx.tap();toSetup();};
 $('#btnResToSetup').onclick=()=>{sfx.tap();toSetup();};
-$('#btnPause').onclick=()=>{if(G&&!G.over){sfx.tap();$('#pause').classList.remove('hidden');}};
+function renderPausePlayers(){
+  const box=$('#pplayers');box.innerHTML='';
+  if(!G||G.players.length<2){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  const h=document.createElement('h4');h.textContent='人 と CPU を、ここで切りかえられます';box.appendChild(h);
+  G.players.forEach(p=>{
+    const row=document.createElement('div');row.className='nrow';row.style.setProperty('--c',p.color);
+    const dot=document.createElement('i');
+    const nm=document.createElement('span');nm.className='pn';nm.textContent=p.name;
+    if(p.out){const sm=document.createElement('small');sm.textContent='だつらく';nm.appendChild(sm);}
+    const t=document.createElement('button');t.className='ctog'+(p.cpu?' on':'');t.textContent=p.cpu?'🤖':'👤';
+    t.setAttribute('aria-label',p.cpu?'CPU':'人');
+    t.onclick=()=>{setCpu(p,!p.cpu);renderPausePlayers();};
+    row.append(dot,nm,t);box.appendChild(row);
+  });
+}
+// 遊んでいる途中で、人⇄CPU を切りかえる（その回の設定だけ。はじめから・せっていでは設定どおりに戻る）
+function setCpu(p,on){
+  sfx.tap();if(p.cpu===on)return;
+  const dflt=/^(プレイヤー|CPU)\d+$/.test(p.name);
+  p.cpu=on;
+  if(dflt)p.name=(on?'CPU':'プレイヤー')+(p.slot+1);   // 名前が初期のままなら「CPU3」⇄「プレイヤー3」にそろえる
+  updateHud();
+}
+$('#btnPause').onclick=()=>{if(G&&!G.over){sfx.tap();renderPausePlayers();$('#pause').classList.remove('hidden');}};
 $('#btnResume').onclick=()=>{sfx.tap();$('#pause').classList.add('hidden');};
 function resetGame(){if(G){if(G.timer)clearTimeout(G.timer);G.over=true;}G=null;particles=[];
   $('#bannerText').classList.remove('show');$('#hud').classList.add('hidden');$('#remain').classList.add('hidden');}
