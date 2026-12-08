@@ -3,11 +3,12 @@
 LINE絵文字（アニメ絵文字も可）を使った神経衰弱。スマホ縦画面、1〜8人で順番に遊ぶ（1台を回す）。盤面は WebGL（生の WebGL1、ライブラリなし）、メニュー・得点表示は HTML。まだポートフォリオ（`games.json`）には載せていない（サムネイルも未作成）。
 リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。
 
-プッシュ前の確認用 Artifact: `https://claude.ai/artifact/SipsTd8B6E8CghTP6Go3AC`（変更のたびにこの URL を更新する。`index.html`・`img/title.webp`・`sets/sets.json`・`sets/<id>/*` を同じパスで載せる。135ファイル）
+プッシュ前の確認用 Artifact: `https://claude.ai/artifact/SipsTd8B6E8CghTP6Go3AC`（変更のたびにこの URL を更新する。`index.html`・`img/title.webp`・`sets/sets.json`・`sets/<id>/*` を同じパスで載せる。136ファイル）
 
 ## ファイル
 - `index.html` … 1枚完結。音は WebAudio の合成音
 - `img/title.webp` … タイトルロゴ（ユーザー提供の画像「ヨシダスタジオの 絵文字あわせ」＋サブタイトル入り。背景のクリーム色を透明にして余白を切り、横1000px）。設定画面の一番上の `<h1>` に `<img>` で出す（文字の見出し・サブタイトル・飾りの ✦♥★ は、ロゴに含まれるので外した）
+- `sound/bgm.mp3` … ゲーム中のBGM（ユーザー提供の `BGM215-181031-shinkensuijaku-wav.wav`（42.4秒・ステレオ）を mp3 128kbps に変換、約0.68MB。曲名・提供元はファイル名（「神経衰弱」）しか分かっていない。ライセンス・クレジット表記の要否はユーザーに確認すること）。`bgmTick`（毎フレーム。`loop` から）が、ゲーム中（`G` があり終わっていない・ポーズと作成ウィンドウが閉じている・音ON）だけ Web Audio の `AudioBufferSource.loop` で流す。**音量は低め（`BGM_VOL=.22`。mp3 の平均が約 −18dB なので、合成音の効果音より十分小さい）**。ポーズ・音OFFで止めて、つづける・音ONで**続きから**（`bgmOff`）、結果・設定画面では最初に戻る。入りは0.8秒のフェードイン。AudioContext は「スタート！」のタップで作る（`btnStart`）
 - `icon-512.png` `icon-192.png` `apple-touch-icon.png`(180) `favicon-32.png` … アイコン。`python3 -I .github/scripts/make_emoji_memory_icons.py` で作る（Pillow。パステルのグラデーションに、おなじ絵文字（`sets/chibiupa/` の24番目の1コマ目）のカード2枚とハート・きらきら）。`<head>` から `icon`・`apple-touch-icon` で読む（manifest は作っていない）
 - `portfolio/img/games/emoji-memory.jpg` … ポートフォリオ用のサムネイル（縦向きのゲームなので縦画面のスクリーンショット 780×1328。3人・ばらばらの盤面でペアを5組そろえ、1枚めくった状態。音・ポーズのボタンは隠した）。**まだ `portfolio/games/games.json` には載せていない**（載せるときは `orientation: portrait`、`image: ../img/games/emoji-memory.jpg`）
 - `sets/sets.json` … セットの一覧（`id` `name` `count` `thumbCols` `url`）。`url` は LINE STORE の販売ページ（絵文字は `https://line.me/S/emoji/?id=商品ID`。商品IDはカタログ `sticker-catalog.json` のキー）で、セット選択のカードの右下に緑の小さいボタン「LINEで見る ↗」が出る（押してもセットの選択は変わらない。`url` が無ければ出さない）。画面のセット選択はこれを読む

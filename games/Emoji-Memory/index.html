@@ -322,6 +322,30 @@ const sfx={
 };
 document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():AC.resume();});
 
+/* BGM: ゲーム中だけ sound/bgm.mp3 をループ（音量は低め）。ポーズ・結果・設定画面・音OFFでは止まり、ポーズからは続きから */
+const BGM_VOL=.22;
+let bgmBuf=null,bgmLoading=false,bgmGain=null,bgmSrc=null,bgmAt=0,bgmOff=0;
+function loadBgm(){
+  if(!AC||bgmBuf||bgmLoading)return;bgmLoading=true;
+  fetch('sound/bgm.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ng)=>AC.decodeAudioData(a,ok,ng)))
+    .then(b=>{bgmBuf=b;}).catch(e=>{console.warn('BGM',e);bgmLoading=false;});
+}
+function bgmTick(){
+  const want=!!(G&&!G.over&&AC&&cfg.sound&&$('#pause').classList.contains('hidden')&&$('#custom').classList.contains('hidden'));
+  if(want){
+    if(!bgmBuf){loadBgm();return;}
+    if(!bgmSrc){
+      if(!bgmGain){bgmGain=AC.createGain();bgmGain.connect(AC.destination);}
+      const t=AC.currentTime;bgmGain.gain.cancelScheduledValues(t);bgmGain.gain.setValueAtTime(.0001,t);bgmGain.gain.linearRampToValueAtTime(BGM_VOL,t+.8);   // ふわっと入る
+      const src=AC.createBufferSource();src.buffer=bgmBuf;src.loop=true;src.connect(bgmGain);
+      src.start(0,bgmOff%bgmBuf.duration);bgmAt=t-bgmOff;bgmSrc=src;
+    }
+  }else if(bgmSrc){
+    bgmOff=(AC.currentTime-bgmAt)%bgmBuf.duration;try{bgmSrc.stop();}catch(e){}bgmSrc=null;
+  }
+  if(!bgmSrc&&(!G||G.over))bgmOff=0;   // ゲームが終わったら、つぎは最初から
+}
+
 /* ---------- WebGL ---------- */
 function compile(vs,fs,attrs){
   const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
@@ -1409,7 +1433,7 @@ function burst(x,y,rgb,n){
 }
 
 /* ---------- ボタン ---------- */
-$('#btnStart').onclick=()=>{startGame();};
+$('#btnStart').onclick=()=>{ensureAudio();startGame();};
 /* アップデート: ブラウザに残った古いゲーム・絵文字セットを、サーバーの最新と取りかえる */
 let updating=false;
 async function checkUpdate(){
@@ -1595,6 +1619,7 @@ function drawParticles(){
 }
 const customEl=$('#custom');
 function loop(){
+  bgmTick();
   // カスタムセットの作成ウィンドウが開いている間は、後ろの描画を止める（変換に CPU を回す）
   if(customEl.classList.contains('hidden')){cpuTick();draw(nowS());}
   requestAnimationFrame(loop);
