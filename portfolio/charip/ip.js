@@ -3,6 +3,7 @@
 //   [data-ip-source]  オープンソースのとき、元ページへのリンク（なければ隠す）
 //   [data-ip-members] グループ（group.members）の一覧。見出しは [data-ip-group] に入れる
 //   [data-ip-links]   スタンプ・ゲームへのボタン  [data-ip-stickers] 最新スタンプ数点（任意）
+//   [data-ip-giphy]   GIPHY の人気スタンプ（giphy/map.json で分類したもの。giphy/giphy.js を先に読む。[data-ip-giphy-note] に合計。0件なら欄ごと隠す）
 // 内容は charip.json から読む。載っていない（公開していない）IP は何も出さない。
 (function () {
   "use strict";
@@ -115,6 +116,19 @@
           box.appendChild(a);
         });
         (box.closest("section") || box).hidden = !hits.length;
+      }).catch(function () {});
+    }
+
+    var gbox = document.querySelector("[data-ip-giphy]");
+    if (gbox && window.Giphy) {
+      get("../../giphy/stats.json").then(function (st) {
+        var mine = Giphy.valid(st).filter(function (it) { return it.ip === id; });
+        if (!mine.length) return;
+        var sum = mine.reduce(function (n, it) { return n + it.views; }, 0);
+        var note = document.querySelector("[data-ip-giphy-note]");
+        if (note) note.textContent = Giphy.period(st) + " に " + Giphy.big(sum) + "回見られました";
+        mine.slice(0, 5).forEach(function (it, i) { gbox.appendChild(Giphy.item(it, i + 1, false)); });
+        (gbox.closest("section") || gbox).hidden = false;
       }).catch(function () {});
     }
   }).catch(function () {});

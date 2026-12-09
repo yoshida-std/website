@@ -381,3 +381,12 @@ div.card { opacity: .6; }
   .giphy-mini .gsticker-rank { left: 3px; top: 3px; min-width: 20px; height: 20px; line-height: 20px; font-size: 11px; }
   .giphy-mini .u { display: none; }
 }
+.giphy-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.giphy-chips[hidden] { display: none; }
+.giphy-chip {
+  display: inline-block; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--text); font-size: 13px; text-decoration: none;
+}
+.giphy-chip.on { background: var(--text); color: var(--bg, #fff); border-color: var(--text); }
+.ip-giphy-more { display: inline-block; margin-top: 10px; font-size: 13px; }
+.ip-giphy-note { margin: 0 0 4px; font-size: 13px; color: var(--muted); }

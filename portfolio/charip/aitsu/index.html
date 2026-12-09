@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="../../img/icons/apple-touch-icon.png">
 <link rel="manifest" href="../../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="ヨシダスタジオ">
-<link rel="stylesheet" href="../../style.css?v=15">
+<link rel="stylesheet" href="../../style.css?v=16">
 <style>
 /* あいつページだけの見た目：夜ふけの紺色に、ねむそうな白いやつ */
 .ai-hero {
@@ -161,11 +161,19 @@
     <h2>LINEスタンプ</h2>
     <div class="row" data-ip-stickers></div>
   </section>
+
+  <section class="ai-stickers ip-giphy" hidden>
+    <h2>GIPHYスタンプ</h2>
+    <p class="ip-giphy-note" data-ip-giphy-note></p>
+    <ul class="giphy-mini" data-ip-giphy></ul>
+    <a class="ip-giphy-more" href="../../giphy/?ip=aitsu">GIPHYスタンプをもっと見る →</a>
+  </section>
 </main>
 
 <footer class="site-footer">
   <div class="wrap">©YoshidaStudio</div>
 </footer>
-<script src="../ip.js"></script>
+<script src="../../giphy/giphy.js?v=3"></script>
+<script src="../ip.js?v=3"></script>
 </body>
 </html>

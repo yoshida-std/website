@@ -75,6 +75,7 @@
     <div class="giphy-total-note" id="total-note"></div>
   </div>
 
+  <div class="giphy-chips" id="chips" hidden></div>
   <p class="count" id="count" aria-live="polite">読み込み中…</p>
   <ul class="giphy-top" id="top"></ul>
   <ul class="giphy-grid" id="grid"></ul>
@@ -85,7 +86,7 @@
   <div class="wrap">©YoshidaStudio</div>
 </footer>
 
-<script src="giphy.js?v=2"></script>
+<script src="giphy.js?v=3"></script>
 <script>
 (function () {
   "use strict";
@@ -94,27 +95,67 @@
   var top = document.getElementById("top");
   var grid = document.getElementById("grid");
   var countEl = document.getElementById("count");
+  var chips = document.getElementById("chips");
+  var names = {};       // IP の id → 名前（charip.json）
 
-  fetch("stats.json", { cache: "no-cache" })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (data) {
-      var all = Giphy.valid(data);
-      var items = all.filter(function (it) { return it.views >= MIN_VIEWS; });
-      if (!items.length) { countEl.textContent = "まだ表示できるデータがありません。"; return; }
-      document.getElementById("total-num").textContent = Giphy.big(data.total);
-      document.getElementById("total-note").textContent =
-        Giphy.period(data) + " の合計（" + all.length + " 点・" + Giphy.comma(data.total) + " 回）";
-      document.getElementById("total").hidden = false;
-      countEl.textContent = items.length + " 点";
-      items.forEach(function (it, i) {
-        var li = Giphy.item(it, i + 1, i < TOP);
-        (i < TOP ? top : grid).appendChild(li);
-      });
-      if (items.length < all.length) document.getElementById("foot").hidden = false;
-    })
-    .catch(function () {
-      countEl.textContent = "一覧を読み込めませんでした。時間をおいて再読み込みしてください。";
+  function ipName(id) { return id === "other" ? "その他" : (names[id] || id); }
+  function curIp() { return new URLSearchParams(location.search).get("ip") || ""; }
+
+  function render(data, all) {
+    var ip = curIp();
+    var items = all.filter(function (it) { return it.views >= MIN_VIEWS && (!ip || it.ip === ip); });
+    var scope = ip ? all.filter(function (it) { return it.ip === ip; }) : all;
+    var sum = scope.reduce(function (n, it) { return n + it.views; }, 0);
+    top.innerHTML = grid.innerHTML = "";
+    document.getElementById("total-num").textContent = Giphy.big(sum);
+    document.getElementById("total-note").textContent =
+      Giphy.period(data) + " の" + (ip ? ipName(ip) + "の" : "") + "合計（" + scope.length + " 点・" + Giphy.comma(sum) + " 回）";
+    document.getElementById("total").hidden = false;
+    countEl.textContent = items.length ? items.length + " 点" : "このキャラのスタンプはまだありません。";
+    items.forEach(function (it, i) { (i < TOP ? top : grid).appendChild(Giphy.item(it, i + 1, i < TOP)); });
+    document.getElementById("foot").hidden = ip || items.length >= all.length;
+    [].forEach.call(chips.children, function (c) { c.classList.toggle("on", c.dataset.ip === ip); });
+  }
+
+  // キャラクターごとの絞り込み（分類済みのスタンプがあるときだけ）
+  function makeChips(data, all) {
+    var ids = [];
+    all.forEach(function (it) { if (it.ip && ids.indexOf(it.ip) < 0) ids.push(it.ip); });
+    if (!ids.length) return;
+    // charip.json の並び順、その他は最後
+    var order = Object.keys(names);
+    ids.sort(function (a, b) {
+      var ia = a === "other" ? 999 : order.indexOf(a), ib = b === "other" ? 999 : order.indexOf(b);
+      return ia - ib;
     });
+    [""].concat(ids).forEach(function (id) {
+      var b = document.createElement("a");
+      b.className = "giphy-chip";
+      b.dataset.ip = id;
+      b.href = id ? "?ip=" + encodeURIComponent(id) : "./";
+      b.textContent = id ? ipName(id) : "すべて";
+      b.onclick = function (e) {
+        e.preventDefault();
+        history.replaceState(null, "", b.getAttribute("href"));
+        render(data, all);
+      };
+      chips.appendChild(b);
+    });
+    chips.hidden = false;
+  }
+
+  Promise.all([
+    fetch("stats.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    fetch("../charip/charip.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+  ]).then(function (r) {
+    var data = r[0], all = Giphy.valid(data);
+    (r[1].items || []).forEach(function (x) { names[x.id] = x.name; });
+    if (!all.some(function (it) { return it.views >= MIN_VIEWS; })) { countEl.textContent = "まだ表示できるデータがありません。"; return; }
+    makeChips(data, all);
+    render(data, all);
+  }).catch(function () {
+    countEl.textContent = "一覧を読み込めませんでした。時間をおいて再読み込みしてください。";
+  });
 })();
 </script>
 </body>

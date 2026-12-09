@@ -71,6 +71,7 @@ GitHub Pages で公開しているリポジトリ（公開元は `main`）。
 - `portfolio/giphy/` … GIPHY のスタンプ（GIF）の一覧と閲覧数（2026-12-08）。トップの「GIPHY で見られています」の欄（合計と上位5件）と、一覧ページ `giphy/`（上位3件は大きく、100回未満は載せない）、トップのカード・ナビ「GIPHY」・「ヨシダスタジオについて」のリンクから見られる
   - データは `giphy/stats.json`（`from` `to` `total` `count` `items[{id, views}]`。閲覧数の多い順）。**GIPHY のチャンネル統計から手で書き出した CSV（列 `content_id,view_count,content_type,content_url`）を、`python .github/scripts/make_giphy_stats.py CSVのパス` で作りなおす**（期間はファイル名末尾の `YYYY-MM-DD_YYYY-MM-DD` から読む）。自動では取れないので、月1回ほどユーザーに CSV をもらって更新する。CSV そのものはリポジトリに置かない。手で JSON を編集しない
   - 共通部品は `giphy/giphy.js`（`Giphy.item` など。トップと一覧で共用）。画像は GIPHY から直接読む（`https://media.giphy.com/media/ID/200w.gif`、読めなければ `giphy.gif`）。タイトルは CSV に無いので出さない。押すと `https://giphy.com/stickers/ID` が開く
+  - **キャラクター（IP）への分類**: `giphy/map.json`（`{"スタンプID": "IPのid"}`。どれでもないものは `"other"`）。`make_giphy_stats.py` が `stats.json` の各項目に `ip` を付け、表にない新しいスタンプは「未分類」として一覧に出す。割り当ては `tools/ys_giphyAssign/`（タップで割り当て、`map.json` をコピー。使い方はそのフォルダの `CLAUDE.md`）で作る。分類があると、`giphy/` に「すべて／キャラ名」の絞り込み（`?ip=taijiro`）とキャラ別の合計が出る。各 IP 紹介ページ（`charip/<id>/`）には「GIPHYスタンプ」の欄（`ip.js` の `data-ip-giphy`。そのIPのスタンプが無ければ欄ごと出さない。`giphy/giphy.js` を先に読む）
   - この作業環境からは GIPHY に接続できない（画像が出ない）。動作確認は Playwright の `route` で `media.giphy.com` を仮の画像に差し替えて行った
   - `.github/scripts/make_portfolio_ogp.js` に `ogp-giphy.jpg` を足してある（サムネイルなし）。「NEW」は日付が無いので付けていない
 - `portfolio/famicom/` … 自作ファミコンゲーム（2026-11-05 作成。**まだトップのカード・ナビからはリンクしていない**。近いうちにトップに「自作ファミコンゲーム」のカードを足して `famicom/` へリンクする予定）
