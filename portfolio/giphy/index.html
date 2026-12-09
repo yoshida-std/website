@@ -87,7 +87,7 @@
   <div class="wrap">©YoshidaStudio</div>
 </footer>
 
-<script src="giphy.js?v=5"></script>
+<script src="giphy.js?v=6"></script>
 <script>
 (function () {
   "use strict";
@@ -117,7 +117,7 @@
     items.forEach(function (it, i) { (i < TOP ? top : grid).appendChild(Giphy.item(it, i + 1, i < TOP)); });
     var tagBox = document.getElementById("tags"), tl = ip ? (tagsOf[ip] || []) : [];
     tagBox.hidden = !tl.length;
-    if (tl.length) { Giphy.tags(tagBox, tl); var lab = document.createElement("span"); lab.textContent = "GIPHY で検索:"; tagBox.insertBefore(lab, tagBox.firstChild); }
+    if (tl.length) { Giphy.tags(tagBox, tl); var lab = document.createElement("span"); lab.textContent = "タグ（押すとコピー）:"; tagBox.insertBefore(lab, tagBox.firstChild); }
     document.getElementById("foot").hidden = ip || items.length >= all.length;
     [].forEach.call(chips.children, function (c) { c.classList.toggle("on", c.dataset.ip === ip); });
   }

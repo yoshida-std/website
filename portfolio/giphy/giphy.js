@@ -69,19 +69,64 @@ var Giphy = (function () {
     return li;
   }
 
-  // 検索用のタグ（GIPHY の検索ページへのリンク）を box に並べる
+  // クリップボードにコピー（読めない環境では選択して execCommand）
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return legacy(text); });
+    }
+    return legacy(text);
+  }
+  function legacy(text) {
+    return new Promise(function (ok, ng) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();
+      var done = false;
+      try { done = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      done ? ok() : ng();
+    });
+  }
+  function copyBtn(cls, label, text) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = label;
+    b.onclick = function () {
+      copy(text).then(function () {
+        b.textContent = "コピーしました";
+        b.classList.add("done");
+        setTimeout(function () { b.textContent = label; b.classList.remove("done"); }, 1400);
+      }, function () { b.textContent = "コピーできませんでした"; });
+    };
+    return b;
+  }
+
+  // 検索用のタグを box に並べる。タグを押すと「#タグ」をコピー（Threads などに貼れる）、↗ は GIPHY のスタンプの検索結果
+  // （例: https://giphy.com/search/aitsu-stickers）。最後に「すべてコピー」
   function tags(box, list) {
     box.innerHTML = "";
-    (list || []).forEach(function (t) {
+    list = list || [];
+    list.forEach(function (t) {
+      var wrap = document.createElement("span");
+      wrap.className = "giphy-tag-wrap";
+      wrap.appendChild(copyBtn("giphy-tag", "#" + t, "#" + t));
       var a = document.createElement("a");
-      a.className = "giphy-tag";
-      // スタンプの検索結果（例: https://giphy.com/search/aitsu-stickers）
+      a.className = "giphy-tag-go";
       a.href = "https://giphy.com/search/" + encodeURIComponent(t) + "-stickers";
       a.target = "_blank";
       a.rel = "noopener";
-      a.textContent = "#" + t;
-      box.appendChild(a);
+      a.textContent = "↗";
+      a.title = "GIPHY で検索";
+      a.setAttribute("aria-label", "#" + t + " を GIPHY で検索");
+      wrap.appendChild(a);
+      box.appendChild(wrap);
     });
+    if (list.length > 1) {
+      box.appendChild(copyBtn("giphy-tag-all", "すべてコピー", list.map(function (t) { return "#" + t; }).join(" ")));
+    }
   }
 
   return { tags: tags, valid: valid, comma: comma, big: big, period: period, pageUrl: pageUrl, img: img, item: item };
