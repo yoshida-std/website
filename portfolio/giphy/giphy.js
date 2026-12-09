@@ -129,5 +129,5 @@ var Giphy = (function () {
     }
   }
 
-  return { tags: tags, valid: valid, comma: comma, big: big, period: period, pageUrl: pageUrl, img: img, item: item };
+  return { copyBtn: copyBtn, tags: tags, valid: valid, comma: comma, big: big, period: period, pageUrl: pageUrl, img: img, item: item };
 })();

@@ -401,3 +401,13 @@ div.card { opacity: .6; }
 .giphy-tag-wrap:hover { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); }
 .giphy-tag.done, .giphy-tag-all.done { color: var(--accent); font-weight: 700; }
 .giphy-tag-all { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: var(--surface); }
+.giphy-channel { margin: 0 0 20px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.giphy-channel h2 { font-size: 15px; margin: 0 0 8px; }
+.giphy-channel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.giphy-channel li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.giphy-channel-label { flex: 0 0 8.5em; font-size: 12px; color: var(--muted); }
+.giphy-channel code { font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--line) 55%, transparent); word-break: break-all; user-select: all; }
+.giphy-copy { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+.giphy-copy.done { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+.giphy-channel-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 520px) { .giphy-channel-label { flex-basis: 100%; } }

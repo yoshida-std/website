@@ -70,6 +70,22 @@
   <h1>GIPHYスタンプ</h1>
   <p class="lead">GIPHY で公開しているアニメスタンプ（GIF）です。閲覧数の多い順に並べています。</p>
 
+  <section class="giphy-channel" aria-label="GIPHY のチャンネル">
+    <h2>チャンネルを探す</h2>
+    <ul>
+      <li>
+        <span class="giphy-channel-label">チャンネルのURL</span>
+        <code data-copy="https://giphy.com/Yoshida-studio">https://giphy.com/Yoshida-studio</code>
+        <a class="giphy-tag-go" href="https://giphy.com/Yoshida-studio" target="_blank" rel="noopener" aria-label="チャンネルを GIPHY で開く">↗</a>
+      </li>
+      <li>
+        <span class="giphy-channel-label">ユーザー検索</span>
+        <code data-copy="@Yoshida-studio">@Yoshida-studio</code>
+      </li>
+    </ul>
+    <p class="giphy-channel-note">GIPHY の検索欄に「@Yoshida-studio」と入れると、このチャンネルのスタンプを探せます。</p>
+  </section>
+
   <div class="giphy-total" id="total" hidden>
     <div class="giphy-total-num"><span id="total-num"></span><small>回</small></div>
     <div class="giphy-total-note" id="total-note"></div>
@@ -87,7 +103,7 @@
   <div class="wrap">©YoshidaStudio</div>
 </footer>
 
-<script src="giphy.js?v=6"></script>
+<script src="giphy.js?v=7"></script>
 <script>
 (function () {
   "use strict";
@@ -97,6 +113,11 @@
   var grid = document.getElementById("grid");
   var countEl = document.getElementById("count");
   var chips = document.getElementById("chips");
+  // チャンネルの URL・ユーザー名にコピーボタンを付ける
+  [].forEach.call(document.querySelectorAll("[data-copy]"), function (el) {
+    el.parentNode.insertBefore(Giphy.copyBtn("giphy-copy", "コピー", el.dataset.copy), el.nextSibling);
+  });
+
   var names = {};       // IP の id → 名前（charip.json）
   var tagsOf = {};      // IP の id → GIPHY の検索タグ       // IP の id → 名前（charip.json）
 
