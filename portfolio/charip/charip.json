@@ -2,6 +2,7 @@
   "items": [
     {
       "id": "taijiro",
+      "giphyTags": ["たいじろう", "taijiro", "ヨシダスタジオ"],
       "name": "たいじろう",
       "aliases": [
         "たいじろう（むらさき）"
@@ -43,6 +44,7 @@
     },
     {
       "id": "chibiupa",
+      "giphyTags": ["ちびうぱ", "chibiupa", "ヨシダスタジオ"],
       "name": "ちびうぱ",
       "kind": "original",
       "creator": {
@@ -62,6 +64,7 @@
     },
     {
       "id": "aitsu",
+      "giphyTags": ["あいつ", "aitsu", "ヨシダスタジオ"],
       "name": "あいつ",
       "kind": "opensource",
       "creator": {
