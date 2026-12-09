@@ -76,6 +76,7 @@
   </div>
 
   <div class="giphy-chips" id="chips" hidden></div>
+  <div class="giphy-tags" id="tags" hidden></div>
   <p class="count" id="count" aria-live="polite">読み込み中…</p>
   <ul class="giphy-top" id="top"></ul>
   <ul class="giphy-grid" id="grid"></ul>
@@ -86,7 +87,7 @@
   <div class="wrap">©YoshidaStudio</div>
 </footer>
 
-<script src="giphy.js?v=3"></script>
+<script src="giphy.js?v=4"></script>
 <script>
 (function () {
   "use strict";
@@ -97,6 +98,7 @@
   var countEl = document.getElementById("count");
   var chips = document.getElementById("chips");
   var names = {};       // IP の id → 名前（charip.json）
+  var tagsOf = {};      // IP の id → GIPHY の検索タグ       // IP の id → 名前（charip.json）
 
   function ipName(id) { return id === "other" ? "その他" : (names[id] || id); }
   function curIp() { return new URLSearchParams(location.search).get("ip") || ""; }
@@ -113,6 +115,9 @@
     document.getElementById("total").hidden = false;
     countEl.textContent = items.length ? items.length + " 点" : "このキャラのスタンプはまだありません。";
     items.forEach(function (it, i) { (i < TOP ? top : grid).appendChild(Giphy.item(it, i + 1, i < TOP)); });
+    var tagBox = document.getElementById("tags"), tl = ip ? (tagsOf[ip] || []) : [];
+    tagBox.hidden = !tl.length;
+    if (tl.length) { Giphy.tags(tagBox, tl); var lab = document.createElement("span"); lab.textContent = "GIPHY で検索:"; tagBox.insertBefore(lab, tagBox.firstChild); }
     document.getElementById("foot").hidden = ip || items.length >= all.length;
     [].forEach.call(chips.children, function (c) { c.classList.toggle("on", c.dataset.ip === ip); });
   }
@@ -149,7 +154,7 @@
     fetch("../charip/charip.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
   ]).then(function (r) {
     var data = r[0], all = Giphy.valid(data);
-    (r[1].items || []).forEach(function (x) { names[x.id] = x.name; });
+    (r[1].items || []).forEach(function (x) { names[x.id] = x.name; tagsOf[x.id] = x.giphyTags || []; });
     if (!all.some(function (it) { return it.views >= MIN_VIEWS; })) { countEl.textContent = "まだ表示できるデータがありません。"; return; }
     makeChips(data, all);
     render(data, all);

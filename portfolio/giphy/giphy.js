@@ -69,5 +69,19 @@ var Giphy = (function () {
     return li;
   }
 
-  return { valid: valid, comma: comma, big: big, period: period, pageUrl: pageUrl, img: img, item: item };
+  // 検索用のタグ（GIPHY の検索ページへのリンク）を box に並べる
+  function tags(box, list) {
+    box.innerHTML = "";
+    (list || []).forEach(function (t) {
+      var a = document.createElement("a");
+      a.className = "giphy-tag";
+      a.href = "https://giphy.com/search/" + encodeURIComponent(t);
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "#" + t;
+      box.appendChild(a);
+    });
+  }
+
+  return { tags: tags, valid: valid, comma: comma, big: big, period: period, pageUrl: pageUrl, img: img, item: item };
 })();

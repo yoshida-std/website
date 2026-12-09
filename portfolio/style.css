@@ -390,3 +390,7 @@ div.card { opacity: .6; }
 .giphy-chip.on { background: var(--text); color: var(--bg, #fff); border-color: var(--text); }
 .ip-giphy-more { display: inline-block; margin-top: 10px; font-size: 13px; }
 .ip-giphy-note { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.giphy-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.giphy-tags[hidden] { display: none; }
+.giphy-tag { display: inline-block; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--text); text-decoration: none; font-size: 13px; }
+.giphy-tag:hover { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); }
