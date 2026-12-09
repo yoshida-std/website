@@ -392,5 +392,12 @@ div.card { opacity: .6; }
 .ip-giphy-note { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
 .giphy-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 .giphy-tags[hidden] { display: none; }
-.giphy-tag { display: inline-block; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--text); text-decoration: none; font-size: 13px; }
-.giphy-tag:hover { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); }
+.giphy-tag-wrap { display: inline-flex; align-items: stretch; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.giphy-tag, .giphy-tag-all {
+  border: 0; font: inherit; font-size: 13px; color: var(--text); cursor: pointer;
+  background: transparent; padding: 4px 8px 4px 12px;
+}
+.giphy-tag-go { display: flex; align-items: center; padding: 0 10px 0 6px; color: var(--muted); text-decoration: none; font-size: 13px; border-left: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.giphy-tag-wrap:hover { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); }
+.giphy-tag.done, .giphy-tag-all.done { color: var(--accent); font-weight: 700; }
+.giphy-tag-all { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: var(--surface); }
