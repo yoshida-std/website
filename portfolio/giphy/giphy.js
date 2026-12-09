@@ -75,7 +75,8 @@ var Giphy = (function () {
     (list || []).forEach(function (t) {
       var a = document.createElement("a");
       a.className = "giphy-tag";
-      a.href = "https://giphy.com/search/" + encodeURIComponent(t);
+      // スタンプの検索結果（例: https://giphy.com/search/aitsu-stickers）
+      a.href = "https://giphy.com/search/" + encodeURIComponent(t) + "-stickers";
       a.target = "_blank";
       a.rel = "noopener";
       a.textContent = "#" + t;
