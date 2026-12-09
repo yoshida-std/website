@@ -44,6 +44,12 @@ GitHub Pages で公開しているリポジトリ（公開元は `main`）。
   - この作業環境からは LINE STORE に接続できない。動作確認はテスト用のサーバーを立て、環境変数 `LINE_STORE_BASE` と `REQUEST_INTERVAL=0` を指定して行う
   - `items` 以外の設定（title, button, pixelArt, autoShow）は既存のカタログの値を引き継ぐので、直すときは JSON の該当部分だけ書き換える
 
+## アクセス解析（`common/analytics/`）
+
+- GoatCounter（Cookieなし）。集計は `https://yoshida-std.goatcounter.com`（登録が必要。ユーザーが `yoshida-std` で登録する）。共通部品 `common/analytics/analytics.js` を、`games/*/index.html` と `portfolio/**/index.html` の `</head>` の前に `<script src="（../で戻る）common/analytics/analytics.js"></script>` として入れてある。**ページ・ゲームを足したら同じ1行を入れる**。計測はページ閲覧のみ（ゲーム内イベントは取っていない）
+- 自分のアクセスを数えない: ブラウザで `…/website/#toggle-goatcounter` を開く（端末ごとに1回）
+- この作業環境からは goatcounter.com に接続できない
+
 ## ポートフォリオ（`portfolio/`）
 
 段階的に作っている。今あるのはトップ・LINE スタンプ・ブラウザゲーム・キャラクターIP・3Dモデル・自作ファミコンゲーム（未リンク）のページ。ツールは「準備中」でリンクなし。note はカードを置かず、トップの最新記事の欄で見せる。YouTube のショートもトップの欄で見せる（ナビの「note」はその欄 `#note` へのリンク）。
