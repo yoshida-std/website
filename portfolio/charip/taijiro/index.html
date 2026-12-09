@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="../../img/icons/apple-touch-icon.png">
 <link rel="manifest" href="../../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="ヨシダスタジオ">
-<link rel="stylesheet" href="../../style.css?v=13">
+<link rel="stylesheet" href="../../style.css?v=16">
 <style>
 /* たいじろうページだけの見た目：空色の背景に、アニメーションするたいじろう */
 .ti-hero {
@@ -101,6 +101,7 @@
       <a href="../../games/">ゲーム</a>
       <a href="../" aria-current="page">キャラクターIP</a>
       <a href="../../3d/">3Dモデル</a>
+      <a href="../../giphy/">GIPHY</a>
       <span>ツール</span>
       <a href="../../#note">note</a>
     </nav>
@@ -146,11 +147,19 @@
     <h2>LINEスタンプ</h2>
     <div class="row" data-ip-stickers></div>
   </section>
+
+  <section class="ti-stickers ip-giphy" hidden>
+    <h2>GIPHYスタンプ</h2>
+    <p class="ip-giphy-note" data-ip-giphy-note></p>
+    <ul class="giphy-mini" data-ip-giphy></ul>
+    <a class="ip-giphy-more" href="../../giphy/?ip=taijiro">GIPHYスタンプをもっと見る →</a>
+  </section>
 </main>
 
 <footer class="site-footer">
   <div class="wrap">©YoshidaStudio</div>
 </footer>
-<script src="../ip.js"></script>
+<script src="../../giphy/giphy.js?v=3"></script>
+<script src="../ip.js?v=3"></script>
 </body>
 </html>

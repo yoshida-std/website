@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GIPHYスタンプ 分類ツール</title>
+<meta name="claude:search" content="GIPHYのスタンプのサムネイルを並べ、タップでキャラクター（IP）を割り当てて、対応表のJSON（map.json）を作る小さな管理ツール。ペンで色を選んでスタンプをタップする塗り絵のような操作で、スマホで使える。">
+<style>
+  :root { --bg:#fafaf7; --surface:#fff; --line:#e3e3dc; --text:#222; --muted:#6b6b66; --safe:env(safe-area-inset-bottom,0px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; padding-bottom: calc(150px + var(--safe)); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 12px 8px; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .brushes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .brush { border: 2px solid var(--c, #999); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .brush.on { background: var(--c, #999); color: #fff; }
+  .brush small { font-weight: 400; opacity: .8; margin-left: 3px; }
+  .bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .bar label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .bar .prog { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .bar .prog b { color: var(--text); }
+  .hint { margin: 10px 12px 0; font-size: 13px; color: var(--muted); }
+  .grid { list-style: none; margin: 10px 12px; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .tile { position: relative; background: var(--surface); border: 3px solid var(--line); border-radius: 12px; padding: 4px; cursor: pointer; user-select: none; }
+  .tile.has { border-color: var(--c); }
+  .pic { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #efefea; border-radius: 8px; overflow: hidden; }
+  .pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .pic .noimg { font-size: 10px; color: var(--muted); word-break: break-all; padding: 4px; text-align: center; }
+  .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 3px; font-size: 11px; color: var(--muted); }
+  .tag { position: absolute; left: 6px; top: 6px; background: var(--c); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .open { color: var(--muted); text-decoration: none; padding: 2px 6px; font-size: 13px; }
+  .out { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + var(--safe)); z-index: 6; }
+  .out textarea { width: 100%; height: 56px; font: 11px/1.3 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 6px; resize: none; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  button.act { border: 0; background: #06c755; color: #fff; font-weight: 700; padding: 9px 16px; border-radius: 10px; font-size: 14px; cursor: pointer; }
+  button.sub { border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 9px 12px; border-radius: 10px; font-size: 13px; cursor: pointer; }
+  .msg { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>GIPHYスタンプ 分類ツール</h1>
+  <div class="brushes" id="brushes"></div>
+  <div class="bar">
+    <label><input type="checkbox" id="onlyTodo"> 未分類だけ表示</label>
+    <span class="prog" id="prog"></span>
+  </div>
+</header>
+<p class="hint" id="hint">上でキャラクターを選んでから、スタンプをタップすると割り当てます。もう一度タップすると外れます（消しゴムでも外せます）。</p>
+<ul class="grid" id="grid"></ul>
+
+<div class="out">
+  <div class="row">
+    <button class="act" id="copy">map.json をコピー</button>
+    <button class="sub" id="load">貼りつけて読み込む</button>
+    <span class="msg" id="msg"></span>
+  </div>
+  <textarea id="out" readonly aria-label="map.json"></textarea>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var MEDIA = "https://media.giphy.com/media/";
+  var COLORS = ["#e8590c", "#1971c2", "#2f9e44", "#9c36b5", "#c2255c", "#0c8599"];
+  // サイトに置いてあるとき（tools/ys_giphyAssign/）と、確認用に同じ場所へ置いたとき（data/）の両方を探す
+  var SOURCES = {
+    stats: ["../../portfolio/giphy/stats.json", "data/stats.json"],
+    map: ["../../portfolio/giphy/map.json", "data/map.json"],
+    ips: ["../../portfolio/charip/charip.json", "data/charip.json"]
+  };
+
+  var items = [], ips = [], map = {}, brush = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function getJson(list) {
+    return list.reduce(function (p, url) {
+      return p.catch(function () {
+        return fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+      });
+    }, Promise.reject());
+  }
+  function ipName(id) { return (ips.filter(function (x) { return x.id === id; })[0] || { name: id }).name; }
+  function ipColor(id) {
+    var i = -1;
+    ips.forEach(function (x, n) { if (x.id === id) i = n; });
+    return i < 0 ? "#868e96" : COLORS[i % COLORS.length];
+  }
+  function save() { try { localStorage.setItem("ys_giphyAssign", JSON.stringify(map)); } catch (e) {} }
+
+  function renderBrushes() {
+    var box = $("brushes");
+    box.innerHTML = "";
+    ips.concat([{ id: "other", name: "その他" }, { id: "", name: "消しゴム" }]).forEach(function (ip) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "brush" + (brush === ip.id ? " on" : "");
+      b.style.setProperty("--c", ip.id === "" ? "#555" : ipColor(ip.id));
+      var n = ip.id ? items.filter(function (it) { return map[it.id] === ip.id; }).length : 0;
+      b.textContent = ip.name;
+      if (ip.id) { var s = document.createElement("small"); s.textContent = n; b.appendChild(s); }
+      b.onclick = function () { brush = ip.id; renderBrushes(); $("hint").style.display = "none"; };
+      box.appendChild(b);
+    });
+  }
+
+  function img(id, pic) {
+    var im = document.createElement("img");
+    var step = 0;
+    im.src = MEDIA + id + "/200w.gif";
+    im.alt = "";
+    im.loading = "lazy";
+    im.onerror = function () {
+      if (step++ === 0) { im.src = MEDIA + id + "/giphy.gif"; return; }
+      im.remove();
+      var t = document.createElement("div");
+      t.className = "noimg";
+      t.textContent = id;
+      pic.appendChild(t);
+    };
+    return im;
+  }
+
+  function renderGrid() {
+    var only = $("onlyTodo").checked, grid = $("grid");
+    grid.innerHTML = "";
+    items.forEach(function (it) {
+      if (only && map[it.id]) return;
+      var li = document.createElement("li");
+      li.className = "tile" + (map[it.id] ? " has" : "");
+      li.dataset.id = it.id;
+      if (map[it.id]) li.style.setProperty("--c", ipColor(map[it.id]));
+      var pic = document.createElement("div");
+      pic.className = "pic";
+      pic.appendChild(img(it.id, pic));
+      li.appendChild(pic);
+      if (map[it.id]) {
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = map[it.id] === "other" ? "その他" : ipName(map[it.id]);
+        li.appendChild(tag);
+      }
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      var v = document.createElement("span");
+      v.textContent = Number(it.views).toLocaleString("ja-JP") + " 回";
+      var a = document.createElement("a");
+      a.className = "open";
+      a.href = "https://giphy.com/stickers/" + it.id;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "↗";
+      a.title = "GIPHY で開く";
+      a.onclick = function (e) { e.stopPropagation(); };
+      meta.appendChild(v);
+      meta.appendChild(a);
+      li.appendChild(meta);
+      li.onclick = function () { assign(it.id); };
+      grid.appendChild(li);
+    });
+  }
+
+  function assign(id) {
+    if (brush === null) { $("msg").textContent = "先に上のキャラクターを選んでください"; return; }
+    if (brush === "" || map[id] === brush) delete map[id]; else map[id] = brush;
+    refresh();
+  }
+
+  function refresh() {
+    var done = items.filter(function (it) { return map[it.id]; }).length;
+    $("prog").innerHTML = "分類済み <b>" + done + "</b> / " + items.length;
+    var out = {};
+    items.forEach(function (it) { if (map[it.id]) out[it.id] = map[it.id]; });
+    // 一覧に無いIDの割り当ても失わない
+    Object.keys(map).forEach(function (k) { if (!(k in out) && map[k]) out[k] = map[k]; });
+    $("out").value = JSON.stringify(out, null, 1);
+    $("msg").textContent = "";
+    save();
+    renderBrushes();
+    renderGrid();
+  }
+
+  $("onlyTodo").onchange = renderGrid;
+  $("copy").onclick = function () {
+    var t = $("out").value;
+    var done = function () { $("msg").textContent = "コピーしました"; };
+    var fail = function () { $("out").removeAttribute("readonly"); $("out").select(); $("msg").textContent = "選択しました。コピーしてください"; };
+    try { navigator.clipboard.writeText(t).then(done, fail); } catch (e) { fail(); }
+  };
+  $("load").onclick = function () {
+    var ta = $("out");
+    if (ta.hasAttribute("readonly")) {
+      ta.removeAttribute("readonly"); ta.value = ""; ta.focus();
+      $("msg").textContent = "map.json を貼って、もう一度押す";
+      return;
+    }
+    try {
+      var o = JSON.parse(ta.value);
+      Object.keys(o).forEach(function (k) { if (typeof o[k] === "string" && o[k]) map[k] = o[k]; });
+      ta.setAttribute("readonly", "");
+      refresh();
+      $("msg").textContent = "読み込みました";
+    } catch (e) { $("msg").textContent = "JSON を読めませんでした"; }
+  };
+
+  Promise.all([getJson(SOURCES.stats), getJson(SOURCES.ips), getJson(SOURCES.map).catch(function () { return {}; })])
+    .then(function (r) {
+      items = (r[0].items || []).filter(function (it) { return /^[A-Za-z0-9]+$/.test(it.id || ""); });
+      ips = (r[1].items || []).map(function (x) { return { id: x.id, name: x.name }; });
+      map = r[2] || {};
+      try { var d = JSON.parse(localStorage.getItem("ys_giphyAssign") || "{}"); Object.keys(d).forEach(function (k) { if (!(k in map)) map[k] = d[k]; }); } catch (e) {}
+      refresh();
+    })
+    .catch(function () { $("hint").textContent = "データを読み込めませんでした。"; });
+})();
+</script>
+</body>
+</html>
