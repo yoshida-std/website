@@ -10,7 +10,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { touch-action: manipulation; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; padding-bottom: calc(80px + var(--safe)); }
-  h1 { font-size: 17px; margin: 0; padding: 12px; }
+  .top { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; margin-bottom: 8px; }
+  h1 { font-size: 17px; margin: 0; }
   details.conn { margin: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
   details.conn summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
   .f { display: block; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
@@ -25,7 +26,7 @@
   .note b { color: var(--text); }
   #status { margin: 10px 12px 0; font-size: 13px; color: var(--muted); min-height: 1.4em; white-space: pre-wrap; }
   #status.err { color: #c0392b; }
-  .tools { display: none; position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; margin-top: 8px; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tools { display: none; position: sticky; top: 49px; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; margin-top: 8px; gap: 8px; flex-wrap: wrap; align-items: center; }
   .tools.on { display: flex; }
   .tools select, .tools input { padding: 7px 8px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); min-width: 0; }
   .tools input { flex: 1 1 120px; }
@@ -56,7 +57,7 @@
 </style>
 </head>
 <body>
-<h1>GitHub 画像ダウンローダー</h1>
+<header class="top"><h1>GitHub 画像ダウンローダー</h1><button class="sub" id="reload">🔄 アップデート</button></header>
 
 <details class="conn" id="conn" open>
   <summary>接続</summary>
@@ -83,7 +84,7 @@
 <div class="bar" id="bar"><i id="barfill"></i></div>
 
 <div class="tools" id="tools">
-  <button class="sub" id="update">🔄 アップデート</button>
+  <button class="sub" id="update">一覧を更新</button>
   <select id="dir"></select>
   <select id="sortKey"><option value="name">名前</option><option value="date">日時</option></select>
   <button class="sub" id="sortDir" title="昇順／降順">昇順 ▲</button>
@@ -166,6 +167,7 @@
     } finally { $('load').disabled = $('update').disabled = false; }
   }
   $('load').onclick = () => doLoad(false);
+  $('reload').onclick = () => location.reload();
   $('update').onclick = () => doLoad(true);
 
   function buildDirs() {
