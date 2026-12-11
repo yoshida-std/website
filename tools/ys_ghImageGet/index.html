@@ -10,7 +10,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { touch-action: manipulation; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; padding-bottom: calc(80px + var(--safe)); }
-  h1 { font-size: 17px; margin: 0; padding: 12px; }
+  .top { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; margin-bottom: 8px; }
+  h1 { font-size: 17px; margin: 0; }
   details.conn { margin: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
   details.conn summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
   .f { display: block; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
@@ -25,7 +26,7 @@
   .note b { color: var(--text); }
   #status { margin: 10px 12px 0; font-size: 13px; color: var(--muted); min-height: 1.4em; white-space: pre-wrap; }
   #status.err { color: #c0392b; }
-  .tools { display: none; position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; margin-top: 8px; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tools { display: none; position: sticky; top: 49px; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; margin-top: 8px; gap: 8px; flex-wrap: wrap; align-items: center; }
   .tools.on { display: flex; }
   .tools select, .tools input { padding: 7px 8px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); min-width: 0; }
   .tools input { flex: 1 1 120px; }
@@ -36,6 +37,7 @@
   .pic { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #efefea; border-radius: 8px; overflow: hidden; }
   .pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; pointer-events: none; }
   .pic .ph { font-size: 11px; color: var(--muted); }
+  .date { font-size: 10px; color: var(--muted); opacity: .85; }
   .name { margin-top: 3px; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mark { position: absolute; left: 7px; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.85); border: 2px solid #aaa; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
   .tile.sel .mark { background: var(--accent); border-color: var(--accent); }
@@ -55,7 +57,7 @@
 </style>
 </head>
 <body>
-<h1>GitHub 画像ダウンローダー</h1>
+<header class="top"><h1>GitHub 画像ダウンローダー</h1><button class="sub" id="reload">🔄 アップデート</button></header>
 
 <details class="conn" id="conn" open>
   <summary>接続</summary>
@@ -68,7 +70,7 @@
   </div>
   <div class="two">
     <label class="f">ブランチ（空なら標準）<input type="text" id="branch" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-    <label class="f">フォルダ（空なら全部）<input type="text" id="prefix" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="images/"></label>
+    <label class="f">ベースフォルダ（空ならリポジトリ全体）<input type="text" id="prefix" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="images/"></label>
   </div>
   <label class="chk"><input type="checkbox" id="remember"> このブラウザにトークンと設定を保存する</label>
   <button class="act" id="load">画像を読み込む</button>
@@ -82,7 +84,10 @@
 <div class="bar" id="bar"><i id="barfill"></i></div>
 
 <div class="tools" id="tools">
+  <button class="sub" id="update">一覧を更新</button>
   <select id="dir"></select>
+  <select id="sortKey"><option value="name">名前</option><option value="date">日時</option></select>
+  <button class="sub" id="sortDir" title="昇順／降順">昇順 ▲</button>
   <input type="search" id="q" placeholder="ファイル名で絞り込み">
   <button class="sub" id="selAll">表示中を全選択</button>
   <button class="sub" id="selNone">選択を解除</button>
@@ -108,6 +113,8 @@
   const selected = new Set();
   const blobCache = new Map(); // sha -> Blob
   let cfg = null;
+  const dates = new Map(); // path -> 最終コミット日時(ms)
+  let desc = false, dateRun = 0;
 
   // ---- 保存した設定 ----
   try {
@@ -134,11 +141,13 @@
   }
 
   // ---- 読み込み ----
-  $('load').onclick = async () => {
+  async function doLoad(keep) {
     cfg = { token: $('token').value.trim(), owner: $('owner').value.trim(), repo: $('repo').value.trim(), branch: $('branch').value.trim(), prefix: $('prefix').value.trim().replace(/^\/+/, '') };
     if (!cfg.token || !cfg.owner || !cfg.repo) { say('トークン・オーナー・リポジトリを入れてください。', true); return; }
+    cfg.prefix = cfg.prefix.replace(/\/*$/, ''); if (cfg.prefix) cfg.prefix += '/';
+    const keepDir = keep ? $('dir').value : '*', keepQ = keep ? $('q').value : '', keepSel = keep ? new Set(selected) : new Set();
     if ($('remember').checked) localStorage.setItem(KEY, JSON.stringify(cfg)); else localStorage.removeItem(KEY);
-    $('load').disabled = true; say('読み込み中…');
+    $('load').disabled = $('update').disabled = true; say('読み込み中…');
     try {
       const base = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
       if (!cfg.branch) cfg.branch = (await (await api(base)).json()).default_branch;
@@ -146,19 +155,32 @@
       cfg.base = base;
       items = t.tree.filter(e => e.type === 'blob' && EXT.test(e.path) && e.path.startsWith(cfg.prefix))
         .map(e => { const i = e.path.lastIndexOf('/'); return { path: e.path, dir: i < 0 ? '' : e.path.slice(0, i), name: e.path.slice(i + 1), sha: e.sha, size: e.size || 0 }; });
-      selected.clear(); blobCache.clear();
+      dates.clear(); selected.clear(); items.forEach(i => keepSel.has(i.path) && selected.add(i.path));
       buildDirs();
+      if ([...$('dir').options].some(o => o.value === keepDir)) $('dir').value = keepDir;
+      $('q').value = keepQ;
       render();
       $('conn').open = false;
       say(`${cfg.owner}/${cfg.repo}（${cfg.branch}）… 画像 ${items.length} 枚` + (t.truncated ? '\n※ リポジトリが大きすぎて一覧が途中までです。フォルダを指定してください。' : ''), false);
     } catch (e) {
       say('読み込めませんでした: ' + e.message, true);
-    } finally { $('load').disabled = false; }
-  };
+    } finally { $('load').disabled = $('update').disabled = false; }
+  }
+  $('load').onclick = () => doLoad(false);
+  $('reload').onclick = () => location.reload();
+  $('update').onclick = () => doLoad(true);
 
   function buildDirs() {
-    const dirs = [...new Set(items.map(i => i.dir))].sort();
-    $('dir').innerHTML = '<option value="*">すべてのフォルダ</option>' + dirs.map(d => `<option value="${esc(d)}">${esc(d || '（ルート）')}</option>`).join('');
+    // 画像を含むフォルダと、その上位フォルダをすべて選択肢にする（ベースフォルダ自身も含む）
+    const base = cfg.prefix.replace(/\/$/, ''), set = new Set();
+    for (const i of items) { let d = i.dir; while (d.length >= base.length) { set.add(d); const k = d.lastIndexOf('/'); if (k < 0) break; d = d.slice(0, k); } }
+    set.add(base);
+    const dirs = [...set].filter(d => d.startsWith(base)).sort((a, b) => a.localeCompare(b));
+    $('dir').innerHTML = '<option value="*">' + esc(base ? 'ベース: ' + base + '（以下すべて）' : 'リポジトリ全体') + '</option>' +
+      dirs.filter(d => d !== base).map(d => {
+        const rel = base ? d.slice(base.length + 1) : d, depth = rel.split('/').length - 1;
+        return `<option value="${esc(d)}">${'\u3000'.repeat(depth)}${esc(rel.split('/').pop())}/　（以下すべて）</option>`;
+      }).join('');
   }
   function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
 
@@ -193,23 +215,57 @@
 
   function render() {
     const dir = $('dir').value, q = $('q').value.trim().toLowerCase();
-    shown = items.filter(i => (dir === '*' || i.dir === dir) && (!q || i.path.toLowerCase().includes(q)));
+    shown = items.filter(i => (dir === '*' || i.dir === dir || i.dir.startsWith(dir + '/')) && (!q || i.path.toLowerCase().includes(q)));
+    const byDate = $('sortKey').value === 'date', k = desc ? -1 : 1;
+    const nameCmp = (a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }) || a.path.localeCompare(b.path, 'ja', { numeric: true });
+    shown.sort((a, b) => {
+      if (byDate) {
+        const x = dates.get(a.path), y = dates.get(b.path);
+        if (x == null && y == null) return nameCmp(a, b);
+        if (x == null) return 1; if (y == null) return -1; // 日時不明は末尾
+        if (x !== y) return (x - y) * k;
+      }
+      return nameCmp(a, b) * (byDate ? 1 : k);
+    });
     const g = $('grid'); g.innerHTML = ''; queue.length = 0;
     shown.forEach((it, n) => {
       const li = document.createElement('li');
       li.className = 'tile' + (selected.has(it.path) ? ' sel' : ''); li.dataset.i = n;
-      li.innerHTML = `<div class="pic"><span class="ph">…</span></div><div class="name" title="${esc(it.path)}">${esc(it.name)}</div><span class="mark">✓</span><button class="dl">⬇ 保存</button>`;
+      li.innerHTML = `<div class="pic"><span class="ph">…</span></div><div class="name" title="${esc(it.path)}">${esc(it.name)}</div><div class="date">${fmt(dates.get(it.path))}</div><span class="mark">✓</span><button class="dl">⬇ 保存</button>`;
       g.appendChild(li); io.observe(li);
     });
     $('tools').classList.toggle('on', items.length > 0);
     $('bottom').classList.toggle('on', items.length > 0);
     updateInfo();
+    if (byDate) fetchDates();
+  }
+  function fmt(t) { if (!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+  // 日時: git の一覧には日時が無いので、ファイルごとの最終コミット日時を取る（表示中の分だけ、4並列、一度取ったら覚える）
+  async function fetchDates() {
+    const need = shown.filter(i => !dates.has(i.path)); if (!need.length) return;
+    const run = ++dateRun;
+    if (need.length > 300 && !confirm(`日時の取得に ${need.length} 回 GitHub API を呼びます（1時間に5000回まで）。続けますか？\nフォルダで絞ると少なくなります。`)) { $('sortKey').value = 'name'; render(); return; }
+    let done = 0;
+    const work = async () => {
+      while (need.length && run === dateRun) {
+        const it = need.shift();
+        try {
+          const c = await (await api(`${cfg.base}/commits?sha=${encodeURIComponent(cfg.branch)}&path=${encodeURIComponent(it.path)}&per_page=1`)).json();
+          dates.set(it.path, c[0] ? Date.parse(c[0].commit.committer.date) : 0);
+        } catch (e) { dates.set(it.path, 0); }
+        say(`日時を取得中… ${++done} 件`);
+      }
+    };
+    await Promise.all([work(), work(), work(), work()]);
+    if (run === dateRun) { say(`${cfg.owner}/${cfg.repo}（${cfg.branch}）… 画像 ${items.length} 枚`); render(); }
   }
   function updateInfo() {
     $('cnt').textContent = `${shown.length} 枚表示`;
     $('info').textContent = `${selected.size} 枚選択中`;
     $('zip').disabled = selected.size === 0;
   }
+  $('sortKey').onchange = render;
+  $('sortDir').onclick = () => { desc = !desc; $('sortDir').textContent = desc ? '降順 ▼' : '昇順 ▲'; render(); };
   $('dir').onchange = render; $('q').oninput = render;
   $('selAll').onclick = () => { shown.forEach(i => selected.add(i.path)); syncSel(); };
   $('selNone').onclick = () => { selected.clear(); syncSel(); };
