@@ -68,7 +68,7 @@
   </div>
   <div class="two">
     <label class="f">ブランチ（空なら標準）<input type="text" id="branch" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-    <label class="f">フォルダ（空なら全部）<input type="text" id="prefix" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="images/"></label>
+    <label class="f">ベースフォルダ（空ならリポジトリ全体）<input type="text" id="prefix" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="images/"></label>
   </div>
   <label class="chk"><input type="checkbox" id="remember"> このブラウザにトークンと設定を保存する</label>
   <button class="act" id="load">画像を読み込む</button>
@@ -82,6 +82,7 @@
 <div class="bar" id="bar"><i id="barfill"></i></div>
 
 <div class="tools" id="tools">
+  <button class="sub" id="update">🔄 アップデート</button>
   <select id="dir"></select>
   <input type="search" id="q" placeholder="ファイル名で絞り込み">
   <button class="sub" id="selAll">表示中を全選択</button>
@@ -134,11 +135,13 @@
   }
 
   // ---- 読み込み ----
-  $('load').onclick = async () => {
+  async function doLoad(keep) {
     cfg = { token: $('token').value.trim(), owner: $('owner').value.trim(), repo: $('repo').value.trim(), branch: $('branch').value.trim(), prefix: $('prefix').value.trim().replace(/^\/+/, '') };
     if (!cfg.token || !cfg.owner || !cfg.repo) { say('トークン・オーナー・リポジトリを入れてください。', true); return; }
+    cfg.prefix = cfg.prefix.replace(/\/*$/, ''); if (cfg.prefix) cfg.prefix += '/';
+    const keepDir = keep ? $('dir').value : '*', keepQ = keep ? $('q').value : '', keepSel = keep ? new Set(selected) : new Set();
     if ($('remember').checked) localStorage.setItem(KEY, JSON.stringify(cfg)); else localStorage.removeItem(KEY);
-    $('load').disabled = true; say('読み込み中…');
+    $('load').disabled = $('update').disabled = true; say('読み込み中…');
     try {
       const base = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
       if (!cfg.branch) cfg.branch = (await (await api(base)).json()).default_branch;
@@ -146,19 +149,31 @@
       cfg.base = base;
       items = t.tree.filter(e => e.type === 'blob' && EXT.test(e.path) && e.path.startsWith(cfg.prefix))
         .map(e => { const i = e.path.lastIndexOf('/'); return { path: e.path, dir: i < 0 ? '' : e.path.slice(0, i), name: e.path.slice(i + 1), sha: e.sha, size: e.size || 0 }; });
-      selected.clear(); blobCache.clear();
+      selected.clear(); items.forEach(i => keepSel.has(i.path) && selected.add(i.path));
       buildDirs();
+      if ([...$('dir').options].some(o => o.value === keepDir)) $('dir').value = keepDir;
+      $('q').value = keepQ;
       render();
       $('conn').open = false;
       say(`${cfg.owner}/${cfg.repo}（${cfg.branch}）… 画像 ${items.length} 枚` + (t.truncated ? '\n※ リポジトリが大きすぎて一覧が途中までです。フォルダを指定してください。' : ''), false);
     } catch (e) {
       say('読み込めませんでした: ' + e.message, true);
-    } finally { $('load').disabled = false; }
-  };
+    } finally { $('load').disabled = $('update').disabled = false; }
+  }
+  $('load').onclick = () => doLoad(false);
+  $('update').onclick = () => doLoad(true);
 
   function buildDirs() {
-    const dirs = [...new Set(items.map(i => i.dir))].sort();
-    $('dir').innerHTML = '<option value="*">すべてのフォルダ</option>' + dirs.map(d => `<option value="${esc(d)}">${esc(d || '（ルート）')}</option>`).join('');
+    // 画像を含むフォルダと、その上位フォルダをすべて選択肢にする（ベースフォルダ自身も含む）
+    const base = cfg.prefix.replace(/\/$/, ''), set = new Set();
+    for (const i of items) { let d = i.dir; while (d.length >= base.length) { set.add(d); const k = d.lastIndexOf('/'); if (k < 0) break; d = d.slice(0, k); } }
+    set.add(base);
+    const dirs = [...set].filter(d => d.startsWith(base)).sort((a, b) => a.localeCompare(b));
+    $('dir').innerHTML = '<option value="*">' + esc(base ? 'ベース: ' + base + '（以下すべて）' : 'リポジトリ全体') + '</option>' +
+      dirs.filter(d => d !== base).map(d => {
+        const rel = base ? d.slice(base.length + 1) : d, depth = rel.split('/').length - 1;
+        return `<option value="${esc(d)}">${'\u3000'.repeat(depth)}${esc(rel.split('/').pop())}/　（以下すべて）</option>`;
+      }).join('');
   }
   function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
 
@@ -193,7 +208,7 @@
 
   function render() {
     const dir = $('dir').value, q = $('q').value.trim().toLowerCase();
-    shown = items.filter(i => (dir === '*' || i.dir === dir) && (!q || i.path.toLowerCase().includes(q)));
+    shown = items.filter(i => (dir === '*' || i.dir === dir || i.dir.startsWith(dir + '/')) && (!q || i.path.toLowerCase().includes(q)));
     const g = $('grid'); g.innerHTML = ''; queue.length = 0;
     shown.forEach((it, n) => {
       const li = document.createElement('li');
