@@ -106,6 +106,7 @@
   const API = 'https://api.github.com';
   const EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i;
   const KEY = 'ys_ghImageGet';
+  const SKEY = 'ys_ghImageGet_state', TKEY = 'ys_ghImageGet_token'; // 画面の状態（トークンなし）/ トークン（タブを閉じるまで）
   const MIME = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', svg:'image/svg+xml', bmp:'image/bmp', avif:'image/avif', ico:'image/x-icon' };
 
   let items = [];          // {path, dir, name, sha, size}
@@ -129,6 +130,7 @@
     return h;
   }
   async function api(path, raw) {
+    if (!cfg || !cfg.token) throw new Error('トークンがありません。「接続」にトークンを入れて「一覧を更新」を押してください。');
     const r = await fetch(API + path, { headers: headers(raw) });
     if (!r.ok) {
       let m = ''; try { m = (await r.json()).message; } catch (e) {}
@@ -147,6 +149,7 @@
     cfg.prefix = cfg.prefix.replace(/\/*$/, ''); if (cfg.prefix) cfg.prefix += '/';
     const keepDir = keep ? $('dir').value : '*', keepQ = keep ? $('q').value : '', keepSel = keep ? new Set(selected) : new Set();
     if ($('remember').checked) localStorage.setItem(KEY, JSON.stringify(cfg)); else localStorage.removeItem(KEY);
+    try { sessionStorage.setItem(TKEY, cfg.token); } catch (e) {}
     $('load').disabled = $('update').disabled = true; say('読み込み中…');
     try {
       const base = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
@@ -167,6 +170,24 @@
     } finally { $('load').disabled = $('update').disabled = false; }
   }
   $('load').onclick = () => doLoad(false);
+  function restoreState() {
+    try {
+      const st = JSON.parse(localStorage.getItem(SKEY) || 'null');
+      if (!st || !st.items || !st.items.length) return;
+      let token = $('token').value.trim(); if (!token) { try { token = sessionStorage.getItem(TKEY) || ''; } catch (e) {} }
+      cfg = { ...st.cfg, token };
+      for (const k of ['owner', 'repo', 'branch', 'prefix']) if (!$(k).value) $(k).value = st.cfg[k] || '';
+      if (token && !$('token').value) $('token').value = token;
+      items = st.items; dates.clear(); (st.dates || []).forEach(([k, v]) => dates.set(k, v));
+      desc = !!st.desc; $('sortDir').textContent = desc ? '降順 ▼' : '昇順 ▲'; $('sortKey').value = st.sortKey || 'name';
+      selected.clear(); (st.selected || []).forEach(x => selected.add(x));
+      buildDirs(); if ([...$('dir').options].some(o => o.value === st.dir)) $('dir').value = st.dir;
+      $('q').value = st.q || '';
+      render(); $('conn').open = false;
+      say(`${cfg.owner}/${cfg.repo}（${cfg.branch}）… 画像 ${items.length} 枚（前の画面を復元しました）` + (token ? '' : '\nトークンが残っていないので、画像の表示にはトークンを入れて「一覧を更新」を押してください。'));
+      requestAnimationFrame(() => window.scrollTo(0, st.scrollY || 0));
+    } catch (e) {}
+  }
   $('reload').onclick = () => location.reload();
   $('update').onclick = () => doLoad(true);
 
@@ -239,6 +260,17 @@
     updateInfo();
     if (byDate) fetchDates();
   }
+  // 画面の状態を保存（iPhone は、ダウンロードや別アプリから戻るとページが再読み込みされることがあるため、戻ったら元の画面に復元する）
+  let saveTimer = 0;
+  function saveState() {
+    if (!items.length || !cfg) return;
+    try {
+      localStorage.setItem(SKEY, JSON.stringify({ cfg: { owner: cfg.owner, repo: cfg.repo, branch: cfg.branch, prefix: cfg.prefix, base: cfg.base }, items, dates: [...dates], dir: $('dir').value, q: $('q').value, sortKey: $('sortKey').value, desc, selected: [...selected], scrollY: window.scrollY }));
+    } catch (e) {}
+  }
+  window.addEventListener('scroll', () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 300); }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); });
+  window.addEventListener('pagehide', saveState);
   function fmt(t) { if (!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
   // 日時: git の一覧には日時が無いので、ファイルごとの最終コミット日時を取る（表示中の分だけ、4並列、一度取ったら覚える）
   async function fetchDates() {
@@ -263,6 +295,7 @@
     $('cnt').textContent = `${shown.length} 枚表示`;
     $('info').textContent = `${selected.size} 枚選択中`;
     $('zip').disabled = selected.size === 0;
+    saveState();
   }
   $('sortKey').onchange = render;
   $('sortDir').onclick = () => { desc = !desc; $('sortDir').textContent = desc ? '降順 ▼' : '昇順 ▲'; render(); };
@@ -342,6 +375,7 @@
     } catch (e) { say('失敗しました: ' + e.message, true); }
     finally { $('zip').disabled = selected.size === 0; setTimeout(() => $('bar').classList.remove('on'), 1200); }
   };
+  restoreState();
 })();
 </script>
 </body>
