@@ -7,4 +7,4 @@ GitHub のプライベートリポジトリにアクセストークンで接続�
 - ZIP は自前の無圧縮ZIP（UTF-8ファイル名、Zip64なし＝合計4GB未満）。メモリに載せるので大量だと端末によっては失敗する
 - 動作確認: この環境から api.github.com は使えるが、プライベートリポジトリのトークンは無い。Playwright の `route` で API を差し替えて確認する
 - Artifact は外部への通信（api.github.com）が通らない可能性がある。実際の接続確認は公開ページ `https://yoshida-std.github.io/website/tools/ys_ghImageGet/` で行う
-- 確認用 Artifact の URL: （未作成）
+- 確認用 Artifact の URL: https://claude.ai/artifact/GcYucYzNW3dMY4nE7S1jST （slug `7e6fc67a-cad2-4272-b782-20e16b7158bc`。更新は同じ slug で公開する。Artifact 上では api.github.com への通信とダウンロードが塞がれるので、見た目と操作の確認だけ）
