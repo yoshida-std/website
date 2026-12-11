@@ -39,7 +39,8 @@
   .name { margin-top: 3px; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mark { position: absolute; left: 7px; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.85); border: 2px solid #aaa; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
   .tile.sel .mark { background: var(--accent); border-color: var(--accent); }
-  .dl { position: absolute; right: 6px; top: 6px; border: 0; background: rgba(255,255,255,.9); border-radius: 8px; padding: 3px 7px; font-size: 14px; cursor: pointer; }
+  .dl { display: block; width: 100%; margin-top: 4px; border: 0; background: var(--accent); color: #fff; border-radius: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .dl:disabled { opacity: .5; }
   .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + var(--safe)); display: none; gap: 8px; align-items: center; }
   .bottom.on { display: flex; }
   .bottom .info { font-size: 13px; color: var(--muted); margin-right: auto; }
@@ -91,7 +92,7 @@
 
 <div class="bottom" id="bottom">
   <span class="info" id="info"></span>
-  <button class="act" id="zip" disabled>選んだ分をZIPで保存</button>
+  <button class="act" id="zip" disabled>選んだ分をまとめてZIP保存</button>
 </div>
 
 <script>
@@ -197,7 +198,7 @@
     shown.forEach((it, n) => {
       const li = document.createElement('li');
       li.className = 'tile' + (selected.has(it.path) ? ' sel' : ''); li.dataset.i = n;
-      li.innerHTML = `<div class="pic"><span class="ph">…</span></div><div class="name" title="${esc(it.path)}">${esc(it.name)}</div><span class="mark">✓</span><button class="dl" title="この1枚を保存">⬇</button>`;
+      li.innerHTML = `<div class="pic"><span class="ph">…</span></div><div class="name" title="${esc(it.path)}">${esc(it.name)}</div><span class="mark">✓</span><button class="dl">⬇ 保存</button>`;
       g.appendChild(li); io.observe(li);
     });
     $('tools').classList.toggle('on', items.length > 0);
@@ -218,14 +219,20 @@
     const li = e.target.closest('.tile'); if (!li) return;
     const it = shown[+li.dataset.i];
     if (e.target.closest('.dl')) {
-      try { save(await getBlob(it), it.name); } catch (err) { say('保存できませんでした: ' + err.message, true); }
+      const btn = e.target.closest('.dl'); btn.disabled = true; btn.textContent = '取得中…';
+      try { await save(await getBlob(it), it.name); } catch (err) { say('保存できませんでした: ' + err.message, true); }
+      btn.disabled = false; btn.textContent = '⬇ 保存';
       return;
     }
     if (selected.has(it.path)) selected.delete(it.path); else selected.add(it.path);
     li.classList.toggle('sel'); updateInfo();
   };
 
-  function save(blob, name) {
+  async function save(blob, name) {
+    try { // Artifact 上では downloads 機能があればそれで保存
+      const dl = window.claude && await window.claude.use('downloads');
+      if (dl) { await dl.save({ filename: name, data: blob }); return; }
+    } catch (e) {}
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
