@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GitHub 画像ダウンローダー</title>
+<meta name="claude:search" content="GitHubのプライベートリポジトリにアクセストークンで接続し、画像ファイルを一覧・プレビューして、1枚ずつ、または選んだ分をZIPでダウンロードする小さなツール。スマホで使える。">
+<style>
+  :root { --bg:#fafaf7; --surface:#fff; --line:#e3e3dc; --text:#222; --muted:#6b6b66; --accent:#134f7d; --safe:env(safe-area-inset-bottom,0px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { touch-action: manipulation; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; padding-bottom: calc(80px + var(--safe)); }
+  h1 { font-size: 17px; margin: 0; padding: 12px; }
+  details.conn { margin: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+  details.conn summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+  .f { display: block; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .f input[type=text], .f input[type=password], .f input[type=search] { display: block; width: 100%; margin-top: 3px; padding: 9px 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chk { display: flex; gap: 6px; align-items: center; font-size: 13px; margin: 0 0 10px; }
+  button { font: inherit; }
+  .act { border: 0; background: var(--accent); color: #fff; font-weight: 700; padding: 10px 16px; border-radius: 10px; font-size: 14px; cursor: pointer; }
+  .act:disabled { opacity: .45; }
+  .sub { border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 8px 12px; border-radius: 10px; font-size: 13px; cursor: pointer; }
+  .note { font-size: 12px; color: var(--muted); margin: 8px 0 12px; }
+  .note b { color: var(--text); }
+  #status { margin: 10px 12px 0; font-size: 13px; color: var(--muted); min-height: 1.4em; white-space: pre-wrap; }
+  #status.err { color: #c0392b; }
+  .tools { display: none; position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; margin-top: 8px; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tools.on { display: flex; }
+  .tools select, .tools input { padding: 7px 8px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); min-width: 0; }
+  .tools input { flex: 1 1 120px; }
+  .tools .cnt { font-size: 13px; color: var(--muted); margin-left: auto; }
+  .grid { list-style: none; margin: 10px 12px; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .tile { position: relative; background: var(--surface); border: 3px solid var(--line); border-radius: 12px; padding: 4px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .tile.sel { border-color: var(--accent); }
+  .pic { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #efefea; border-radius: 8px; overflow: hidden; }
+  .pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .pic .ph { font-size: 11px; color: var(--muted); }
+  .name { margin-top: 3px; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mark { position: absolute; left: 7px; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.85); border: 2px solid #aaa; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
+  .tile.sel .mark { background: var(--accent); border-color: var(--accent); }
+  .dl { position: absolute; right: 6px; top: 6px; border: 0; background: rgba(255,255,255,.9); border-radius: 8px; padding: 3px 7px; font-size: 14px; cursor: pointer; }
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + var(--safe)); display: none; gap: 8px; align-items: center; }
+  .bottom.on { display: flex; }
+  .bottom .info { font-size: 13px; color: var(--muted); margin-right: auto; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 8px 12px 0; display: none; }
+  .bar.on { display: block; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#17181a; --surface:#222427; --line:#34373b; --text:#eee; --muted:#9a9a94; --accent:#4a9be0; }
+    .f input, .tools select, .tools input { background: #1b1c1e; }
+    .pic { background: #2c2e31; }
+  }
+</style>
+</head>
+<body>
+<h1>GitHub 画像ダウンローダー</h1>
+
+<details class="conn" id="conn" open>
+  <summary>接続</summary>
+  <label class="f">アクセストークン
+    <input type="password" id="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+  </label>
+  <div class="two">
+    <label class="f">オーナー<input type="text" id="owner" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="yoshida-std"></label>
+    <label class="f">リポジトリ<input type="text" id="repo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="my-private-repo"></label>
+  </div>
+  <div class="two">
+    <label class="f">ブランチ（空なら標準）<input type="text" id="branch" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label class="f">フォルダ（空なら全部）<input type="text" id="prefix" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="images/"></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="remember"> このブラウザにトークンと設定を保存する</label>
+  <button class="act" id="load">画像を読み込む</button>
+  <p class="note">
+    トークンは GitHub の「Fine-grained personal access token」で、対象リポジトリだけに <b>Contents: Read-only</b> を付けたものがおすすめ（読み取り専用）。
+    トークンはこの端末のブラウザから <b>api.github.com にだけ</b>送られ、ほかには送りません。保存すると localStorage に平文で残るので、自分専用の端末でだけチェックしてください。
+  </p>
+</details>
+
+<div id="status"></div>
+<div class="bar" id="bar"><i id="barfill"></i></div>
+
+<div class="tools" id="tools">
+  <select id="dir"></select>
+  <input type="search" id="q" placeholder="ファイル名で絞り込み">
+  <button class="sub" id="selAll">表示中を全選択</button>
+  <button class="sub" id="selNone">選択を解除</button>
+  <span class="cnt" id="cnt"></span>
+</div>
+<ul class="grid" id="grid"></ul>
+
+<div class="bottom" id="bottom">
+  <span class="info" id="info"></span>
+  <button class="act" id="zip" disabled>選んだ分をZIPで保存</button>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const API = 'https://api.github.com';
+  const EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i;
+  const KEY = 'ys_ghImageGet';
+  const MIME = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', svg:'image/svg+xml', bmp:'image/bmp', avif:'image/avif', ico:'image/x-icon' };
+
+  let items = [];          // {path, dir, name, sha, size}
+  let shown = [];          // 絞り込み後
+  const selected = new Set();
+  const blobCache = new Map(); // sha -> Blob
+  let cfg = null;
+
+  // ---- 保存した設定 ----
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s) { for (const k of ['token','owner','repo','branch','prefix']) $(k).value = s[k] || ''; $('remember').checked = true; }
+  } catch (e) {}
+
+  function say(t, err) { const s = $('status'); s.textContent = t; s.className = err ? 'err' : ''; }
+  function headers(raw) {
+    const h = { 'Authorization': 'Bearer ' + cfg.token, 'X-GitHub-Api-Version': '2022-11-28' };
+    h['Accept'] = raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json';
+    return h;
+  }
+  async function api(path, raw) {
+    const r = await fetch(API + path, { headers: headers(raw) });
+    if (!r.ok) {
+      let m = ''; try { m = (await r.json()).message; } catch (e) {}
+      const hint = r.status === 401 ? 'トークンが正しくないか、期限切れです。'
+        : r.status === 403 ? '権限不足か、API の回数制限です。' + (r.headers.get('x-ratelimit-remaining') === '0' ? '（回数制限。しばらく待ってください）' : '')
+        : r.status === 404 ? 'リポジトリ・ブランチが見つからないか、トークンにそのリポジトリの権限がありません。' : '';
+      throw new Error(`${r.status} ${hint} ${m}`.trim());
+    }
+    return r;
+  }
+
+  // ---- 読み込み ----
+  $('load').onclick = async () => {
+    cfg = { token: $('token').value.trim(), owner: $('owner').value.trim(), repo: $('repo').value.trim(), branch: $('branch').value.trim(), prefix: $('prefix').value.trim().replace(/^\/+/, '') };
+    if (!cfg.token || !cfg.owner || !cfg.repo) { say('トークン・オーナー・リポジトリを入れてください。', true); return; }
+    if ($('remember').checked) localStorage.setItem(KEY, JSON.stringify(cfg)); else localStorage.removeItem(KEY);
+    $('load').disabled = true; say('読み込み中…');
+    try {
+      const base = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+      if (!cfg.branch) cfg.branch = (await (await api(base)).json()).default_branch;
+      const t = await (await api(`${base}/git/trees/${encodeURIComponent(cfg.branch)}?recursive=1`)).json();
+      cfg.base = base;
+      items = t.tree.filter(e => e.type === 'blob' && EXT.test(e.path) && e.path.startsWith(cfg.prefix))
+        .map(e => { const i = e.path.lastIndexOf('/'); return { path: e.path, dir: i < 0 ? '' : e.path.slice(0, i), name: e.path.slice(i + 1), sha: e.sha, size: e.size || 0 }; });
+      selected.clear(); blobCache.clear();
+      buildDirs();
+      render();
+      $('conn').open = false;
+      say(`${cfg.owner}/${cfg.repo}（${cfg.branch}）… 画像 ${items.length} 枚` + (t.truncated ? '\n※ リポジトリが大きすぎて一覧が途中までです。フォルダを指定してください。' : ''), false);
+    } catch (e) {
+      say('読み込めませんでした: ' + e.message, true);
+    } finally { $('load').disabled = false; }
+  };
+
+  function buildDirs() {
+    const dirs = [...new Set(items.map(i => i.dir))].sort();
+    $('dir').innerHTML = '<option value="*">すべてのフォルダ</option>' + dirs.map(d => `<option value="${esc(d)}">${esc(d || '（ルート）')}</option>`).join('');
+  }
+  function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+
+  // ---- 一覧 ----
+  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); queueThumb(e.target); } }, { rootMargin: '300px' });
+  const queue = []; let running = 0;
+  function queueThumb(li) { queue.push(li); pump(); }
+  function pump() {
+    while (running < 4 && queue.length) {
+      const li = queue.shift(); running++;
+      loadThumb(li).finally(() => { running--; pump(); });
+    }
+  }
+  async function getBlob(it) {
+    if (blobCache.has(it.sha)) return blobCache.get(it.sha);
+    const r = await api(`${cfg.base}/git/blobs/${it.sha}`, true);
+    const ext = it.name.split('.').pop().toLowerCase();
+    const b = new Blob([await r.arrayBuffer()], { type: MIME[ext] || 'application/octet-stream' });
+    if (b.size < 8e6) blobCache.set(it.sha, b);
+    return b;
+  }
+  async function loadThumb(li) {
+    const it = shown[+li.dataset.i]; if (!it) return;
+    const pic = li.querySelector('.pic');
+    try {
+      const b = await getBlob(it);
+      const img = new Image(); img.src = URL.createObjectURL(b); img.alt = '';
+      img.onload = () => { pic.innerHTML = ''; pic.appendChild(img); };
+      img.onerror = () => { pic.innerHTML = '<span class="ph">表示できません</span>'; };
+    } catch (e) { pic.innerHTML = '<span class="ph">読込失敗</span>'; }
+  }
+
+  function render() {
+    const dir = $('dir').value, q = $('q').value.trim().toLowerCase();
+    shown = items.filter(i => (dir === '*' || i.dir === dir) && (!q || i.path.toLowerCase().includes(q)));
+    const g = $('grid'); g.innerHTML = ''; queue.length = 0;
+    shown.forEach((it, n) => {
+      const li = document.createElement('li');
+      li.className = 'tile' + (selected.has(it.path) ? ' sel' : ''); li.dataset.i = n;
+      li.innerHTML = `<div class="pic"><span class="ph">…</span></div><div class="name" title="${esc(it.path)}">${esc(it.name)}</div><span class="mark">✓</span><button class="dl" title="この1枚を保存">⬇</button>`;
+      g.appendChild(li); io.observe(li);
+    });
+    $('tools').classList.toggle('on', items.length > 0);
+    $('bottom').classList.toggle('on', items.length > 0);
+    updateInfo();
+  }
+  function updateInfo() {
+    $('cnt').textContent = `${shown.length} 枚表示`;
+    $('info').textContent = `${selected.size} 枚選択中`;
+    $('zip').disabled = selected.size === 0;
+  }
+  $('dir').onchange = render; $('q').oninput = render;
+  $('selAll').onclick = () => { shown.forEach(i => selected.add(i.path)); syncSel(); };
+  $('selNone').onclick = () => { selected.clear(); syncSel(); };
+  function syncSel() { document.querySelectorAll('.tile').forEach(li => li.classList.toggle('sel', selected.has(shown[+li.dataset.i].path))); updateInfo(); }
+
+  $('grid').onclick = async e => {
+    const li = e.target.closest('.tile'); if (!li) return;
+    const it = shown[+li.dataset.i];
+    if (e.target.closest('.dl')) {
+      try { save(await getBlob(it), it.name); } catch (err) { say('保存できませんでした: ' + err.message, true); }
+      return;
+    }
+    if (selected.has(it.path)) selected.delete(it.path); else selected.add(it.path);
+    li.classList.toggle('sel'); updateInfo();
+  };
+
+  function save(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // ---- ZIP（無圧縮。画像は元々圧縮済み。外部ライブラリなし）----
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function buildZip(files) { // files: [{name, data:Uint8Array}]
+    const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    for (const f of files) {
+      const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true);
+      parts.push(lh.buffer, nm, f.data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+      ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      central.push(ch.buffer, nm);
+      off += 30 + nm.length + sz;
+    }
+    const csize = central.reduce((a, b) => a + (b.byteLength ?? b.length), 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, csize, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+  }
+
+  $('zip').onclick = async () => {
+    const list = items.filter(i => selected.has(i.path));
+    const total = list.reduce((a, i) => a + i.size, 0);
+    if (total > 1.5e9 && !confirm('合計 ' + (total / 1e9).toFixed(1) + ' GB あります。端末のメモリが足りず失敗することがあります。続けますか？')) return;
+    $('zip').disabled = true; $('bar').classList.add('on');
+    const files = []; const names = new Set();
+    try {
+      for (let n = 0; n < list.length; n++) {
+        const it = list[n]; say(`ダウンロード中… ${n + 1} / ${list.length}\n${it.path}`);
+        $('barfill').style.width = (n / list.length * 100) + '%';
+        const b = await getBlob(it);
+        let name = cfg.prefix && it.path.startsWith(cfg.prefix) ? it.path.slice(cfg.prefix.length).replace(/^\/+/, '') || it.name : it.path;
+        while (names.has(name)) name = '_' + name; names.add(name);
+        files.push({ name, data: new Uint8Array(await b.arrayBuffer()) });
+      }
+      $('barfill').style.width = '100%';
+      save(buildZip(files), `${cfg.repo}-images.zip`);
+      say(`${files.length} 枚を ZIP にして保存しました。`);
+    } catch (e) { say('失敗しました: ' + e.message, true); }
+    finally { $('zip').disabled = selected.size === 0; setTimeout(() => $('bar').classList.remove('on'), 1200); }
+  };
+})();
+</script>
+</body>
+</html>
