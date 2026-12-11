@@ -272,12 +272,16 @@
         const it = list[n]; say(`ダウンロード中… ${n + 1} / ${list.length}\n${it.path}`);
         $('barfill').style.width = (n / list.length * 100) + '%';
         const b = await getBlob(it);
-        let name = cfg.prefix && it.path.startsWith(cfg.prefix) ? it.path.slice(cfg.prefix.length).replace(/^\/+/, '') || it.name : it.path;
-        while (names.has(name)) name = '_' + name; names.add(name);
+        // フォルダなし（ファイル名だけ）。同じ名前があれば name_2.png のように連番
+        let name = it.name, k = 2; const dot = name.lastIndexOf('.'), stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+        while (names.has(name.toLowerCase())) name = `${stem}_${k++}${ext}`;
+        names.add(name.toLowerCase());
         files.push({ name, data: new Uint8Array(await b.arrayBuffer()) });
       }
       $('barfill').style.width = '100%';
-      save(buildZip(files), `${cfg.repo}-images.zip`);
+      const d = new Date(), z = n => String(n).padStart(2, '0');
+      const ts = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+      await save(buildZip(files), `${cfg.repo}-images-${ts}.zip`);
       say(`${files.length} 枚を ZIP にして保存しました。`);
     } catch (e) { say('失敗しました: ' + e.message, true); }
     finally { $('zip').disabled = selected.size === 0; setTimeout(() => $('bar').classList.remove('on'), 1200); }
