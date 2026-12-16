@@ -2,6 +2,7 @@
   "items": [
     {
       "id": "yoshidarobo",
+      "giphyTags": ["y-robo", "ヨシダロボ"],
       "name": "ヨシダロボ",
       "kind": "original",
       "creator": {
