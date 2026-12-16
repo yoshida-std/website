@@ -105,7 +105,7 @@
   <div class="wrap">©YoshidaStudio</div>
 </footer>
 
-<script src="giphy.js?v=8"></script>
+<script src="giphy.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -141,7 +141,7 @@
     if (pv) cn.textContent = (tc ? tc + "。" : "") + "▲▼ は前回（" + Giphy.period(pv) + "）の閲覧数との比べ、NEW は前回になかったスタンプです。期間が重なっているので、増減は目安です。";
     document.getElementById("total").hidden = false;
     countEl.textContent = items.length ? items.length + " 点" : "このキャラのスタンプはまだありません。";
-    items.forEach(function (it, i) { (i < TOP ? top : grid).appendChild(Giphy.item(it, i + 1, i < TOP)); });
+    items.forEach(function (it, i) { (i < TOP ? top : grid).appendChild(Giphy.item(it, i + 1, i < TOP, i < TOP)); });
     var tagBox = document.getElementById("tags"), tl = ip ? (tagsOf[ip] || []) : [];
     tagBox.hidden = !tl.length;
     if (tl.length) { Giphy.tags(tagBox, tl); var lab = document.createElement("span"); lab.textContent = "タグ（押すとコピー）:"; tagBox.insertBefore(lab, tagBox.firstChild); }
@@ -178,10 +178,13 @@
 
   Promise.all([
     fetch("stats.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
-    fetch("../charip/charip.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+    fetch("../charip/charip.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
+    // キャラクターIPではないカテゴリ（ヨシダロボなど）。charip.json の IP のあと、「その他」の前に並ぶ
+    fetch("categories.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
   ]).then(function (r) {
     var data = r[0], all = Giphy.valid(data);
     (r[1].items || []).forEach(function (x) { names[x.id] = x.name; tagsOf[x.id] = x.giphyTags || []; });
+    (r[2].items || []).forEach(function (x) { names[x.id] = x.name; });
     if (!all.some(function (it) { return it.views >= MIN_VIEWS; })) { countEl.textContent = "まだ表示できるデータがありません。"; return; }
     makeChips(data, all);
     render(data, all);

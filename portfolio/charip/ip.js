@@ -133,7 +133,7 @@
         var note = document.querySelector("[data-ip-giphy-note]");
         var tc = Giphy.totalChange(mine);
         if (note) note.textContent = Giphy.period(st) + " に " + Giphy.big(sum) + "回見られました" + (tc ? "（" + tc + "）" : "");
-        mine.slice(0, 5).forEach(function (it, i) { gbox.appendChild(Giphy.item(it, i + 1, false)); });
+        mine.slice(0, 5).forEach(function (it, i) { gbox.appendChild(Giphy.item(it, i + 1, false, true)); });
         (gbox.closest("section") || gbox).hidden = false;
       }).catch(function () {});
     }

@@ -366,8 +366,9 @@ div.card { opacity: .6; }
   border-radius: 8px; background: color-mix(in srgb, var(--line) 55%, transparent);
 }
 .gsticker-pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.gsticker-head { height: 24px; margin-bottom: 4px; display: flex; align-items: center; }
 .gsticker-rank {
-  position: absolute; left: 6px; top: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
+  display: inline-block; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
   background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 700; line-height: 24px; text-align: center;
 }
 .gsticker-views { white-space: nowrap; margin-top: 6px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -378,7 +379,8 @@ div.card { opacity: .6; }
   .giphy-grid { grid-template-columns: repeat(3, 1fr); }
   .giphy-mini { grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .giphy-mini .gsticker { padding: 4px; }
-  .giphy-mini .gsticker-rank { left: 3px; top: 3px; min-width: 20px; height: 20px; line-height: 20px; font-size: 11px; }
+  .giphy-mini .gsticker-head { height: 20px; margin-bottom: 3px; }
+  .giphy-mini .gsticker-rank { min-width: 20px; height: 20px; line-height: 20px; font-size: 11px; }
   .giphy-mini .u { display: none; }
 }
 .giphy-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
@@ -416,7 +418,7 @@ div.card { opacity: .6; }
 .gsticker-delta.is-down { color: #d64545; }
 .gsticker-delta.is-flat { color: var(--muted); font-weight: 400; }
 .gsticker-delta.is-new { color: #e8590c; }
-.gsticker-new { position: absolute; right: 6px; top: 6px; padding: 1px 7px; border-radius: 999px; background: #e8590c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; }
+.gsticker-newpill { display: inline-block; padding: 0 8px; border-radius: 999px; background: #e8590c; color: #fff; font-size: 11px; line-height: 18px; }
 .giphy-compare-note { margin: -8px 0 16px; font-size: 12px; color: var(--muted); }
 .giphy-compare-note[hidden] { display: none; }
-@media (max-width: 520px) { .giphy-mini .gsticker-new { right: 3px; top: 3px; padding: 0 5px; font-size: 10px; line-height: 16px; } .giphy-mini .gsticker-delta { font-size: 10px; } }
+@media (max-width: 520px) { .giphy-mini .gsticker-delta { font-size: 10px; } .giphy-mini .gsticker-newpill { padding: 0 6px; font-size: 10px; line-height: 16px; } }

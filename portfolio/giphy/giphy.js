@@ -63,29 +63,27 @@ var Giphy = (function () {
   }
 
   // 一覧の1件。rank は順位、big が true なら大きく出す
-  function item(it, rank, isBig) {
+  // showRank が true なら、絵の上に順位の札の行を出す（絵とは重ならない）。
+  function item(it, rank, isBig, showRank) {
     var li = document.createElement("li");
     var a = document.createElement("a");
     a.className = "gsticker" + (isBig ? " is-big" : "");
     a.href = pageUrl(it.id);
     a.target = "_blank";
     a.rel = "noopener";
-    var pic = document.createElement("div");
-    pic.className = "gsticker-pic";
-    pic.appendChild(img(it.id));
-    if (rank <= 3) {
+    if (showRank) {
+      var head = document.createElement("div");
+      head.className = "gsticker-head";
       var r = document.createElement("span");
       r.className = "gsticker-rank";
       r.textContent = rank;
-      pic.appendChild(r);
+      head.appendChild(r);
+      a.appendChild(head);
     }
+    var pic = document.createElement("div");
+    pic.className = "gsticker-pic";
+    pic.appendChild(img(it.id));
     var ch = change(it);
-    if (ch && ch.kind === "new") {
-      var nb = document.createElement("span");
-      nb.className = "gsticker-new";
-      nb.textContent = "NEW";
-      pic.appendChild(nb);
-    }
     var v = document.createElement("div");
     v.className = "gsticker-views";
     v.textContent = comma(it.views);
@@ -98,7 +96,14 @@ var Giphy = (function () {
     if (ch) {
       var d = document.createElement("div");
       d.className = "gsticker-delta is-" + ch.kind;
-      d.textContent = ch.text;
+      if (ch.kind === "new") {
+        var pill = document.createElement("span");
+        pill.className = "gsticker-newpill";
+        pill.textContent = "NEW";
+        d.appendChild(pill);
+      } else {
+        d.textContent = ch.text;
+      }
       d.title = ch.kind === "new" ? "前回の期間にはなかったスタンプ" : "前回の閲覧数 " + comma(it.prev) + " 回との比べ";
       a.appendChild(d);
     }
