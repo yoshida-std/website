@@ -81,7 +81,7 @@
     if (links && q) {
       var p = new URLSearchParams({ q: q });
       if (ip.stickers.type === "emoji") p.set("type", "emoji");
-      links.appendChild(btn("LINEスタンプを見る", "../../line/?" + p.toString(), false));
+      links.appendChild(btn(ip.stickers.type === "emoji" ? "LINE絵文字を見る" : "LINEスタンプを見る", "../../line/?" + p.toString(), false));
     }
     // ゲームは games.json に載っている（公開している）ものだけ
     if (links && (ip.games || []).length) {
@@ -133,7 +133,7 @@
         var note = document.querySelector("[data-ip-giphy-note]");
         var tc = Giphy.totalChange(mine);
         if (note) note.textContent = Giphy.period(st) + " に " + Giphy.big(sum) + "回見られました" + (tc ? "（" + tc + "）" : "");
-        mine.slice(0, 5).forEach(function (it, i) { gbox.appendChild(Giphy.item(it, i + 1, false)); });
+        mine.slice(0, 5).forEach(function (it, i) { gbox.appendChild(Giphy.item(it, i + 1, false, true)); });
         (gbox.closest("section") || gbox).hidden = false;
       }).catch(function () {});
     }
