@@ -81,7 +81,7 @@
     if (links && q) {
       var p = new URLSearchParams({ q: q });
       if (ip.stickers.type === "emoji") p.set("type", "emoji");
-      links.appendChild(btn("LINEスタンプを見る", "../../line/?" + p.toString(), false));
+      links.appendChild(btn(ip.stickers.type === "emoji" ? "LINE絵文字を見る" : "LINEスタンプを見る", "../../line/?" + p.toString(), false));
     }
     // ゲームは games.json に載っている（公開している）ものだけ
     if (links && (ip.games || []).length) {

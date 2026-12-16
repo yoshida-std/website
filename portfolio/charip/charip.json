@@ -1,6 +1,23 @@
 {
   "items": [
     {
+      "id": "yoshidarobo",
+      "name": "ヨシダロボ",
+      "kind": "original",
+      "creator": {
+        "name": "ヨシダスタジオ"
+      },
+      "description": "ヨシダスタジオのロボットのキャラクター。サイトのヘッダー画像やアイコンにも登場する、青い金属のロボット。",
+      "path": "yoshidarobo/",
+      "image": "../img/charip/yoshidarobo.gif",
+      "thumbBg": "linear-gradient(180deg, #cfe6f2, #f3f9fc)",
+      "stickers": {
+        "q": "ヨシダロボ",
+        "type": "emoji"
+      },
+      "published": "2026-12-16"
+    },
+    {
       "id": "taijiro",
       "giphyTags": ["taijiro", "たいじろう"],
       "name": "たいじろう",
