@@ -91,6 +91,7 @@
     <div class="giphy-total-num"><span id="total-num"></span><small>回</small></div>
     <div class="giphy-total-note" id="total-note"></div>
   </div>
+  <p class="giphy-compare-note" id="compare-note" hidden></p>
 
   <div class="giphy-chips" id="chips" hidden></div>
   <div class="giphy-tags" id="tags" hidden></div>
@@ -104,7 +105,7 @@
   <div class="wrap">©YoshidaStudio</div>
 </footer>
 
-<script src="giphy.js?v=7"></script>
+<script src="giphy.js?v=8"></script>
 <script>
 (function () {
   "use strict";
@@ -134,6 +135,10 @@
     document.getElementById("total-num").textContent = Giphy.big(sum);
     document.getElementById("total-note").textContent =
       Giphy.period(data) + " の" + (ip ? ipName(ip) + "の" : "") + "合計（" + scope.length + " 点・" + Giphy.comma(sum) + " 回）";
+    var tc = Giphy.totalChange(scope), cn = document.getElementById("compare-note");
+    var pv = data.prev;
+    cn.hidden = !pv;
+    if (pv) cn.textContent = (tc ? tc + "。" : "") + "▲▼ は前回（" + Giphy.period(pv) + "）の閲覧数との比べ、NEW は前回になかったスタンプです。期間が重なっているので、増減は目安です。";
     document.getElementById("total").hidden = false;
     countEl.textContent = items.length ? items.length + " 点" : "このキャラのスタンプはまだありません。";
     items.forEach(function (it, i) { (i < TOP ? top : grid).appendChild(Giphy.item(it, i + 1, i < TOP)); });

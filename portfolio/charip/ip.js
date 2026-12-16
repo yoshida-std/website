@@ -131,7 +131,8 @@
         if (!mine.length) return;
         var sum = mine.reduce(function (n, it) { return n + it.views; }, 0);
         var note = document.querySelector("[data-ip-giphy-note]");
-        if (note) note.textContent = Giphy.period(st) + " に " + Giphy.big(sum) + "回見られました";
+        var tc = Giphy.totalChange(mine);
+        if (note) note.textContent = Giphy.period(st) + " に " + Giphy.big(sum) + "回見られました" + (tc ? "（" + tc + "）" : "");
         mine.slice(0, 5).forEach(function (it, i) { gbox.appendChild(Giphy.item(it, i + 1, false)); });
         (gbox.closest("section") || gbox).hidden = false;
       }).catch(function () {});
