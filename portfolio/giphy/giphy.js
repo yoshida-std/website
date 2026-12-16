@@ -2,6 +2,7 @@
  * GIPHY の閲覧数の表示に使う共通部品（トップの実績欄と giphy/ の一覧で共用）。
  * データは stats.json（.github/scripts/make_giphy_stats.py が CSV から作る。手で編集しない）。
  *   { from, to, total, count, items: [{ id, views }]（閲覧数の多い順）}
+ * 各項目の prev は前回の閲覧数（無ければ新作）。トップの prev は前回の期間と合計。比べは目安（期間が重なる）。
  * 画像は GIPHY から直接読む（media.giphy.com）。小さい版 200w.gif が無ければ giphy.gif にもどす。
  */
 var Giphy = (function () {
@@ -9,8 +10,12 @@ var Giphy = (function () {
   var MEDIA = "https://media.giphy.com/media/";
 
   function valid(data) {
+    var cmp = !!(data && data.prev);
     return ((data && data.items) || []).filter(function (it) {
       return /^[A-Za-z0-9]+$/.test(it.id || "") && isFinite(it.views);
+    }).map(function (it) {
+      if (!cmp) it.noCmp = true; // 前回のデータが無いときは、増減も「新作」も出さない
+      return it;
     });
   }
   function comma(n) { return Number(n).toLocaleString("ja-JP"); }
@@ -24,6 +29,24 @@ var Giphy = (function () {
     return m ? m[1] + "." + Number(m[2]) + "." + Number(m[3]) : "";
   }
   function period(data) { return ymd(data.from) + "〜" + ymd(data.to); }
+  var FLAT = 0.05; // これ以内の増減は「横ばい」
+  // 前回との比べ: { kind: "new" | "up" | "down" | "flat", pct, text }
+  function change(it) {
+    if (it.noCmp) return null;
+    if (!(it.prev > 0)) return { kind: "new", text: "新作" };
+    var r = (it.views - it.prev) / it.prev;
+    var pct = Math.round(Math.abs(r) * 100);
+    if (Math.abs(r) < FLAT) return { kind: "flat", pct: pct, text: "→ 横ばい" };
+    return r > 0 ? { kind: "up", pct: pct, text: "▲ +" + pct + "%" } : { kind: "down", pct: pct, text: "▼ −" + pct + "%" };
+  }
+  // 一覧の前回比。list は valid() を通した項目。前回が無ければ空
+  function totalChange(list) {
+    var sum = 0, prev = 0, any = false;
+    list.forEach(function (it) { sum += it.views; if (!it.noCmp) { any = true; prev += it.prev || 0; } });
+    if (!any || !(prev > 0)) return "";
+    var r = Math.round((sum - prev) / prev * 100);
+    return "前回比 " + (r >= 0 ? "+" : "−") + Math.abs(r) + "%";
+  }
   function pageUrl(id) { return "https://giphy.com/stickers/" + id; }
 
   function img(id) {
@@ -56,6 +79,13 @@ var Giphy = (function () {
       r.textContent = rank;
       pic.appendChild(r);
     }
+    var ch = change(it);
+    if (ch && ch.kind === "new") {
+      var nb = document.createElement("span");
+      nb.className = "gsticker-new";
+      nb.textContent = "NEW";
+      pic.appendChild(nb);
+    }
     var v = document.createElement("div");
     v.className = "gsticker-views";
     v.textContent = comma(it.views);
@@ -65,6 +95,13 @@ var Giphy = (function () {
     v.appendChild(u);
     a.appendChild(pic);
     a.appendChild(v);
+    if (ch) {
+      var d = document.createElement("div");
+      d.className = "gsticker-delta is-" + ch.kind;
+      d.textContent = ch.text;
+      d.title = ch.kind === "new" ? "前回の期間にはなかったスタンプ" : "前回の閲覧数 " + comma(it.prev) + " 回との比べ";
+      a.appendChild(d);
+    }
     li.appendChild(a);
     return li;
   }
@@ -129,5 +166,5 @@ var Giphy = (function () {
     }
   }
 
-  return { copyBtn: copyBtn, tags: tags, valid: valid, comma: comma, big: big, period: period, pageUrl: pageUrl, img: img, item: item };
+  return { change: change, totalChange: totalChange, copyBtn: copyBtn, tags: tags, valid: valid, comma: comma, big: big, period: period, pageUrl: pageUrl, img: img, item: item };
 })();

@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="ヨシダスタジオ">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -178,7 +178,7 @@
 </footer>
 
 <script src="new.js?v=2"></script>
-<script src="giphy/giphy.js?v=7"></script>
+<script src="giphy/giphy.js?v=8"></script>
 <script>
 (function () {
   "use strict";
@@ -331,7 +331,8 @@
       var items = Giphy.valid(data).slice(0, COUNT);
       if (!items.length || !(data.total > 0)) return;
       document.getElementById("giphy-num").textContent = Giphy.big(data.total);
-      document.getElementById("giphy-note").textContent = Giphy.period(data) + " の GIPHY での閲覧数";
+      var tc = Giphy.totalChange(Giphy.valid(data));
+      document.getElementById("giphy-note").textContent = Giphy.period(data) + " の GIPHY での閲覧数" + (tc ? "（" + tc + "）" : "");
       var list = document.getElementById("giphy-list");
       items.forEach(function (it, i) { list.appendChild(Giphy.item(it, i + 1, false)); });
       document.getElementById("giphy").hidden = false;

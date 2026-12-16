@@ -9,6 +9,10 @@
 - キャラクター（IP）への分類は portfolio/giphy/map.json（{"スタンプID": "IPのid"}。IP の id は charip.json のもの、どれでもないものは "other"）。
   map.json にあるスタンプには stats.json の項目に "ip" が付く。表にない新しいスタンプは「未分類」として一覧に出すので、
   tools/ys_giphyAssign/ で割り当てて、できた map.json を置きなおす。
+- 前回との比べ: 実行前の stats.json（前の期間のもの）を「前回」として読み、各項目に "prev"（前回の閲覧数）を付け、
+  トップに "prev": {from, to, total} を付ける。前回に無かったスタンプは "prev" が無い＝新作。
+  同じ期間で作りなおしたときは、前回の値を引き継ぐ（前回が上書きで消えない）。
+  期間が重なるので、増減は目安（ページにもそう書いてある）。
 - CSV そのものはリポジトリに置かない（stats.json だけ）。
 """
 import argparse
@@ -34,6 +38,16 @@ def main():
     if not (start and end):
         raise SystemExit("期間が分かりません。--from YYYY-MM-DD --to YYYY-MM-DD を付けてください")
 
+    # 前回（いまの stats.json）。同じ期間なら、その中の prev を引き継ぐ
+    prev_items, prev_meta = {}, None
+    if OUT.exists():
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+        if old.get("from") == start and old.get("to") == end:
+            prev_meta = old.get("prev")
+            prev_items = {i["id"]: i["prev"] for i in old.get("items", []) if "prev" in i}
+        else:
+            prev_meta = {"from": old.get("from"), "to": old.get("to"), "total": old.get("total")}
+            prev_items = {i["id"]: i["views"] for i in old.get("items", [])}
     ipmap = json.loads(MAP.read_text(encoding="utf-8")) if MAP.exists() else {}
     items = []
     with open(a.csv, encoding="utf-8-sig", newline="") as f:
@@ -42,6 +56,8 @@ def main():
             if not re.fullmatch(r"[A-Za-z0-9]+", cid):
                 continue
             item = {"id": cid, "views": int(r["view_count"])}
+            if cid in prev_items:
+                item["prev"] = prev_items[cid]
             if ipmap.get(cid):
                 item["ip"] = ipmap[cid]
             items.append(item)
@@ -49,9 +65,15 @@ def main():
         raise SystemExit("0件です。CSV を確認してください")
     items.sort(key=lambda x: -x["views"])
 
-    data = {"from": start, "to": end, "total": sum(i["views"] for i in items), "count": len(items), "items": items}
+    data = {"from": start, "to": end, "total": sum(i["views"] for i in items), "count": len(items)}
+    if prev_meta:
+        data["prev"] = prev_meta
+    data["items"] = items
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    if prev_meta:
+        new = [i for i in items if "prev" not in i]
+        print(f"前回（{prev_meta['from']}〜{prev_meta['to']}）との比べ: 新作 {len(new)} 件")
     todo = [i for i in items if "ip" not in i]
     if todo:
         print(f"未分類 {len(todo)} 件（tools/ys_giphyAssign/ で割り当てて map.json を更新）:")
