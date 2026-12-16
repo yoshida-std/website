@@ -1,333 +1,401 @@
 {
- "from": "2026-11-09",
- "to": "2026-12-09",
- "total": 243523,
- "count": 65,
+ "from": "2026-11-16",
+ "to": "2026-12-16",
+ "total": 311780,
+ "count": 82,
  "items": [
   {
    "id": "HRkhksyX9rkGkixmXb",
-   "views": 70291,
+   "views": 76929,
    "ip": "aitsu"
   },
   {
    "id": "AzB6aVZAPFXXTJm3GK",
-   "views": 48466,
+   "views": 65877,
    "ip": "aitsu"
   },
   {
    "id": "2gM0cjtaWobrVvVv34",
-   "views": 32073,
+   "views": 33354,
    "ip": "aitsu"
   },
   {
    "id": "8E4hBpH2Emm7mMSk26",
-   "views": 13372,
-   "ip": "aitsu"
-  },
-  {
-   "id": "7s390UEKTT3mqcwzxT",
-   "views": 10475,
-   "ip": "aitsu"
-  },
-  {
-   "id": "8mLtkWVoupOrByHf4G",
-   "views": 9322,
-   "ip": "aitsu"
-  },
-  {
-   "id": "SP7SGYMa4H7rtU2xUw",
-   "views": 7756,
-   "ip": "aitsu"
-  },
-  {
-   "id": "di2quVaBfrzQG9W4Dn",
-   "views": 7482,
+   "views": 15060,
    "ip": "aitsu"
   },
   {
    "id": "n7PPt3JvZHQyEIv8LK",
-   "views": 4916,
+   "views": 13185,
+   "ip": "aitsu"
+  },
+  {
+   "id": "di2quVaBfrzQG9W4Dn",
+   "views": 11260,
+   "ip": "aitsu"
+  },
+  {
+   "id": "7s390UEKTT3mqcwzxT",
+   "views": 10800,
+   "ip": "aitsu"
+  },
+  {
+   "id": "8mLtkWVoupOrByHf4G",
+   "views": 9457,
+   "ip": "aitsu"
+  },
+  {
+   "id": "SP7SGYMa4H7rtU2xUw",
+   "views": 8242,
    "ip": "aitsu"
   },
   {
    "id": "MTpJ8jfRKh8NKDWFir",
-   "views": 4649,
+   "views": 6014,
    "ip": "aitsu"
   },
   {
    "id": "N5FSpZwqf9Tw34yFak",
-   "views": 3962,
+   "views": 5253,
    "ip": "aitsu"
   },
   {
+   "id": "2OW5gAxIBKPBVaAVoL",
+   "views": 4155
+  },
+  {
    "id": "7ABS6yNEriG0JpuE9E",
-   "views": 3812,
+   "views": 3703,
+   "ip": "aitsu"
+  },
+  {
+   "id": "JjrkeBuRBXMnRkE7H5",
+   "views": 3440
+  },
+  {
+   "id": "UT6dDIgTcQdlF3X78s",
+   "views": 2950,
    "ip": "aitsu"
   },
   {
    "id": "wA5IQ83k3xKfnaM2Sd",
-   "views": 2991,
-   "ip": "aitsu"
-  },
-  {
-   "id": "UT6dDIgTcQdlF3X78s",
-   "views": 2691,
+   "views": 2825,
    "ip": "aitsu"
   },
   {
    "id": "7vKsnNe5W83ZdlDx3R",
-   "views": 2422,
+   "views": 2555,
    "ip": "aitsu"
   },
   {
-   "id": "8wCF53CXLutjWfGRSV",
-   "views": 1858,
-   "ip": "aitsu"
+   "id": "9x3v4RURk2GwyaQYtP",
+   "views": 2439
+  },
+  {
+   "id": "eZSXqdQOwvInhgjv0l",
+   "views": 2248
+  },
+  {
+   "id": "5mT2HOO3gzhJ78X6lS",
+   "views": 1935
+  },
+  {
+   "id": "IrW9vm0zjyVCf2XzOp",
+   "views": 1934
+  },
+  {
+   "id": "xhwaG91WSh5T5YdCi5",
+   "views": 1765
   },
   {
    "id": "fp5dZu0b0zAHkQDqKZ",
-   "views": 1463,
+   "views": 1496,
    "ip": "aitsu"
   },
   {
    "id": "bWXYC6v5fAakMrbfGS",
-   "views": 1267,
+   "views": 1358,
    "ip": "aitsu"
   },
   {
    "id": "dTUOtI13KodvmmEddv",
-   "views": 1177,
+   "views": 1260,
    "ip": "aitsu"
   },
   {
-   "id": "GmESfx5YeOpKN7AYGe",
-   "views": 1101,
-   "ip": "taijiro"
+   "id": "e5S0oekufa7iEMUran",
+   "views": 1217
   },
   {
-   "id": "aVU867iSGIFfPkrbM3",
-   "views": 1023,
-   "ip": "aitsu"
-  },
-  {
-   "id": "WRRgGog4MxrtBsOAEV",
-   "views": 866,
-   "ip": "aitsu"
-  },
-  {
-   "id": "metuzF2rNWDFaFXwjR",
-   "views": 737,
-   "ip": "aitsu"
-  },
-  {
-   "id": "VHfJVusslkwV2eMAK1",
-   "views": 574,
-   "ip": "aitsu"
-  },
-  {
-   "id": "kjeAEFEBuCXyw5cApD",
-   "views": 549,
-   "ip": "taijiro"
-  },
-  {
-   "id": "YqcXGu9RTEMAGeYY27",
-   "views": 538,
-   "ip": "aitsu"
-  },
-  {
-   "id": "bkj21bOp3dE4kn55jq",
-   "views": 537,
-   "ip": "aitsu"
-  },
-  {
-   "id": "LRka2dfvUJ7DGTfDrG",
-   "views": 503,
-   "ip": "taijiro"
-  },
-  {
-   "id": "ZThE0YN7xqTFtbdpn9",
-   "views": 462,
-   "ip": "taijiro"
-  },
-  {
-   "id": "SSiIjKlIL1TUYIbK2S",
-   "views": 444,
-   "ip": "aitsu"
-  },
-  {
-   "id": "CQ9RXOI2pGi7IGpEYo",
-   "views": 426,
-   "ip": "aitsu"
-  },
-  {
-   "id": "8gHS64ggxXjJUm9M9A",
-   "views": 419,
-   "ip": "taijiro"
-  },
-  {
-   "id": "8Xp4hiDE9ptpnMsZl3",
-   "views": 353,
+   "id": "56Ut4BbXDnAN3D1n43",
+   "views": 1194,
    "ip": "taijiro"
   },
   {
    "id": "hJ49OyKtMtZPzMZzfJ",
-   "views": 325,
+   "views": 1151,
    "ip": "chibiupa"
   },
   {
-   "id": "gq0s7q4y77XiflOAu8",
-   "views": 323,
+   "id": "irabpbnrUudXoi5m7s",
+   "views": 1102
+  },
+  {
+   "id": "WRRgGog4MxrtBsOAEV",
+   "views": 1054,
    "ip": "aitsu"
   },
   {
-   "id": "ToOQ5TV26uPjFj3J0P",
-   "views": 311,
+   "id": "aVU867iSGIFfPkrbM3",
+   "views": 963,
    "ip": "aitsu"
   },
   {
-   "id": "8zXn3M3ErfanAh0DGz",
-   "views": 295,
+   "id": "metuzF2rNWDFaFXwjR",
+   "views": 940,
+   "ip": "aitsu"
+  },
+  {
+   "id": "8wCF53CXLutjWfGRSV",
+   "views": 853,
+   "ip": "aitsu"
+  },
+  {
+   "id": "BbIl2CtSWPoHc1cIIv",
+   "views": 787,
+   "ip": "aitsu"
+  },
+  {
+   "id": "GmESfx5YeOpKN7AYGe",
+   "views": 756,
    "ip": "taijiro"
   },
   {
+   "id": "VHfJVusslkwV2eMAK1",
+   "views": 678,
+   "ip": "aitsu"
+  },
+  {
+   "id": "Nc5MEvts6RWpH3sD8R",
+   "views": 659,
+   "ip": "taijiro"
+  },
+  {
+   "id": "YqcXGu9RTEMAGeYY27",
+   "views": 658,
+   "ip": "aitsu"
+  },
+  {
    "id": "i5D9XeORALpU2sMdh9",
-   "views": 276,
+   "views": 625,
+   "ip": "taijiro"
+  },
+  {
+   "id": "SSiIjKlIL1TUYIbK2S",
+   "views": 602,
+   "ip": "aitsu"
+  },
+  {
+   "id": "T9fCYHGi5BC9utUSkq",
+   "views": 561
+  },
+  {
+   "id": "bkj21bOp3dE4kn55jq",
+   "views": 522,
+   "ip": "aitsu"
+  },
+  {
+   "id": "kjeAEFEBuCXyw5cApD",
+   "views": 488,
+   "ip": "taijiro"
+  },
+  {
+   "id": "CQ9RXOI2pGi7IGpEYo",
+   "views": 463,
+   "ip": "aitsu"
+  },
+  {
+   "id": "S77u2i9ddQtOwJ1J4G",
+   "views": 456
+  },
+  {
+   "id": "ToOQ5TV26uPjFj3J0P",
+   "views": 452,
+   "ip": "aitsu"
+  },
+  {
+   "id": "LRka2dfvUJ7DGTfDrG",
+   "views": 437,
+   "ip": "taijiro"
+  },
+  {
+   "id": "ZThE0YN7xqTFtbdpn9",
+   "views": 422,
+   "ip": "taijiro"
+  },
+  {
+   "id": "gq0s7q4y77XiflOAu8",
+   "views": 422,
+   "ip": "aitsu"
+  },
+  {
+   "id": "8gHS64ggxXjJUm9M9A",
+   "views": 402,
+   "ip": "taijiro"
+  },
+  {
+   "id": "uOJ49JR0SSGR1cudTC",
+   "views": 372,
+   "ip": "other"
+  },
+  {
+   "id": "oHHaHbV453Z6451VJ0",
+   "views": 360,
+   "ip": "taijiro"
+  },
+  {
+   "id": "8zXn3M3ErfanAh0DGz",
+   "views": 355,
+   "ip": "taijiro"
+  },
+  {
+   "id": "8Xp4hiDE9ptpnMsZl3",
+   "views": 341,
    "ip": "taijiro"
   },
   {
    "id": "YGrLbN3ALARoRZOgwn",
-   "views": 272,
+   "views": 337,
    "ip": "taijiro"
   },
   {
    "id": "FXpauuI0W2bIYDJpqk",
-   "views": 261,
+   "views": 255,
    "ip": "taijiro"
   },
   {
    "id": "bpo0ZeVK8FZUsJtEqt",
-   "views": 247,
-   "ip": "taijiro"
-  },
-  {
-   "id": "Nc5MEvts6RWpH3sD8R",
-   "views": 243,
-   "ip": "taijiro"
-  },
-  {
-   "id": "56Ut4BbXDnAN3D1n43",
-   "views": 241,
-   "ip": "taijiro"
-  },
-  {
-   "id": "BbIl2CtSWPoHc1cIIv",
-   "views": 220,
-   "ip": "aitsu"
-  },
-  {
-   "id": "oHHaHbV453Z6451VJ0",
-   "views": 211,
+   "views": 204,
    "ip": "taijiro"
   },
   {
    "id": "AjZF7AYMK4CCWNrrmK",
+   "views": 201,
+   "ip": "chibiupa"
+  },
+  {
+   "id": "3kVQwKmv3b0pLEZ7np",
    "views": 178,
    "ip": "chibiupa"
   },
   {
+   "id": "iwGE18QCyhpNqOdTGd",
+   "views": 174,
+   "ip": "aitsu"
+  },
+  {
    "id": "iXW3Y4XjcUrZuBl6Kx",
-   "views": 167,
+   "views": 164,
    "ip": "taijiro"
-  },
-  {
-   "id": "3kVQwKmv3b0pLEZ7np",
-   "views": 129,
-   "ip": "chibiupa"
-  },
-  {
-   "id": "uOJ49JR0SSGR1cudTC",
-   "views": 117,
-   "ip": "other"
-  },
-  {
-   "id": "CIAmZwLYtbOt9TwHK3",
-   "views": 112,
-   "ip": "other"
   },
   {
    "id": "6OqvdoPKhlN25xA13M",
-   "views": 111,
+   "views": 147,
    "ip": "taijiro"
   },
   {
-   "id": "KAeVoOB9Z6aE3b0OUi",
-   "views": 88,
-   "ip": "other"
-  },
-  {
-   "id": "iwGE18QCyhpNqOdTGd",
-   "views": 77,
-   "ip": "aitsu"
-  },
-  {
-   "id": "oL6xM3rRaMRzKNYEiy",
-   "views": 52,
-   "ip": "taijiro"
-  },
-  {
-   "id": "OFAly1cHmVt9T4e0vX",
-   "views": 44,
-   "ip": "aitsu"
-  },
-  {
-   "id": "gNm8rex674MsDVi990",
-   "views": 42,
-   "ip": "aitsu"
-  },
-  {
-   "id": "2uFN6nx1aFr9vHoQlO",
-   "views": 28,
-   "ip": "other"
-  },
-  {
-   "id": "C7zL8FVUdneLNDWwTG",
-   "views": 28,
-   "ip": "other"
-  },
-  {
-   "id": "jkNFK04GeTOwq2YWip",
-   "views": 28,
-   "ip": "other"
-  },
-  {
-   "id": "8c7uYsgyZNc51ls2TY",
-   "views": 27,
+   "id": "CIAmZwLYtbOt9TwHK3",
+   "views": 141,
    "ip": "other"
   },
   {
    "id": "XDs8D8GsFfv8GZMbAr",
-   "views": 25,
+   "views": 133,
    "ip": "aitsu"
   },
   {
-   "id": "eR8sC8yMjGSW1XjdoB",
-   "views": 25,
+   "id": "KAeVoOB9Z6aE3b0OUi",
+   "views": 117,
+   "ip": "other"
+  },
+  {
+   "id": "2uFN6nx1aFr9vHoQlO",
+   "views": 113,
+   "ip": "other"
+  },
+  {
+   "id": "gNm8rex674MsDVi990",
+   "views": 100,
+   "ip": "aitsu"
+  },
+  {
+   "id": "OFAly1cHmVt9T4e0vX",
+   "views": 99,
    "ip": "aitsu"
   },
   {
    "id": "tdGjRqB3qTUyvaE4gG",
-   "views": 25,
+   "views": 94,
    "ip": "aitsu"
   },
   {
-   "id": "4fP8FTlGgGoFKh98yJ",
-   "views": 9,
+   "id": "eR8sC8yMjGSW1XjdoB",
+   "views": 89,
    "ip": "aitsu"
+  },
+  {
+   "id": "oL6xM3rRaMRzKNYEiy",
+   "views": 76,
+   "ip": "taijiro"
+  },
+  {
+   "id": "C7zL8FVUdneLNDWwTG",
+   "views": 63,
+   "ip": "other"
+  },
+  {
+   "id": "8c7uYsgyZNc51ls2TY",
+   "views": 60,
+   "ip": "other"
+  },
+  {
+   "id": "AmZLlTwSBXWnIEN2OO",
+   "views": 51
+  },
+  {
+   "id": "jkNFK04GeTOwq2YWip",
+   "views": 47,
+   "ip": "other"
   },
   {
    "id": "NWjOKnprjB7NiA8i7F",
-   "views": 9,
+   "views": 28,
    "ip": "aitsu"
+  },
+  {
+   "id": "C0yH6LKSm62mdTvGzb",
+   "views": 22
+  },
+  {
+   "id": "OC0NhD3yFaDE3Dck1U",
+   "views": 22
+  },
+  {
+   "id": "jFAKR3lrQS83zSu8xl",
+   "views": 22
+  },
+  {
+   "id": "A64VQBMXdklEuYeLGZ",
+   "views": 21
+  },
+  {
+   "id": "4fP8FTlGgGoFKh98yJ",
+   "views": 18,
+   "ip": "aitsu"
+  },
+  {
+   "id": "ChnehAM8F5KIDbMgZD",
+   "views": 18
   }
  ]
 }
