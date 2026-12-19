@@ -1410,7 +1410,7 @@ const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
 // ===== シーン（ステージの雰囲気）=====
 // 'default'＝いままでの見た目。'winter'＝冬（雪の地面・くもり空・凍った水・雪がぱらつく）。'xmas'＝クリスマス（夜の星空・星が降る・背景にツリー・雪の地面）。
-// いまは切り替えの画面はない。何も付けなければ冬（下の SCENE_ID の初期値）。アドレスに ?scene=default（通常）・?scene=xmas（クリスマス）を付けると切り替わる。
+// 全シーンのデータはここに残す（通常 default・冬 winter・クリスマス xmas）。いずれオプションの画面で切り替えられるようにする（まだ画面はない）。いまの初期のシーンはクリスマス（下の SCENE_ID の初期値）。アドレスに ?scene=default / winter / xmas を付けると、そのシーンで開く（確認用）。
 // 地面の色は、メッシュを作るときに焼きこむ（buildSegMesh・buildGrass）。切り替えを足すときは、applyScene で空・水・光を作りなおし、地面と草のメッシュを捨てて作りなおす。
 const SCENES={
   default:{
@@ -1441,7 +1441,7 @@ const SCENES={
     fall:{kind:'star',n:80,size:58,vy:[28,62],wind:12,colors:[[1,.92,.45],[1,1,1],[1,.74,.86],[.7,.9,1]]},stars:120,tree:true
   }
 };
-let SCENE_ID='winter';
+let SCENE_ID='xmas';
 try{const m=(location.search+location.hash).match(/(?:scene=|#)(\w+)/);if(m&&SCENES[m[1]])SCENE_ID=m[1];}catch(_){}
 const SC=SCENES[SCENE_ID];
 let renderer=null,scene,camera,terrain,itemGroup,waterMesh,waterTex,hero,heroGroup,shadowGroup,shadowMesh;
