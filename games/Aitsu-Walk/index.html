@@ -662,7 +662,7 @@ function cycleSel(d){selMode=MODE_ORDER[(MODE_ORDER.indexOf(selMode)+d+MODE_ORDE
 function resetWorld(){
   const seed=RULE.fixed?COURSE_SEED:((Math.random()*2147483647)|0); // 固定コース（ta・race）は、いつも同じ種
   trand=mulberry32(seed);hrand=mulberry32(seed^0x5bd1e995);irands=[0,1,2,3].map(l=>mulberry32(seed+977*(l+1)));
-  rivals.length=0;removeGate();removeStartLine();removeSigns();
+  rivals.length=0;removeGate();removeStartLine();removeSigns();removeTrees();
   for(const L of lanes){for(const sg of L.segs)dropMesh(sg);for(const it of L.items)dropItemMesh(it);}
   lanes.length=0;
   for(let l=0;l<NL;l++)lanes.push({segs:[],items:[],lastX1:-1e9});
@@ -1409,8 +1409,8 @@ function update(dt){
 const cv=$('c'),fx=$('fx'),fctx=fx.getContext('2d');
 let cssW=0,cssH=0,dpr=1;
 // ===== シーン（ステージの雰囲気）=====
-// 'default'＝いままでの見た目。'winter'＝冬（雪の地面・くもり空・凍った水・雪がぱらつく）。
-// いまは切り替えの画面はない。何も付けなければ冬（下の SCENE_ID の初期値）。アドレスに ?scene=default を付けると通常の見た目に戻る。
+// 'default'＝いままでの見た目。'winter'＝冬（雪の地面・くもり空・凍った水・雪がぱらつく）。'xmas'＝クリスマス（明るめの星空・星が降る・背景にツリー）。
+// いまは切り替えの画面はない。何も付けなければ冬（下の SCENE_ID の初期値）。アドレスに ?scene=default（通常）・?scene=xmas（クリスマス）を付けると切り替わる。
 // 地面の色は、メッシュを作るときに焼きこむ（buildSegMesh・buildGrass）。切り替えを足すときは、applyScene で空・水・光を作りなおし、地面と草のメッシュを捨てて作りなおす。
 const SCENES={
   default:{
@@ -1420,7 +1420,7 @@ const SCENES={
     G1:[.42,.86,.58],G2:[.30,.70,.47],SO:[.88,.62,.40],SO2:[.82,.55,.35],SS:[.70,.47,.30],LN:[.94,1,.96],
     W:{G1:[.98,.55,.45],G2:[.84,.36,.30],SO:[.86,.42,.36],SO2:[.76,.34,.30],SS:[.62,.28,.25]},
     grassBase:[.22,.58,.32],grassLeaf:r=>[r(.3,.45),r(.75,.95),r(.3,.5)],
-    snow:0
+    fall:null,stars:0,tree:false
   },
   winter:{
     sky:['#8fa9c9','#b9cbe0','#e2ebf4','#edf3f9'],fog:0xedf3f9,
@@ -1429,7 +1429,16 @@ const SCENES={
     G1:[.82,.9,1],G2:[.68,.8,.94],SO:[.62,.54,.52],SO2:[.56,.48,.47],SS:[.47,.41,.43],LN:[.62,.74,.9],
     W:{G1:[.93,.66,.64],G2:[.78,.46,.46],SO:[.74,.5,.52],SO2:[.68,.44,.47],SS:[.56,.38,.42]},
     grassBase:[.5,.74,.74],grassLeaf:r=>[r(.38,.52),r(.66,.82),r(.62,.78)],
-    snow:240
+    fall:{kind:'snow',n:240,size:15,vy:[45,100],wind:26},stars:0,tree:false
+  },
+  xmas:{ // クリスマス：明るめの星空・星が降る・背景にツリー
+    sky:['#3b50b4','#6b8ce0','#a9c1f4','#d4e1fb'],fog:0xd4e1fb,
+    water:['#1b3f93','#2b5cb5'],crest:'200,222,255',spark:'255,236,150',
+    amb:[0xdfe6ff,.76],dir:[0xfff1dc,.64],
+    G1:[.24,.62,.42],G2:[.15,.46,.31],SO:[.58,.38,.32],SO2:[.52,.33,.28],SS:[.42,.28,.25],LN:[.96,.42,.48],
+    W:{G1:[.98,.55,.45],G2:[.84,.36,.30],SO:[.86,.42,.36],SO2:[.76,.34,.30],SS:[.62,.28,.25]},
+    grassBase:[.12,.42,.26],grassLeaf:r=>[r(.14,.26),r(.5,.7),r(.28,.4)],
+    fall:{kind:'star',n:80,size:58,vy:[28,62],wind:12,colors:[[1,.92,.45],[1,1,1],[1,.74,.86],[.7,.9,1]]},stars:120,tree:true
   }
 };
 let SCENE_ID='winter';
@@ -1461,9 +1470,22 @@ function initGL(){
   renderer.setClearColor(SC.fog);
   scene=new THREE.Scene();
   // 空: 上ほど濃い青、地平線に近いほど白っぽい。霧の色は地平線の色にそろえて、遠くの水が空にとけるようにする
-  const sc=document.createElement('canvas');sc.width=4;sc.height=256;const sg=sc.getContext('2d');
+  const sc=document.createElement('canvas');sc.width=SC.stars?512:4;sc.height=256;const sg=sc.getContext('2d');
   const sgr=sg.createLinearGradient(0,0,0,256);sgr.addColorStop(0,SC.sky[0]);sgr.addColorStop(.45,SC.sky[1]);sgr.addColorStop(.8,SC.sky[2]);sgr.addColorStop(1,SC.sky[3]);
-  sg.fillStyle=sgr;sg.fillRect(0,0,4,256);
+  sg.fillStyle=sgr;sg.fillRect(0,0,sc.width,256);
+  if(SC.stars){ // 星空：空の上のほうに、ちいさな星と、きらめく大きな星（画面に貼りついた絵）
+    const sr=mulberry32(777);
+    for(let i=0;i<SC.stars;i++){
+      const x=sr()*512,y=Math.pow(sr(),1.25)*135,z=.6+sr()*1.3;
+      sg.globalAlpha=.55+sr()*.45;sg.fillStyle='#fff';sg.beginPath();sg.arc(x,y,z,0,7);sg.fill();
+    }
+    sg.globalAlpha=1;sg.strokeStyle='#fffbe0';sg.lineCap='round';
+    for(let i=0;i<14;i++){
+      const x=sr()*512,y=8+sr()*100,L=4+sr()*5;
+      sg.lineWidth=1.4;sg.beginPath();sg.moveTo(x-L,y);sg.lineTo(x+L,y);sg.moveTo(x,y-L);sg.lineTo(x,y+L);sg.stroke();
+      sg.fillStyle='#fff';sg.beginPath();sg.arc(x,y,1.8,0,7);sg.fill();
+    }
+  }
   scene.background=new THREE.CanvasTexture(sc);
   scene.fog=new THREE.Fog(SC.fog,SKY_FOG_NEAR,SKY_FOG_FAR);
   camera=new THREE.PerspectiveCamera(40,16/9,10,8000);
@@ -1494,35 +1516,47 @@ function initGL(){
   shadowMesh=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
   shadowMesh.rotation.x=-Math.PI/2;shadowMesh.scale.set(26,11,1);
   shadowGroup.add(shadowMesh);scene.add(shadowGroup);
-  if(SC.snow)buildSnow(SC.snow);
+  if(SC.fall)buildFall(SC.fall);
   resize();
   return true;
 }
-// ===== 雪（冬のシーン）：カメラのまわりの箱の中を、ぱらぱら降る。世界に固定した粒を、カメラの動きにあわせてまわりこませるので、走ると後ろへ流れて見える =====
-let snow=null;
+// ===== 降るもの（冬＝雪、クリスマス＝星）：カメラのまわりの箱の中を、ぱらぱら降る。世界に固定した粒を、カメラの動きにあわせてまわりこませるので、走ると後ろへ流れて見える =====
+let fall=null;
 const SNOW_W=2200,SNOW_H=760,SNOW_D=1500;
-function buildSnow(n){
-  const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');
-  const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');
-  g.fillStyle=gr;g.fillRect(0,0,32,32);
-  const r=mulberry32(4242),pos=new Float32Array(n*3),d=[];
-  for(let i=0;i<n;i++)d.push({x:r()*SNOW_W,y:r()*SNOW_H,z:r()*SNOW_D,vy:45+r()*55,ph:r()*6.28,f:.6+r()*1.2,am:10+r()*22});
+function fallTex(kind){
+  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  if(kind==='star'){ // 5つとがった星（まわりにうっすら光）
+    const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
+    g.fillStyle='#fff';g.beginPath();
+    for(let i=0;i<10;i++){const r=i%2?9:22,a=-Math.PI/2+i*Math.PI/5;g.lineTo(32+Math.cos(a)*r,33+Math.sin(a)*r);}
+    g.closePath();g.fill();
+  }else{
+    const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
+  }
+  return new THREE.CanvasTexture(c);
+}
+function buildFall(f){
+  const n=f.n,r=mulberry32(4242),pos=new Float32Array(n*3),col=f.colors?new Float32Array(n*3):null,d=[];
+  for(let i=0;i<n;i++)d.push({x:r()*SNOW_W,y:r()*SNOW_H,z:r()*SNOW_D,vy:f.vy[0]+r()*(f.vy[1]-f.vy[0]),ph:r()*6.28,f:.6+r()*1.2,am:10+r()*22,c:f.colors?f.colors[(r()*f.colors.length)|0]:null,tw:2+r()*3});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const pts=new THREE.Points(geo,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),color:0xffffff,size:15,sizeAttenuation:true,transparent:true,opacity:.92,depthWrite:false,fog:false}));
-  pts.frustumCulled=false;scene.add(pts);snow={pts,d,t:0};
+  if(col)geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({map:fallTex(f.kind),color:0xffffff,vertexColors:!!col,size:f.size,sizeAttenuation:true,transparent:true,opacity:.95,depthWrite:false,fog:false}));
+  pts.frustumCulled=false;scene.add(pts);fall={pts,d,t:0,wind:f.wind,col};
 }
 const wrapN=(v,L)=>((v%L)+L)%L;
-function updateSnow(cx,cy,cz){
-  if(!snow)return;
-  snow.t+=Math.min(.05,frameDt||.016);const t=snow.t,a=snow.pts.geometry.attributes.position.array,wind=26;
-  for(let i=0;i<snow.d.length;i++){
-    const p=snow.d[i];
+function updateFall(cx,cy,cz){
+  if(!fall)return;
+  fall.t+=Math.min(.05,frameDt||.016);const t=fall.t,a=fall.pts.geometry.attributes.position.array,wind=fall.wind,col=fall.col;
+  for(let i=0;i<fall.d.length;i++){
+    const p=fall.d[i];
     const x=cx+wrapN(p.x+wind*t-cx,SNOW_W)-SNOW_W*.3+Math.sin(t*p.f+p.ph)*p.am;
     const y=cy+wrapN(p.y-p.vy*t-cy,SNOW_H)-SNOW_H*.5;
     const z=cz+wrapN(p.z-cz,SNOW_D)-SNOW_D*.5;
     a[i*3]=x;a[i*3+1]=y;a[i*3+2]=z;
+    if(col){const k=.88+.12*Math.sin(t*p.tw+p.ph);col[i*3]=p.c[0]*k;col[i*3+1]=p.c[1]*k;col[i*3+2]=p.c[2]*k;} // 星はちかちかまたたく
   }
-  snow.pts.geometry.attributes.position.needsUpdate=true;
+  fall.pts.geometry.attributes.position.needsUpdate=true;
+  if(col)fall.pts.geometry.attributes.color.needsUpdate=true;
 }
 const SKY_FOG_NEAR=520, SKY_FOG_FAR=2150; // 遠くの水が空の色にとける距離（近いほど空が広く見える）
 const WATER_DEPTH=140;   // 水面の深さ（足場から。あいつが落ちて水に着くまでが画面に映る高さ）
@@ -1628,7 +1662,7 @@ function addFloater(text,color,size,life){floaters.push({text,color,size:size||2
 function syncMeshes(){
   if(RULE.goal&&!gateGroup&&P.x>GOAL_X-3800&&segAtL(0,GOAL_X))buildGate();
   const px=goalFreeze?goalCamX:P.x,a=px-1100,b=px+2800; // ゴールの演出中は、カメラの位置を基準にする
-  updateSigns(a,b);
+  updateSigns(a,b);updateTrees(a,b);
   for(let l=0;l<lanes.length;l++){
     for(const sg of lanes[l].segs){
       const vis=sg.x1>a&&sg.x0<b;
@@ -2012,6 +2046,56 @@ function buildSign(x,k){
   const pc=new THREE.Mesh(R.pic,e.mat);pc.position.set(0,108,3.6);g.add(pc);
   scene.add(g);return g;
 }
+// ===== ツリー（クリスマスのシーン）：看板と看板のまんなか（25m ずれ）に、奥のレーンのさらに奥へ大きなツリーを立てる。足（みき）は水面までのびる。飾りの光はちかちかする =====
+const trees=new Map(),TREE_SC=.85;let treeRes=null; // TREE_SC＝ツリー全体の大きさ（画面の上でちょん切れないように）
+function treeRes_(){
+  if(treeRes)return treeRes;
+  const sh=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?7:17,a=Math.PI/2+i*Math.PI/5;sh[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
+  const orn=[0xff4d6d,0xffd23d,0x58b4ff,0xffffff].map(c=>new THREE.MeshBasicMaterial({color:c}));
+  const lights=[0xffe27a,0xff7fa8,0x8fe0ff].map(c=>({base:new THREE.Color(c),mat:new THREE.MeshBasicMaterial({color:c})}));
+  treeRes={
+    trunk:new THREE.BoxGeometry(26,1,26),trunkMat:new THREE.MeshLambertMaterial({color:0x6b4423}),
+    cone:new THREE.ConeGeometry(1,1,18),mats:[0x1e7a46,0x23894f,0x1b6e40,0x27955a].map(c=>new THREE.MeshLambertMaterial({color:c})),
+    star:new THREE.ExtrudeGeometry(sh,{depth:6,bevelEnabled:false}),starMat:new THREE.MeshBasicMaterial({color:0xffe45c}),
+    ball:new THREE.SphereGeometry(7,10,8),bulb:new THREE.SphereGeometry(4,8,6),orn,lights};
+  return treeRes;
+}
+function buildTree(x){
+  const sg=segAtL(NL-1,x);if(!sg)return null;
+  const R=treeRes_(),g=new THREE.Group();
+  g.position.set(x,-gAt(sg,x),laneZ(NL-1)-LANE_D/2-130);
+  g.userData.gy=gAt(sg,x);g.scale.setScalar(TREE_SC);
+  const tr=new THREE.Mesh(R.trunk,R.trunkMat);g.add(tr);g.userData.trunk=tr;
+  const T=[[100,110,40],[80,100,100],[60,92,158],[40,84,212]]; // [はんけい, 高さ, 下の高さ]
+  T.forEach(([rad,h,yb],ti)=>{
+    const c=new THREE.Mesh(R.cone,R.mats[ti]);c.scale.set(rad,h,rad);c.position.y=yb+h/2;g.add(c);
+    for(let j=0;j<7;j++){ // 飾り（玉と、ちかちかする電球）
+      const f=.2+.55*(((j*37+ti*11)%10)/10),an=(j*51.4+ti*29)*Math.PI/180,rr=rad*(1-f)*.96;
+      const isBall=j%2===0;
+      const m=new THREE.Mesh(isBall?R.ball:R.bulb,isBall?R.orn[(j/2+ti)%4|0]:R.lights[(j+ti)%3].mat);
+      m.position.set(Math.cos(an)*rr,yb+f*h,Math.sin(an)*rr);g.add(m);
+    }
+  });
+  const st=new THREE.Mesh(R.star,R.starMat);st.position.set(0,306,-3);g.add(st);g.userData.star=st;
+  scene.add(g);return g;
+}
+function removeTrees(){for(const g of trees.values())scene.remove(g);trees.clear();}
+function updateTrees(lo,hi){
+  if(!SC.tree)return;
+  const last=RULE.goal?GOAL_X-1200:1e18,X0=SIGN_X0+SIGN_STEP/2;
+  for(const [k,g] of trees){const x=X0+k*SIGN_STEP;if(x<lo-500||x>hi+500){scene.remove(g);trees.delete(k);}}
+  for(let k=Math.max(0,Math.ceil((lo-X0)/SIGN_STEP));;k++){
+    const x=X0+k*SIGN_STEP;if(x>hi||x>last)break;
+    if(trees.has(k))continue;
+    const g=buildTree(x);if(g)trees.set(k,g);
+  }
+  const t=performance.now()/1000;
+  if(treeRes)treeRes.lights.forEach((L,i)=>L.mat.color.copy(L.base).multiplyScalar(.4+.6*(.5+.5*Math.sin(t*3.2+i*2.1)))); // 電球がちかちか
+  for(const g of trees.values()){
+    const H=45+(Math.max(0,wy-g.userData.gy)+14)/TREE_SC;g.userData.trunk.scale.y=H;g.userData.trunk.position.y=45-H/2;
+    g.userData.star.rotation.y=Math.sin(t*1.6)*.5;
+  }
+}
 function removeSigns(){for(const g of signs.values())scene.remove(g);signs.clear();signPick.clear();}
 function updateSigns(lo,hi){
   const last=RULE.goal?GOAL_X-1200:1e18;
@@ -2068,7 +2152,7 @@ function render(){
   if(gs){const gy=gAt(gs,P.x);shadowGroup.visible=true;shadowGroup.position.set(P.x,-gy+1.2,P.zv);shadowGroup.rotation.z=gs.ang;
     const hgt=clamp((gy-P.y)/160,0,1);shadowMesh.scale.set(26*(1-.4*hgt),11*(1-.4*hgt),1);shadowMesh.material.opacity=.3*(1-.6*hgt);}
   else shadowGroup.visible=false;
-  updateSnow(cxp,-camY+CAM.look,zc);
+  updateFall(cxp,-camY+CAM.look,zc);
   renderer.render(scene,camera);
   drawOverlay();
 }
