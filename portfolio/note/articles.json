@@ -2,6 +2,13 @@
   "profile": "https://note.com/yoshida_std",
   "items": [
     {
+      "title": "スタンプ制作日記【2026/12/19】ヨシダロボv2制作折り返し",
+      "url": "https://note.com/yoshida_std/n/nc78b14b96588",
+      "image": "https://assets.st-note.com/production/uploads/images/352175063/rectangle_large_type_2_88af97864542f87f17407596625e7b56.png?width=800",
+      "date": "2026-12-19T18:14:52+09:00",
+      "summary": "ヨシダです！ ロボv2も18/24で制作順調ですが、素材の組み合わせ「作業」で、ちょっと制作した感が不足気味…"
+    },
+    {
       "title": "スタンプ制作日記【2026/12/18】ヨシダロボv2",
       "url": "https://note.com/yoshida_std/n/naf4216afae50",
       "image": "https://assets.st-note.com/production/uploads/images/351494890/rectangle_large_type_2_193e64695766336f2ef1a019999ab4a7.png?width=800",
@@ -63,13 +70,6 @@
       "image": "https://assets.st-note.com/production/uploads/images/347620386/rectangle_large_type_2_2bf6836674f2fc84dc5b8348ce37a338.png?width=800",
       "date": "2026-12-10T20:24:05+09:00",
       "summary": "ヨシダです！ SNSでは、nanobanana3の話題が出てきましたね！ 気になる機能「レイヤー分割機能」が実装されたとのことで、実験です！ 無機質なモデルをレイヤー分割して動かしてみよう！です。"
-    },
-    {
-      "title": "ゲーム制作日記【2026/12/9】神経衰弱絵文字あわせ",
-      "url": "https://note.com/yoshida_std/n/na4111f157bed",
-      "image": "https://assets.st-note.com/production/uploads/images/347139758/rectangle_large_type_2_d79913b994b023ba0e131581fc441f79.png?width=800",
-      "date": "2026-12-09T20:21:43+09:00",
-      "summary": "ヨシダです！ 前回の「あいつが走る！」で、ステージ背景の看板に自身の絵文字画像を使うことができました。 今回は、はなから絵文字素材を使うゲームを企画しようと考えたときに「神経衰弱」が浮かびました。"
     }
   ]
 }
