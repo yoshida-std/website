@@ -35,16 +35,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 header{grid-area:count;text-align:center}
 h1{margin:0;font-size:clamp(16px,3.7vmin,50px);line-height:1.25;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #5b3204,0 3px 12px #000}
 .tj{background-repeat:no-repeat;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 3px 6px rgba(0,0,0,.6))}
-#tj{position:absolute;width:calc(var(--d)*.37);height:calc(var(--d)*.37);bottom:calc(var(--d)*-.045);left:max(-1.5vmin,calc(50% - var(--d)*.64));pointer-events:none}
+#tj{position:absolute;width:calc(var(--d)*var(--ts,.52));height:calc(var(--d)*var(--ts,.52));bottom:calc(var(--d)*-.09);left:max(-1.5vmin,calc(var(--bx,50%) - var(--d)*var(--tl,.76)));pointer-events:none}
 .team{display:flex;align-items:flex-end;justify-content:center}
 .team>*{width:min(27vw,34vh);height:min(27vw,34vh)}
 #info{display:flex;flex-wrap:wrap;gap:0 1em;align-items:center;justify-content:center}
 #rule{font-size:clamp(13px,2.7vmin,38px);font-weight:900;color:#3b2200;background:var(--gold);border-radius:99px;padding:.15em .8em}
 #rule:empty{display:none}
+#bingo #tj2{width:min(36vw,42vh);height:min(36vw,42vh)}
 #count{font-size:clamp(14px,3.2vmin,44px);font-weight:700;text-shadow:0 2px 8px #000}
 #count b{font-size:1.5em;color:var(--gold);margin:0 .1em}
 #stage{grid-area:stage;position:relative}
-#ball{position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);
+#ball{position:absolute;left:var(--bx,50%);top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);
   border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#10163a;line-height:1;pointer-events:none}
 .nogl #ball{background:radial-gradient(circle at 50% 50%,#fff 0 56%,var(--c,#c98a1b) 57% 60%,transparent 61%),radial-gradient(circle at 35% 25%,#fff3bd,#ffd45e 35%,#a8670c 90%);box-shadow:0 0 60px rgba(255,200,80,.5)}
 #ball .l{font-size:calc(var(--d)*.15);color:var(--c);margin-bottom:.02em}
@@ -94,7 +95,7 @@ h1{margin:0;font-size:clamp(16px,3.7vmin,50px);line-height:1.25;font-weight:900;
 
 #bingo{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:5;cursor:pointer}
 .party #bingo{display:flex}
-#bingo b{font-size:min(22vw,38vh);line-height:1.1;letter-spacing:-.02em;
+#bingo b{font-size:min(22vw,34vh);line-height:1.1;letter-spacing:-.02em;
   background:linear-gradient(180deg,#fffbe0 15%,#ffd45e 45%,#b8740f 56%,#ffe38a 78%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 .6vmin 0 #5b3204) drop-shadow(0 0 5vmin rgba(255,190,60,.7));animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 #bingo p{font-size:clamp(18px,5vmin,64px);font-weight:900;margin:0;text-shadow:0 2px 12px #000}
@@ -137,6 +138,9 @@ dialog button{min-height:50px;padding:0 22px;margin:4px;border-radius:12px;borde
 dialog #dYes{background:#c2203c;color:#fff}
 #note{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);background:#c2203c;padding:10px 18px;border-radius:10px;font-weight:700;font-size:14px;z-index:9;width:max-content;max-width:92vw}
 #note[hidden]{display:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);background:#111a4a;border:2px solid var(--gold);padding:10px 18px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.6;z-index:9;width:max-content;max-width:92vw;text-align:center;white-space:pre-line;pointer-events:none}
+#toast[hidden],#padHelp[hidden]{display:none}
+.pad dialog button:focus{outline:4px solid #fff;outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 @media (max-aspect-ratio:1/1){
@@ -198,9 +202,11 @@ dialog #dYes{background:#c2203c;color:#fff}
   <div id="rules"></div>
   <p id="sNote"></p>
   <p class="fine">目安は、抽選1回30秒・景品の受け渡し1人30秒で計算しています。時間の幅は、10回のうち8回がおさまる範囲です。</p>
+  <p class="fine" id="padHelp" hidden></p>
   </div><div class="foot"><button id="sNo">閉じる</button><button id="sGo">この内容ではじめる</button></div>
 </dialog>
 <div id="note" role="alert" hidden></div>
+<div id="toast" role="status" hidden></div>
 <div id="live" class="vh" aria-live="polite"></div>
 
 <script>
@@ -529,6 +535,63 @@ const S={
   pop(k){const t=ac.currentTime+k;tone('sine',110,t,.35,.45,null,40);hiss(t+.05,.8,.12,'highpass',3000);}
 };
 
+/* ===== ゲームパッド =====  ボタン番号は標準配置（0:下 1:右 2:左 3:上 4:L 5:R 8:SELECT/− 9:START/＋ 12〜15:十字） */
+const PADHELP='下・右ボタン（A/B、×/○）＝スタート・ストップ・決定\n上＝ビンゴのお祝い　左＝1つ取り消す・閉じる\nSTART（＋）＝設定　SELECT（−）＝リセット　L＝音　R＝演出';
+const pads=new Map();let toastT=0;
+function toast(t,ms=6000){$('toast').textContent=t;$('toast').hidden=false;const d=document.querySelector('dialog[open]');(d||document.body).append($('toast'));clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,ms);}
+function pollPads(t){
+  let list;try{list=navigator.getGamepads?navigator.getGamepads():[];}catch(e){return;}
+  const seen=new Set();
+  for(const g of list){
+    if(!g||!g.connected)continue;seen.add(g.index);
+    const on=g.buttons.map(b=>b.pressed||b.value>.6), x=g.axes[0]||0, y=g.axes[1]||0;
+    const dir=on[12]||y<-.6?'u':on[13]||y>.6?'d':on[14]||x<-.6?'l':on[15]||x>.6?'r':'';
+    const o=pads.get(g.index);
+    if(!o){                                   // つないだ直後の「押しっぱなし」では動かさない
+      pads.set(g.index,{on,dir,rep:t+.4});root.classList.add('pad');
+      $('padHelp').textContent='ゲームパッド: '+PADHELP;$('padHelp').hidden=false;$('padHelp').style.whiteSpace='pre-line';
+      toast('ゲームパッドが使えます'+($('setup').open?'（操作はこの画面の下に書いてあります）':'\n'+PADHELP));continue;
+    }
+    on.forEach((v,i)=>{if(v&&!o.on[i])padPress(i);});
+    if(dir&&(dir!==o.dir||t>=o.rep)){padMove(dir);o.rep=t+(dir!==o.dir?.4:.14);}
+    o.on=on;o.dir=dir;
+  }
+  for(const k of pads.keys())if(!seen.has(k)){pads.delete(k);if(!pads.size){root.classList.remove('pad');$('padHelp').hidden=true;}toast('ゲームパッドが外れました',3000);}
+}
+function padPress(i){
+  const d=document.querySelector('dialog[open]');
+  if(d){
+    if(i<2){const a=document.activeElement;if(d.contains(a)&&a.tagName==='BUTTON')a.click();else d.querySelector('#sGo,#dNo').focus();}
+    else if(i===2)d.close();
+    else if(i===9&&d.id==='setup')$('sGo').click();
+    return;
+  }
+  if(i<2){
+    press();
+    // 音は、ブラウザの決まりで画面のクリックかキー操作が1回要ることがある
+    if(cfg.sound&&ac)setTimeout(()=>{if(ac.state!=='running')toast('音を出すには、画面を1回クリックしてください',4000);},300);
+    return;
+  }
+  if(party){endParty();return;}
+  const b={2:'bUndo',3:'bBingo',4:'bSound',5:'bFx',8:'bReset',9:'bSetup'}[i];
+  if(b){$(b).click();if(b==='bSound'||b==='bFx')toast($(b).textContent,1500);}
+}
+// 確認・設定のウィンドウの中で、押した向きの一番近いボタンへ移る
+function padMove(dir){
+  const d=document.querySelector('dialog[open]');if(!d)return;
+  const a=document.activeElement, c=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r];};
+  if(!d.contains(a)||a===d){d.querySelector('#sGo,#dNo').focus();return;}
+  const [ax,ay,ar]=c(a), v=dir==='u'||dir==='d', sg=dir==='r'||dir==='d'?1:-1;let best=null,bs=1e9;
+  for(const e of d.querySelectorAll('button:not(:disabled)')){
+    if(e===a)continue;const [x,y,r]=c(e), m=(v?y-ay:x-ax)*sg;if(m<8)continue;
+    const side=v?Math.max(0,r.left-ar.right,ar.left-r.right):Math.max(0,r.top-ar.bottom,ar.top-r.bottom);
+    if(!v&&side>0)continue;                   // 左右は同じ段の中だけ
+    const q=m*(v?3:1)+side*2+Math.abs(v?x-ax:y-ay)*.3;if(q<bs){bs=q;best=e;}
+  }
+  if(best){best.focus({preventScroll:true});best.scrollIntoView({block:'nearest'});}
+}
+addEventListener('pointerdown',()=>{if(ac)audioOn();});
+
 /* ===== WebGL =====
  * 座標は画面のピクセル（上が＋）。ボールは四角1枚に球を描く。色はすべて乗算済みアルファ（alpha=0 で加算になる） */
 const cv=$('gl'); let GL=null, P={}, W=0,H=0, sc=1, qual=0, cx=0,cy=0,R=100,F=200;
@@ -667,8 +730,12 @@ function resize(){
   sc=s*[1,.8,.62,.48][qual];
   W=Math.max(1,Math.round(w*sc));H=Math.max(1,Math.round(h*sc));
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
-  R=m*.48*sc;F=R/.46;cx=(b.left+b.width/2)*sc;cy=H-(b.top+b.height/2)*sc;
-  $('stage').style.setProperty('--d',m*.96+'px');
+  // たいじろうが数字に重ならないよう、左に足りないぶんだけボールを右へ寄せる
+  const d=m*.96, bx=b.width/2+clamp(d*.76-b.width/2,0,Math.max(0,(b.width-d)/2));
+  R=d/2*sc;F=R/.46;cx=(b.left+bx)*sc;cy=H-(b.top+b.height/2)*sc;
+  $('stage').style.setProperty('--d',d+'px');$('stage').style.setProperty('--bx',bx+'px');
+  const wide=b.width/2>=d*.96;                 // 横に余裕があれば（スマホなど）さらに大きく
+  $('stage').style.setProperty('--ts',wide?.72:.52);$('stage').style.setProperty('--tl',wide?.98:.76);
 }
 addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('stage'));
@@ -708,7 +775,8 @@ function tick(){
   const t=now(), raw=t-prev, dt=Math.min(raw,.1);prev=t;
   // 重ければ解像度と粒を自動で下げる（45コマの平均で判定）
   if(GL&&raw<.4){slow+=raw;if(++frames>=45){if(slow/frames>.026&&qual<3){qual++;resize();}slow=0;frames=0;}}
-  const e=t-t0;
+  pollPads(t);
+  const e=now()-t0;
   if(state==='stopping'){
     if(e>hushAt+.15)rows[colOf(drawn[drawn.length-1])].classList.add('hint');
     if(e>=impactAt)impact(false);
