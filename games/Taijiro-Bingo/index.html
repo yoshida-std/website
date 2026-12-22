@@ -34,18 +34,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* 場面（title → setup → game）。レイアウトは残したまま、見えなくして切りかえる */
 #app,#title{transition:opacity .45s,visibility .45s}
 html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;visibility:hidden;pointer-events:none}
-#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:1.5vmin;text-align:center;
-  padding:calc(env(safe-area-inset-top,0px) + 3.5vh) 16px calc(env(safe-area-inset-bottom,0px) + 10px)}
-.logo span,.logo b{display:block;font-weight:900;line-height:1.15;color:var(--gold);
-  background:linear-gradient(180deg,#fffbe0 15%,#ffd45e 48%,#d08a1c 60%,#ffe38a 82%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .4vmin 0 #5b3204) drop-shadow(0 0 3vmin rgba(255,190,60,.55))}
-.logo span{font-size:min(7vw,6.4vh)}
-.logo b{font-size:min(12.4vw,13vh)}
-#tStage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
-#tj3{height:min(100%,80vw);aspect-ratio:1}
-.tb{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+#title{position:fixed;inset:0;display:grid;gap:1.5vmin 2vw;text-align:center;align-items:center;justify-items:center;
+  grid-template-columns:62fr 38fr;grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"logo tj" "tb tb" "copy copy";
+  padding:calc(env(safe-area-inset-top,0px) + 2.5vh) calc(env(safe-area-inset-right,0px) + 2vw) calc(env(safe-area-inset-bottom,0px) + 10px) calc(env(safe-area-inset-left,0px) + 2vw)}
+.logo{grid-area:logo;width:100%;height:100%;object-fit:contain;animation:neon 3.6s ease-in-out infinite}
+@keyframes neon{50%{filter:brightness(1.18) drop-shadow(0 0 2.5vmin rgba(200,90,255,.55))}}
+#tStage{grid-area:tj;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
+#tj3{width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
+.tb{grid-area:tb;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 .tb button{min-height:clamp(52px,8.5vh,96px);padding:0 1.6em;border-radius:999px;border:2px solid rgba(255,255,255,.4);background:rgba(16,23,64,.85);font-size:clamp(16px,2.9vmin,34px);font-weight:900}
 .tb .gold{font-size:clamp(20px,4.2vmin,50px);color:#3b2200;border:0;background:linear-gradient(180deg,#fff3b8,#ffd45e 45%,#e9a526 55%,#ffcf52);box-shadow:0 .6vmin 0 #8f5a0b,inset 0 2px 0 #fff}
-.copy{font-size:12px;opacity:.75}
+.copy{grid-area:copy;font-size:12px;opacity:.75}
 #menu{width:min(480px,92vw);max-height:94%;overflow:auto;touch-action:pan-y;padding:20px}
 #menu h2{margin:0 0 14px;font-size:22px;color:var(--gold)}
 .mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
@@ -173,7 +172,9 @@ dialog #dYes{background:#c2203c;color:#fff}
 @media (max-aspect-ratio:1/1){
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:9px;
     grid-template-areas:"count" "stage" "recent" "go" "board"}
-  #title{padding-top:calc(env(safe-area-inset-top,0px) + 7vh)}
+  #title{padding:calc(env(safe-area-inset-top,0px) + 4vh) 10px calc(env(safe-area-inset-bottom,0px) + 10px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"logo" "tj" "tb" "copy"}
+  .logo{height:auto;max-height:44vh}
   #recent{justify-content:center}
   .row{height:clamp(26px,5vh,80px)!important}
   #board{padding:6px;gap:3px}
@@ -184,21 +185,19 @@ dialog #dYes{background:#c2203c;color:#fff}
 @media (max-height:480px) and (min-aspect-ratio:1/1){
   #app{gap:5px 10px}
   #go,#bBingo{height:48px}
-  #title{padding-top:8px;gap:6px}
-  .logo span{display:inline;font-size:6vh}
-  .logo b{font-size:15vh}
+  #title{padding-top:6px;padding-bottom:6px;gap:6px}
 }
 /* 小さい画面: 左上のメニューボタンと文字が重ならないようにする */
 @media (max-width:480px),(max-height:480px){header{padding:0 48px}#info{gap:0 .5em}#rule{font-size:12px;padding:.15em .6em}h1{white-space:nowrap;margin:0 -20px}}
 @media (max-width:360px){h1{font-size:15px}#count{font-size:12px}}
-@media (prefers-reduced-motion:reduce){#ball.pop>*,.cell.lit,#bingo b{animation:none}}
+@media (prefers-reduced-motion:reduce){#ball.pop>*,.cell.lit,#bingo b,.logo{animation:none}}
 </style>
 <script src="../../common/analytics/analytics.js"></script>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <section id="title">
-  <div class="logo"><span>たいじろうの</span><b>ビンゴマシーン</b></div>
+  <img class="logo" src="img/logo.webp" width="1500" height="754" alt="たいじろうのビンゴマシーン">
   <div id="tStage"><div id="tj3" class="tj" role="img" aria-label="たいじろう"></div></div>
   <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button></div>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
@@ -816,7 +815,7 @@ function resize(){
   // たいじろうが数字に重ならないよう、左に足りないぶんだけボールを右へ寄せる
   const tall=h>w, d=Math.min(m*.96,b.width*(tall?.66:.86)), bx=b.width/2+clamp(d*.8-b.width/2,0,Math.max(0,(b.width-d)/2));
   // 映像の中心。ゲーム中は主役のボール、タイトルではたいじろうのうしろのボールに合わせる
-  view=G()?[(b.left+bx)*sc,H-(b.top+b.height/2)*sc,d/2*sc]:[(q.left+q.width/2)*sc,H-(q.top+q.height/2)*sc,Math.min(q.width,q.height)*.5*sc];
+  view=G()?[(b.left+bx)*sc,H-(b.top+b.height/2)*sc,d/2*sc]:[(q.left+q.width/2)*sc,H-(q.top+q.height/2)*sc,Math.min(q.width,q.height)*.47*sc];
   if(!glide)[cx,cy,R]=view;F=R/.46;
   $('stage').style.setProperty('--d',d+'px');$('stage').style.setProperty('--bx',bx+'px');
   const wide=b.width/2>=d*.96;                 // 横に余裕があれば（スマホなど）さらに大きく

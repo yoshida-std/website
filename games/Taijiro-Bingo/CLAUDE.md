@@ -8,6 +8,7 @@
 ## ファイル
 - `index.html` … 1枚完結。ライブラリなし（生の WebGL1）。音は WebAudio の合成音
 - `img/tj-*.webp` … たいじろうの踊り（`games/Emoji-Memory/sets/taijiro-dance/` の同じ番号のコピー。全コマを格子に並べた画像、1コマ160px）。コマ数・列・時間は `POSE` に書いてある。`img/midori.gif` `img/pink.gif` は `portfolio/img/charip/` のコピー（お祝い画面）
+- `img/logo.webp` … タイトル画面のロゴ（ユーザー提供のネオン風の透過PNG 2688×1512 を、余白を切って横1500pxにしたもの）。横長の画面はロゴとたいじろうを左右、縦画面は上下に並べる
 - `sound/bgm.mp3` … BGM「HAPPY CASINO」（PANICPUMPKIN。ユーザー提供の `BGM150-130425-HAPPYCASINO(Lobitver)` をそのまま。164秒・約2.6MB）。`bgmTick` が最初の操作から全画面を通して繰り返す。**音量は低め（`BGM_VOL=.15`）**で、抽選中・決定時・お祝い中はさらに下げる。曲の頭と終わりの無音は `BGM_LOOP`（秒）で飛ばす。メニューの「BGM」で曲だけ止められる
 - アイコン … `python3 -I .github/scripts/make_taijiro_bingo_icons.py`
 
