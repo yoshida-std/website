@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-scene="title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -29,13 +29,39 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 #app{position:fixed;inset:0;display:grid;gap:1.4vmin 2vmin;transition:opacity .4s;
   padding:calc(env(safe-area-inset-top,0px) + 1.6vmin) calc(env(safe-area-inset-right,0px) + 2vmin) calc(env(safe-area-inset-bottom,0px) + 1.2vmin) calc(env(safe-area-inset-left,0px) + 2vmin);
-  grid-template-columns:44fr 56fr;grid-template-rows:auto minmax(0,1fr) auto auto;
-  grid-template-areas:"count board" "stage board" "go recent" "tools tools"}
+  grid-template-columns:44fr 56fr;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"count board" "stage board" "go recent"}
+/* 場面（title → setup → game）。レイアウトは残したまま、見えなくして切りかえる */
+#app,#title{transition:opacity .45s,visibility .45s}
+html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;visibility:hidden;pointer-events:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:1.5vmin;text-align:center;
+  padding:calc(env(safe-area-inset-top,0px) + 3.5vh) 16px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.logo span,.logo b{display:block;font-weight:900;line-height:1.15;color:var(--gold);
+  background:linear-gradient(180deg,#fffbe0 15%,#ffd45e 48%,#d08a1c 60%,#ffe38a 82%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .4vmin 0 #5b3204) drop-shadow(0 0 3vmin rgba(255,190,60,.55))}
+.logo span{font-size:min(7vw,6.4vh)}
+.logo b{font-size:min(12.4vw,13vh)}
+#tStage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#tj3{height:min(100%,80vw);aspect-ratio:1}
+.tb{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.tb button{min-height:clamp(52px,8.5vh,96px);padding:0 1.6em;border-radius:999px;border:2px solid rgba(255,255,255,.4);background:rgba(16,23,64,.85);font-size:clamp(16px,2.9vmin,34px);font-weight:900}
+.tb .gold{font-size:clamp(20px,4.2vmin,50px);color:#3b2200;border:0;background:linear-gradient(180deg,#fff3b8,#ffd45e 45%,#e9a526 55%,#ffcf52);box-shadow:0 .6vmin 0 #8f5a0b,inset 0 2px 0 #fff}
+.copy{font-size:12px;opacity:.75}
+#menu{width:min(480px,92vw);max-height:94%;overflow:auto;touch-action:pan-y;padding:20px}
+#menu h2{margin:0 0 14px;font-size:22px;color:var(--gold)}
+.mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#menu button{margin:0;padding:0 8px;min-height:54px}
+.mg button{background:#26347e!important;color:#fff!important}
+#menu .mg #bReset{background:#7d1730!important;grid-column:1/-1}
+#menu .mg #bReset:not(:last-child){grid-column:auto}
+#menu button:disabled{opacity:.4;cursor:default}
+#mClose{width:100%}
+#menu .fine{font-size:13px;font-weight:400;opacity:.8;margin:12px 0 0}
+[data-scene=setup] #setup::backdrop{background:rgba(4,7,26,.35)}
 .party #app{opacity:.13}
 header{grid-area:count;text-align:center}
 h1{margin:0;font-size:clamp(16px,3.7vmin,50px);line-height:1.25;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #5b3204,0 3px 12px #000}
 .tj{background-repeat:no-repeat;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 3px 6px rgba(0,0,0,.6))}
-#tj{position:absolute;width:calc(var(--d)*var(--ts,.52));height:calc(var(--d)*var(--ts,.52));bottom:calc(var(--d)*-.09);left:max(-1.5vmin,calc(var(--bx,50%) - var(--d)*var(--tl,.76)));pointer-events:none}
+#tj{position:absolute;width:calc(var(--d)*var(--ts,.52));height:calc(var(--d)*var(--ts,.52));bottom:calc(var(--d)*var(--tb,-.17));left:max(-1.5vmin,calc(var(--bx,50%) - var(--d)*var(--tl,.76)));pointer-events:none}
 .team{display:flex;align-items:flex-end;justify-content:center}
 .team>*{width:min(27vw,34vh);height:min(27vw,34vh)}
 #info{display:flex;flex-wrap:wrap;gap:0 1em;align-items:center;justify-content:center}
@@ -56,10 +82,17 @@ h1{margin:0;font-size:clamp(16px,3.7vmin,50px);line-height:1.25;font-weight:900;
 #ball.pop>*{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 
-#go{grid-area:go;justify-self:center;align-self:center;width:min(100%,56vmin);height:clamp(54px,11vmin,130px);border-radius:999px;border:0;
+#acts{grid-area:go;position:relative;z-index:1;display:flex;gap:1.6vmin;align-items:center;justify-content:center}
+#go{flex:1 1 62%;max-width:60vmin;height:clamp(54px,11vmin,130px);border-radius:999px;border:0;
   font-size:clamp(20px,4.6vmin,56px);font-weight:900;letter-spacing:.08em;color:#3b2200;
   background:linear-gradient(180deg,#fff3b8,#ffd45e 45%,#e9a526 55%,#ffcf52);
   box-shadow:0 .7vmin 0 #8f5a0b,0 1.4vmin 4vmin rgba(0,0,0,.5),inset 0 2px 0 #fff}
+#bBingo{flex:0 1 34%;height:clamp(54px,11vmin,130px);border-radius:999px;border:.4vmin solid var(--gold);padding:0 .4em;font-size:clamp(16px,3.4vmin,42px);font-weight:900;line-height:1.15;color:var(--gold);background:rgba(20,28,74,.9)}
+#bBingo small{display:block;font-size:.62em;color:var(--ink)}
+#bBingo:disabled{opacity:.45;cursor:default}
+#bMenu{position:absolute;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 8px);width:44px;height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);background:rgba(16,23,64,.8);display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;padding:0;transition:opacity .35s}
+#bMenu i{width:20px;height:2.5px;border-radius:2px;background:var(--ink)}
+#bMenu:disabled{opacity:.3}
 #go:active{transform:translateY(.4vmin);box-shadow:0 .3vmin 0 #8f5a0b}
 #go.stop{color:#fff;background:linear-gradient(180deg,#ff9aa9,#f0334f 45%,#c2112f 55%,#ea2f4b);box-shadow:0 .7vmin 0 #6d0318,0 1.4vmin 4vmin rgba(0,0,0,.5),inset 0 2px 0 #ffd5dc}
 #go.skip{color:var(--ink);background:rgba(20,28,74,.85);box-shadow:inset 0 0 0 2px rgba(255,212,94,.6)}
@@ -84,13 +117,7 @@ h1{margin:0;font-size:clamp(16px,3.7vmin,50px);line-height:1.25;font-weight:900;
   display:flex;align-items:center;justify-content:center;font-size:clamp(15px,3.7vmin,46px);letter-spacing:-.05em}
 .chip:first-child{box-shadow:0 0 0 .5vmin var(--gold)}
 
-#tools{grid-area:tools;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;transition:opacity .35s}
-#tools button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.28);background:rgba(16,23,64,.82);font-size:14px;font-weight:700;white-space:nowrap}
-#tools button:hover{background:#26347e}
-#tools button:disabled{opacity:.4;cursor:default}
-#tools #bBingo{background:var(--gold);color:#3b2200;border-color:#fff3b8}
-#copy{margin-right:auto;font-size:12px;opacity:.75}
-.quiet #tools{opacity:0;pointer-events:none}
+.quiet #bMenu{opacity:0;pointer-events:none}
 .quiet{cursor:none}
 
 #bingo{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:5;cursor:pointer}
@@ -140,54 +167,63 @@ dialog #dYes{background:#c2203c;color:#fff}
 #note[hidden]{display:none}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);background:#111a4a;border:2px solid var(--gold);padding:10px 18px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.6;z-index:9;width:max-content;max-width:92vw;text-align:center;white-space:pre-line;pointer-events:none}
 #toast[hidden],#padHelp[hidden]{display:none}
-.pad dialog button:focus{outline:4px solid #fff;outline-offset:2px}
+.pad dialog button:focus,.pad #title button:focus{outline:4px solid #fff;outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 @media (max-aspect-ratio:1/1){
-  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:9px;
-    grid-template-areas:"count" "stage" "recent" "go" "board" "tools"}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:9px;
+    grid-template-areas:"count" "stage" "recent" "go" "board"}
+  #title{padding-top:calc(env(safe-area-inset-top,0px) + 7vh)}
   #recent{justify-content:center}
-  #go{width:min(88%,560px)}
+  .row{height:clamp(26px,5vh,80px)!important}
   #board{padding:6px;gap:3px}
   .row{gap:2px;height:clamp(24px,4.4vh,70px)}
   .row>*{font-size:clamp(11px,3.5vw,36px);border-radius:4px}
   .row .h{font-size:clamp(15px,5vw,52px)}
-  #tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-  #tools button{padding:0 3px;font-size:12px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-  #tools #bBingo{grid-column:span 2;font-size:14px}
-  #copy{order:9;grid-column:1/-1;margin:0;text-align:center;font-size:11px}
 }
 @media (max-height:480px) and (min-aspect-ratio:1/1){
   #app{gap:5px 10px}
-  #go{height:44px;width:80%}
-  #tools{gap:5px}
-  #tools button{min-height:36px;font-size:12px;padding:0 9px}
-  #copy{font-size:10px}
+  #go,#bBingo{height:48px}
+  #title{padding-top:8px;gap:6px}
+  .logo span{display:inline;font-size:6vh}
+  .logo b{font-size:15vh}
 }
+/* 小さい画面: 左上のメニューボタンと文字が重ならないようにする */
+@media (max-width:480px),(max-height:480px){header{padding:0 48px}#info{gap:0 .5em}#rule{font-size:12px;padding:.15em .6em}h1{white-space:nowrap;margin:0 -20px}}
+@media (max-width:360px){h1{font-size:15px}#count{font-size:12px}}
 @media (prefers-reduced-motion:reduce){#ball.pop>*,.cell.lit,#bingo b{animation:none}}
 </style>
 <script src="../../common/analytics/analytics.js"></script>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<section id="title">
+  <div class="logo"><span>たいじろうの</span><b>ビンゴマシーン</b></div>
+  <div id="tStage"><div id="tj3" class="tj" role="img" aria-label="たいじろう"></div></div>
+  <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button></div>
+  <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
+</section>
 <main id="app">
   <header><h1>たいじろうのビンゴマシーン</h1><div id="info"><span id="rule"></span><span id="count"></span></div></header>
   <div id="stage"><div id="ball" class="num" aria-hidden="true"><span class="l"></span><span class="n"></span></div><div id="tj" class="tj" role="img" aria-label="たいじろう"></div></div>
-  <button id="go">スタート</button>
+  <div id="acts"><button id="go">スタート</button><button id="bBingo">ビンゴ！<small>お祝い</small></button></div>
   <div id="board" aria-label="出た数字の一覧"></div>
   <div id="recent"><span class="t">最近の数字</span><div id="chips"></div></div>
-  <div id="tools">
-    <span id="copy">©YoshidaStudio, ©PANICPUMPKIN</span>
-    <button id="bBingo">ビンゴ！のお祝い</button>
-    <button id="bSound"></button>
-    <button id="bFx"></button>
-    <button id="bFull">全画面</button>
-    <button id="bSetup">設定</button>
-    <button id="bUndo">1つ取り消す</button>
-    <button id="bReset">ビンゴをリセット</button>
-  </div>
+  <button id="bMenu" aria-label="メニュー"><i></i><i></i><i></i></button>
 </main>
 <div id="bingo"><b class="num">BINGO!</b><p>おめでとうございます！</p><div class="team"><img src="img/midori.gif" alt="みどり"><div id="tj2" class="tj"></div><img src="img/pink.gif" alt="ピンク"></div></div>
+<dialog id="menu" aria-labelledby="mTitle">
+  <h2 id="mTitle">メニュー</h2>
+  <div class="mg">
+    <button id="bUndo">1つ取り消す</button><button id="bSetup">ルールの設定</button>
+    <button id="bSound"></button><button id="bFx"></button>
+    <button id="bFull" class="fs">全画面</button><button id="bTitle">タイトルへ</button>
+    <button id="bReset">ビンゴをリセット</button>
+  </div>
+  <p class="fine" id="padHelp" hidden></p>
+  <button id="mClose">ゲームにもどる</button>
+  <p class="fine">©YoshidaStudio, ©PANICPUMPKIN</p>
+</dialog>
 <dialog id="dlg"><p id="dMsg"></p><button id="dNo">やめる</button><button id="dYes"></button></dialog>
 <dialog id="setup" aria-labelledby="sTitle"><div class="scrollable">
   <h2 id="sTitle">ビンゴ大会の設定</h2>
@@ -202,7 +238,6 @@ dialog #dYes{background:#c2203c;color:#fff}
   <div id="rules"></div>
   <p id="sNote"></p>
   <p class="fine">目安は、抽選1回30秒・景品の受け渡し1人30秒で計算しています。時間の幅は、10回のうち8回がおさまる範囲です。</p>
-  <p class="fine" id="padHelp" hidden></p>
   </div><div class="foot"><button id="sNo">閉じる</button><button id="sGo">この内容ではじめる</button></div>
 </dialog>
 <div id="note" role="alert" hidden></div>
@@ -223,7 +258,7 @@ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), now=()=>
   document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
   ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
   document.addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable'))e.preventDefault();},{passive:false});
+  document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable,#menu'))e.preventDefault();},{passive:false});
 }
 
 /* ===== 数字と保存 ===== */
@@ -289,7 +324,7 @@ function buttons(){
   g.textContent=end?'すべて出ました':state==='spin'?'ストップ':state==='stopping'?'結果を見る':'スタート';
   g.disabled=end;
   const idle=state==='idle';
-  $('bUndo').disabled=$('bReset').disabled=!idle||!drawn.length;$('bBingo').disabled=$('bSetup').disabled=!idle;
+  $('bUndo').disabled=$('bReset').disabled=!idle||!drawn.length;$('bBingo').disabled=$('bSetup').disabled=$('bMenu').disabled=!idle;
   $('bSound').textContent='音：'+(cfg.sound?'ON':'OFF');
   $('bFx').textContent='演出：'+(cfg.rich?'派手':'ひかえめ');
 }
@@ -311,7 +346,18 @@ function dance(el,k,t){
 }
 /* ===== 進行 =====  idle →(スタート) spin →(ストップ) stopping →(着地) idle */
 let state='idle', t0=0, lockUntil=0, special=false, impactAt=0, hushAt=.9, comet=null, cometAt=0, party=0, won=false;
+let scene='title', glide=false;               // title（タイトル）→ setup（設定）→ game（ゲーム）
+const G=()=>scene==='game';
+function go(k){
+  scene=root.dataset.scene=k;settle();glide=true;resize();
+  if(k==='title'){drawTitle();$('tMain').focus({preventScroll:true});}
+  if(k==='game'){ballEl.classList.remove('pop');won=false;fx.speed=5;fx.rays=1;$('go').focus({preventScroll:true});}
+}
+function drawTitle(){
+  const n=drawn.length;$('tMain').textContent=n?`つづきから（${n}個目）`:'はじめる';$('tNew').hidden=!n;
+}
 function press(){
+  if(!G())return;
   const t=now();
   if(party){endParty();return;}
   if(t<lockUntil)return;
@@ -354,10 +400,10 @@ function lightCell(){
 }
 function settle(){if(cometAt||comet){cometAt=0;comet=null;render();}}
 function sync(){const a=load();if(a&&a.drawn.length&&JSON.stringify(a.drawn)!==JSON.stringify(drawn)){adopt(a);shown=drawn.length;render();}}
-function refresh(){won=false;shown=drawn.length;comet=null;cometAt=0;special=false;showBall(drawn[shown-1]);ballEl.classList.remove('hide','pop');render();}
+function refresh(){won=false;shown=drawn.length;comet=null;cometAt=0;special=false;showBall(drawn[shown-1]);ballEl.classList.remove('hide','pop');render();drawTitle();}
 
 function startParty(){
-  if(state!=='idle'||party)return;
+  if(!G()||state!=='idle'||party)return;
   audioOn();settle();party=now();fx.next=0;root.classList.add('party');S.fanfare();
 }
 function endParty(){party=0;lockUntil=now()+.4;root.classList.remove('party');}
@@ -367,7 +413,7 @@ let onYes=null;
 function ask(msg,yes,fn){$('dMsg').textContent=msg;$('dYes').textContent=yes;onYes=fn;$('dlg').showModal();$('dNo').focus();}
 $('dNo').onclick=()=>$('dlg').close();
 $('dYes').onclick=()=>{$('dlg').close();onYes&&onYes();};
-['dlg','setup'].forEach(k=>$(k).addEventListener('close',()=>{lockUntil=now()+.3;}));
+['dlg','setup','menu'].forEach(k=>$(k).addEventListener('close',()=>{lockUntil=now()+.3;}));
 
 /* ===== 大会の設定（おすすめのルール） ===== */
 const SETUP='taijiroBingo.setup.v1', LIM={n:[2,500,5],min:[5,180,5],prizes:[1,500,1]}, INP={n:'iN',min:'iMin',prizes:'iPrizes'};
@@ -437,7 +483,7 @@ function drawSetup(){
 function setIn(k,v){setup[k]=clamp(Math.round(v)||LIM[k][0],LIM[k][0],LIM[k][1]);pick=0;drawSetup();}
 function openSetup(){
   if(state!=='idle'||$('setup').open)return;
-  settle();pick=drawn.length?game.rule:0;drawSetup();$('setup').showModal();$('sGo').focus();
+  if(scene==='title')go('setup');settle();pick=drawn.length?game.rule:0;drawSetup();$('sNo').textContent=G()?'閉じる':'タイトルへ';$('setup').showModal();$('sGo').focus();
 }
 $('sizes').innerHTML=[[5,'5×5','1〜75'],[4,'4×4','1〜60'],[3,'3×3','1〜45'],[0,'おまかせ','時間で選ぶ']].map(x=>`<button type="button" class="opt" data-s="${x[0]}">${x[1]}<small>${x[2]}</small></button>`).join('');
 $('rules').innerHTML=[1,2,3].map(r=>`<button type="button" class="opt" data-r="${r}"><em></em><b>${r}列</b><span class="mini"></span><small></small></button>`).join('');
@@ -454,23 +500,33 @@ $('sNo').onclick=()=>$('setup').close();
 $('sGo').onclick=()=>{
   if(!drawn.length){game.size=choice.size;MAX=game.size*15;}
   game.rule=choice.rule;save();try{localStorage.setItem(SETUP,JSON.stringify(setup));}catch(e){}
-  $('setup').close();refresh();
+  if(!G()){go('game');S.start();}$('setup').close();refresh();
 };
-$('bSetup').onclick=openSetup;
+$('setup').addEventListener('close',()=>{if(scene==='setup')go('title');});
+$('bSetup').onclick=()=>{$('menu').close();openSetup();};
 
 $('go').onclick=press;
 $('bingo').onclick=endParty;
 $('bBingo').onclick=startParty;
+/* タイトルとメニュー */
+$('tMain').onclick=()=>{audioOn();S.chime();drawn.length?go('game'):openSetup();};
+$('tNew').onclick=()=>{audioOn();reset();};
+$('bMenu').onclick=openMenu;
+function openMenu(){if(!G()||state!=='idle'||party||$('menu').open)return;settle();buttons();$('menu').showModal();$('mClose').focus();}
+$('mClose').onclick=()=>$('menu').close();
+$('bTitle').onclick=()=>{$('menu').close();go('title');};
 $('bSound').onclick=()=>{cfg.sound=!cfg.sound;saveCfg();audioOn();S.mute();buttons();};
 $('bFx').onclick=()=>{cfg.rich=!cfg.rich;saveCfg();resize();buttons();};
-$('bUndo').onclick=()=>{if(state!=='idle'||!drawn.length)return;const n=drawn[drawn.length-1];
+$('bUndo').onclick=()=>{if(state!=='idle'||!drawn.length)return;$('menu').close();const n=drawn[drawn.length-1];
   ask(`最後に出た「${COLS[colOf(n)]} ${n}」を取り消しますか？`,'取り消す',()=>{if(drawn[drawn.length-1]===n)drawn.pop();save();refresh();});};
-$('bReset').onclick=()=>{if(state!=='idle'||!drawn.length)return;
-  ask(`出た数字${drawn.length}個をすべて消して、\nはじめからにしますか？`,'リセットする',()=>{drawn=[];save();refresh();openSetup();});};
+$('bReset').onclick=reset;
+function reset(){if(state!=='idle'||!drawn.length)return;$('menu').close();
+  ask(`出た数字${drawn.length}個をすべて消して、\nはじめからにしますか？`,'リセットする',()=>{drawn=[];save();refresh();go('setup');openSetup();});}
 // Enter はどこにフォーカスがあってもルーレットの操作（押しっぱなしの連続入力は無視）
 addEventListener('keydown',e=>{
-  if(e.key!=='Enter'){if(e.key==='Escape'&&party)endParty();return;}
+  if(e.key!=='Enter'){if(e.key==='Escape'||e.key==='m'||e.key==='M'){if(document.querySelector('dialog[open]'))return;if(party)endParty();else openMenu();}return;}
   if(document.querySelector('dialog[open]')){if(e.repeat)e.preventDefault();return;}
+  if(!G()){if(e.repeat)e.preventDefault();return;}          // タイトルでは選ばれているボタンを押す
   e.preventDefault();if(!e.repeat)press();
 });
 addEventListener('storage',e=>{if(e.key===KEY&&state==='idle'){const a=load();if(a){adopt(a);refresh();}}});
@@ -478,11 +534,11 @@ addEventListener('storage',e=>{if(e.key===KEY&&state==='idle'){const a=load();if
 /* 全画面 */
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const fsReq=root.requestFullscreen||root.webkitRequestFullscreen;
-if(!fsReq||!(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('bFull').hidden=true;
-$('bFull').onclick=()=>{try{const p=fsEl()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):fsReq.call(root);p&&p.catch&&p.catch(()=>{});}catch(e){}};
+if(!fsReq||!(document.fullscreenEnabled||document.webkitFullscreenEnabled))document.querySelectorAll('.fs').forEach(e=>e.remove());
+document.querySelectorAll('.fs').forEach(b=>b.onclick=()=>{$('menu').close();try{const p=fsEl()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):fsReq.call(root);p&&p.catch&&p.catch(()=>{});}catch(e){}});
 let quietT=0;
 function wake(){root.classList.remove('quiet');clearTimeout(quietT);if(fsEl())quietT=setTimeout(()=>{if(fsEl()&&!document.querySelector('dialog[open]'))root.classList.add('quiet');},3000);}
-['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{$('bFull').textContent=fsEl()?'全画面をやめる':'全画面';wake();}));
+['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{document.querySelectorAll('.fs').forEach(b=>b.textContent=fsEl()?'全画面をやめる':'全画面');wake();}));
 ['pointermove','pointerdown'].forEach(t=>addEventListener(t,wake));
 
 /* 画面を暗くしない */
@@ -528,6 +584,7 @@ const S={
     tone('sine',150,t,.5,.95,null,38);hiss(t,1.9,.38,'highpass',5200);hiss(t,.25,.4,'bandpass',1500);
     (sp?[261.6,329.6,392,523.3,659.3,784]:[261.6,329.6,392,523.3]).forEach(f=>{tone('sawtooth',f,t,1.1,.09);tone('sawtooth',f*1.005,t,1.1,.07);});
     if(sp)[1047,1319,1568,2093,2637].forEach((f,i)=>tone('triangle',f,t+.15+i*.07,.5,.14));},
+  start(){if(!ac)return;const t=ac.currentTime;hiss(t,.8,.35,'bandpass',300,4200,null,.4);[523,659,784,1047].forEach((f,i)=>tone('triangle',f,t+i*.08,.4,.16));},
   chime(){if(!ac)return;const t=ac.currentTime;tone('sine',1568,t,.35,.2);tone('sine',2349,t+.08,.6,.2);},
   fanfare(){if(!ac)return;const t=ac.currentTime,q=(f,a,d)=>f.forEach(x=>{tone('sawtooth',x,t+a,d,.1);tone('square',x*1.003,t+a,d,.04);});
     q([392,523,659],0,.17);q([392,523,659],.18,.17);q([392,523,659],.36,.17);q([440,587,740],.54,.36);q([494,587,784],.92,.36);q([523,659,784,1047],1.3,1.9);
@@ -536,7 +593,7 @@ const S={
 };
 
 /* ===== ゲームパッド =====  ボタン番号は標準配置（0:下 1:右 2:左 3:上 4:L 5:R 8:SELECT/− 9:START/＋ 12〜15:十字） */
-const PADHELP='下・右ボタン（A/B、×/○）＝スタート・ストップ・決定\n上＝ビンゴのお祝い　左＝1つ取り消す・閉じる\nSTART（＋）＝設定　SELECT（−）＝リセット　L＝音　R＝演出';
+const PADHELP='下・右ボタン（A/B、×/○）＝スタート・ストップ・決定\n上＝ビンゴのお祝い　左＝1つ取り消す・閉じる\nSTART（＋）＝メニュー　SELECT（−）＝リセット　L＝音　R＝演出';
 const pads=new Map();let toastT=0;
 function toast(t,ms=6000){$('toast').textContent=t;$('toast').hidden=false;const d=document.querySelector('dialog[open]');(d||document.body).append($('toast'));clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,ms);}
 function pollPads(t){
@@ -550,7 +607,7 @@ function pollPads(t){
     if(!o){                                   // つないだ直後の「押しっぱなし」では動かさない
       pads.set(g.index,{on,dir,rep:t+.4});root.classList.add('pad');
       $('padHelp').textContent='ゲームパッド: '+PADHELP;$('padHelp').hidden=false;$('padHelp').style.whiteSpace='pre-line';
-      toast('ゲームパッドが使えます'+($('setup').open?'（操作はこの画面の下に書いてあります）':'\n'+PADHELP));continue;
+      toast('ゲームパッドが使えます'+(G()&&!panel()?'\n'+PADHELP:'（操作の説明は、ゲーム中のメニューにあります）'),G()?6000:3500);continue;
     }
     on.forEach((v,i)=>{if(v&&!o.on[i])padPress(i);});
     if(dir&&(dir!==o.dir||t>=o.rep)){padMove(dir);o.rep=t+(dir!==o.dir?.4:.14);}
@@ -558,11 +615,14 @@ function pollPads(t){
   }
   for(const k of pads.keys())if(!seen.has(k)){pads.delete(k);if(!pads.size){root.classList.remove('pad');$('padHelp').hidden=true;}toast('ゲームパッドが外れました',3000);}
 }
+const panel=()=>document.querySelector('dialog[open]')||(scene==='title'?$('title'):null), FIRST='#sGo,#dNo,#mClose,#tMain';
 function padPress(i){
-  const d=document.querySelector('dialog[open]');
+  const d=panel();
   if(d){
-    if(i<2){const a=document.activeElement;if(d.contains(a)&&a.tagName==='BUTTON')a.click();else d.querySelector('#sGo,#dNo').focus();}
+    if(i<2){const a=document.activeElement;if(d.contains(a)&&a.tagName==='BUTTON')a.click();else d.querySelector(FIRST).focus();}
+    else if(d===$('title'))return;
     else if(i===2)d.close();
+    else if(i===9&&d.id==='menu')d.close();
     else if(i===9&&d.id==='setup')$('sGo').click();
     return;
   }
@@ -573,14 +633,14 @@ function padPress(i){
     return;
   }
   if(party){endParty();return;}
-  const b={2:'bUndo',3:'bBingo',4:'bSound',5:'bFx',8:'bReset',9:'bSetup'}[i];
+  const b={2:'bUndo',3:'bBingo',4:'bSound',5:'bFx',8:'bReset',9:'bMenu'}[i];
   if(b){$(b).click();if(b==='bSound'||b==='bFx')toast($(b).textContent,1500);}
 }
 // 確認・設定のウィンドウの中で、押した向きの一番近いボタンへ移る
 function padMove(dir){
-  const d=document.querySelector('dialog[open]');if(!d)return;
+  const d=panel();if(!d)return;
   const a=document.activeElement, c=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r];};
-  if(!d.contains(a)||a===d){d.querySelector('#sGo,#dNo').focus();return;}
+  if(!d.contains(a)||a===d){d.querySelector(FIRST).focus();return;}
   const [ax,ay,ar]=c(a), v=dir==='u'||dir==='d', sg=dir==='r'||dir==='d'?1:-1;let best=null,bs=1e9;
   for(const e of d.querySelectorAll('button:not(:disabled)')){
     if(e===a)continue;const [x,y,r]=c(e), m=(v?y-ay:x-ax)*sg;if(m<8)continue;
@@ -723,19 +783,22 @@ function initGL(){
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();GL=null;root.classList.add('nogl');parts.length=0;settle();});
 cv.addEventListener('webglcontextrestored',()=>{initGL();resize();});
 
+let view=[0,0,100];
 function resize(){
-  const w=innerWidth,h=innerHeight,b=$('stage').getBoundingClientRect(),m=Math.min(b.width,b.height);
+  const w=innerWidth,h=innerHeight,b=$('stage').getBoundingClientRect(),q=$('tStage').getBoundingClientRect(),m=Math.min(b.width,b.height);
   let s=Math.min(devicePixelRatio||1,cfg.rich?1.75:1);
   s=Math.min(s,Math.sqrt((cfg.rich?2.6e6:1.2e6)/(w*h)));
   sc=s*[1,.8,.62,.48][qual];
   W=Math.max(1,Math.round(w*sc));H=Math.max(1,Math.round(h*sc));
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
   // たいじろうが数字に重ならないよう、左に足りないぶんだけボールを右へ寄せる
-  const d=m*.96, bx=b.width/2+clamp(d*.76-b.width/2,0,Math.max(0,(b.width-d)/2));
-  R=d/2*sc;F=R/.46;cx=(b.left+bx)*sc;cy=H-(b.top+b.height/2)*sc;
+  const tall=h>w, d=Math.min(m*.96,b.width*(tall?.66:.86)), bx=b.width/2+clamp(d*.8-b.width/2,0,Math.max(0,(b.width-d)/2));
+  // 映像の中心。ゲーム中は主役のボール、タイトルではたいじろうのうしろのボールに合わせる
+  view=G()?[(b.left+bx)*sc,H-(b.top+b.height/2)*sc,d/2*sc]:[(q.left+q.width/2)*sc,H-(q.top+q.height/2)*sc,Math.min(q.width,q.height)*.5*sc];
+  if(!glide)[cx,cy,R]=view;F=R/.46;
   $('stage').style.setProperty('--d',d+'px');$('stage').style.setProperty('--bx',bx+'px');
   const wide=b.width/2>=d*.96;                 // 横に余裕があれば（スマホなど）さらに大きく
-  $('stage').style.setProperty('--ts',wide?.72:.52);$('stage').style.setProperty('--tl',wide?.98:.76);
+  for(const [k,v] of [['--ts',wide?.72:tall?.56:.5],['--tl',wide?.98:.8],['--tb',tall?-.05:-.17]])$('stage').style.setProperty(k,v);
 }
 addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('stage'));
@@ -787,11 +850,14 @@ function tick(){
   }else draw(t,dt);
   if(cometAt&&t>=cometAt&&GL){cometAt=0;comet={t:0,n:drawn[shown-1]};}
   if(party)dance($('tj2'),'party',t);
-  dance($('tj'),state==='spin'?'spin':state==='stopping'?'pray':shown&&e<4.5&&won?(special?'cool':'win'):'idle',t);
+  if(scene==='title')dance($('tj3'),Math.floor(t/4)%2?'party':'win',t);
+  if(G())dance($('tj'),state==='spin'?'spin':state==='stopping'?'pray':shown&&e<4.5&&won?(special?'cool':'win'):'idle',t);
   if(party&&t-party>7)endParty();
 }
 function draw(t,dt){
   const gl=GL, e=t-t0, cur=drawn[drawn.length-1], stopping=state==='stopping', spin=state==='spin', calm=cfg.rich?1:.45;
+  if(glide){const k=Math.min(1,dt*7);cx=mix(cx,view[0],k);cy=mix(cy,view[1],k);R=mix(R,view[2],k);
+    if(Math.abs(cx-view[0])+Math.abs(cy-view[1])+Math.abs(R-view[2])<1){glide=false;[cx,cy,R]=view;}F=R/.46;}
   /* 動きの強さ */
   const imp=stopping?clamp(e/hushAt,0,1):0;
   const spT=party?1.2:spin?6.5*calm:stopping?6.5*calm*(1-imp):.25;
@@ -799,13 +865,13 @@ function draw(t,dt){
   fx.travel+=fx.speed*dt*1.6;fx.swirl+=(.04+fx.speed*.16)*dt;
   const warp=clamp((fx.speed-.3)/6,0,1);
   const c5=RGB[Math.floor(t*1.6)%game.size];
-  const tgt=spin?c5:(stopping&&e>hushAt)||(!stopping&&shown&&!party)?RGB[colOf(cur)]:GOLD;
+  const tgt=spin?c5:(stopping&&e>hushAt)||(!stopping&&shown&&!party&&G())?RGB[colOf(cur)]:GOLD;
   for(let i=0;i<3;i++)fx.tint[i]+=(tgt[i]-fx.tint[i])*Math.min(1,dt*6);
   let gT=spin?.75:.38;
   if(stopping)gT=e<hushAt?mix(.75,1.3,imp):e<hushAt+.35?.02:mix(.1,.95,sstep(hushAt+.35,impactAt,e));
   fx.glow+=(gT-fx.glow)*Math.min(1,dt*(stopping?14:4));
   if(fx.shock){fx.shock+=dt*.85;if(fx.shock>=1)fx.shock=0;}
-  fx.rays=party?mix(fx.rays,.8,dt*4):Math.max(shown&&state==='idle'?.22:0,fx.rays-dt*(state==='idle'?.4:3));
+  fx.rays=party?mix(fx.rays,.8,dt*4):Math.max(!G()?.3:shown&&state==='idle'?.22:0,fx.rays-dt*(state==='idle'?.4:3));
   fx.flash=Math.max(0,fx.flash-dt*1.3);                         // 白い光は1抽選に1回だけ、なだらかに消える
   let bolt=0,seed=0;
   if(special&&stopping&&e>1.1){const k=(e-1.1)/.6;seed=Math.floor(k)+1;bolt=Math.pow(1-(k%1),1.6);}   // 稲妻は0.6秒に1回
@@ -834,8 +900,8 @@ function draw(t,dt){
     for(const [z,x,y,r,b,n,i] of list)putBall(x,y,r,b.rx,b.ry,b.rz,n,RGB[colOf(i)],base*sstep(12,8.5,z)*sstep(.35,.7,z),.66,1,.12+suck*.8);
   }
   /* 主役のボール */
-  if(!party){
-    const last=shown?drawn[shown-1]:0,col=last?RGB[colOf(last)]:GOLD;
+  if(!party&&scene!=='setup'){
+    const last=shown&&G()?drawn[shown-1]:0,col=last?RGB[colOf(last)]:GOLD;
     if(state==='idle')putBall(cx,cy,R,0,0,0,0,col,1,.8,0,.45+.15*Math.sin(t*2));
     else if(spin&&e<.35){const k=e/.35;putBall(cx,cy,R*(1+k*k*3),k*2,0,0,0,col,1-k,.8,0,.4);}
     else if(stopping){
@@ -882,7 +948,7 @@ const pd=new Float32Array(3000*10);
 
 /* ===== はじまり ===== */
 {const a=load();if(a===null)note('このブラウザでは数字を保存できません。画面を閉じないでください。');if(a)adopt(a);}
-initGL();refresh();resize();tick();if(!drawn.length)openSetup();
+initGL();refresh();resize();tick();go('title');glide=false;resize();
 </script>
 </body>
 </html>
