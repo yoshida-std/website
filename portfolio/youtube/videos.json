@@ -2,6 +2,13 @@
   "channel": "https://www.youtube.com/channel/UCnCCTBOk6s1M7PFz2q1VZCQ",
   "items": [
     {
+      "id": "rwlhh6bDd4E",
+      "title": "あいつの3Dモデルデータからオモチャができちゃった#claude",
+      "url": "https://www.youtube.com/shorts/rwlhh6bDd4E",
+      "image": "https://i3.ytimg.com/vi/rwlhh6bDd4E/hqdefault.jpg",
+      "date": "2026-12-22T11:01:29+00:00"
+    },
+    {
       "id": "jhXxwIjm4xo",
       "title": "お餅のねこ「もちちねこ」のあけおめスタンプだよ！飛び出すよ！",
       "url": "https://www.youtube.com/shorts/jhXxwIjm4xo",
@@ -77,13 +84,6 @@
       "url": "https://www.youtube.com/shorts/EzLyW8QACSw",
       "image": "https://i2.ytimg.com/vi/EzLyW8QACSw/hqdefault.jpg",
       "date": "2026-11-01T08:35:31+00:00"
-    },
-    {
-      "id": "zbTK3vfU-h8",
-      "title": "叩いてポン？数字の高い方が叩くゲームを作りました！",
-      "url": "https://www.youtube.com/shorts/zbTK3vfU-h8",
-      "image": "https://i3.ytimg.com/vi/zbTK3vfU-h8/hqdefault.jpg",
-      "date": "2026-10-28T11:16:14+00:00"
     }
   ]
 }
