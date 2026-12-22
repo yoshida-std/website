@@ -52,7 +52,7 @@ html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;v
 #menu button{margin:0;padding:0 8px;min-height:54px}
 .mg button{background:#26347e!important;color:#fff!important}
 #menu .mg #bReset{background:#7d1730!important;grid-column:1/-1}
-#menu .mg #bReset:not(:last-child){grid-column:auto}
+#menu .mg:has(#bFull) #bReset{grid-column:auto}
 #menu button:disabled{opacity:.4;cursor:default}
 #mClose{width:100%}
 #menu .fine{font-size:13px;font-weight:400;opacity:.8;margin:12px 0 0}
@@ -216,8 +216,10 @@ dialog #dYes{background:#c2203c;color:#fff}
   <h2 id="mTitle">メニュー</h2>
   <div class="mg">
     <button id="bUndo">1つ取り消す</button><button id="bSetup">ルールの設定</button>
-    <button id="bSound"></button><button id="bFx"></button>
-    <button id="bFull" class="fs">全画面</button><button id="bTitle">タイトルへ</button>
+    <button id="bSound"></button><button id="bBgm"></button>
+    <button id="bFx"></button>
+<button id="bFull" class="fs">全画面</button>
+    <button id="bTitle">タイトルへ</button>
     <button id="bReset">ビンゴをリセット</button>
   </div>
   <p class="fine" id="padHelp" hidden></p>
@@ -270,7 +272,7 @@ let MAX=75;               // 使う数字は 1〜MAX（カードの列の数×15
 const game={size:5,rule:0};  // rule＝そろえる列の数（1〜3。0は表示しない）
 let drawn=[];            // 出た順。決まった瞬間（演出より前）に保存する
 let shown=0;             // 画面に見せてよい個数（演出が終わるまでは drawn より1つ少ない）
-const cfg={sound:true,rich:!matchMedia('(prefers-reduced-motion:reduce)').matches};
+const cfg={sound:true,bgm:true,rich:!matchMedia('(prefers-reduced-motion:reduce)').matches};
 function note(t){$('note').textContent=t;$('note').hidden=!t;}
 function load(){
   try{
@@ -326,6 +328,7 @@ function buttons(){
   const idle=state==='idle';
   $('bUndo').disabled=$('bReset').disabled=!idle||!drawn.length;$('bBingo').disabled=$('bSetup').disabled=$('bMenu').disabled=!idle;
   $('bSound').textContent='音：'+(cfg.sound?'ON':'OFF');
+  $('bBgm').textContent='BGM：'+(!cfg.sound?'OFF（音がOFF）':cfg.bgm?'ON':'OFF');$('bBgm').disabled=!cfg.sound;
   $('bFx').textContent='演出：'+(cfg.rich?'派手':'ひかえめ');
 }
 
@@ -516,6 +519,7 @@ function openMenu(){if(!G()||state!=='idle'||party||$('menu').open)return;settle
 $('mClose').onclick=()=>$('menu').close();
 $('bTitle').onclick=()=>{$('menu').close();go('title');};
 $('bSound').onclick=()=>{cfg.sound=!cfg.sound;saveCfg();audioOn();S.mute();buttons();};
+$('bBgm').onclick=()=>{cfg.bgm=!cfg.bgm;saveCfg();audioOn();buttons();};
 $('bFx').onclick=()=>{cfg.rich=!cfg.rich;saveCfg();resize();buttons();};
 $('bUndo').onclick=()=>{if(state!=='idle'||!drawn.length)return;$('menu').close();const n=drawn[drawn.length-1];
   ask(`最後に出た「${COLS[colOf(n)]} ${n}」を取り消しますか？`,'取り消す',()=>{if(drawn[drawn.length-1]===n)drawn.pop();save();refresh();});};
@@ -564,6 +568,24 @@ function audioOn(){
   }
   if(ac.state!=='running'&&!document.hidden)ac.resume();
   S.mute();
+}
+/* BGM（sound/bgm.mp3）。最初の操作から、タイトル・設定・ゲームを通して小さめに流し続ける。
+ * 曲の頭と終わりの無音は飛ばして繰り返す。抽選中は下げ、数字が出る直前はほぼ消して効果音を目立たせる */
+const BGM_VOL=.15, BGM_LOOP=[.92,160.3];
+let bgmG=null, bgmSrc=null, bgmTry=false, bgmTo=-1;
+function bgmTick(t){
+  if(!ac)return;
+  if(!bgmSrc){
+    if(!bgmTry&&cfg.sound&&cfg.bgm){bgmTry=true;
+      fetch('sound/bgm.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();}).then(a=>new Promise((ok,ng)=>ac.decodeAudioData(a,ok,ng))).then(b=>{
+        bgmG=ac.createGain();bgmG.gain.value=0;bgmG.connect(ac.destination);
+        bgmSrc=ac.createBufferSource();bgmSrc.buffer=b;bgmSrc.loop=true;[bgmSrc.loopStart,bgmSrc.loopEnd]=BGM_LOOP;
+        bgmSrc.connect(bgmG);bgmSrc.start(0,BGM_LOOP[0]);
+      }).catch(e=>console.warn('BGMを読めません:',e.message));}
+    return;
+  }
+  const k=!cfg.sound||!cfg.bgm?0:party?.35:state==='spin'?.45:state==='stopping'?.08:G()&&won&&t-t0<1.6?.3:1;
+  if(k!==bgmTo){const low=k<bgmTo;bgmTo=k;bgmG.gain.cancelScheduledValues(ac.currentTime);bgmG.gain.setTargetAtTime(BGM_VOL*k,ac.currentTime,low?.08:.5);}
 }
 function gainAt(v,t,dur,dst,att=.005){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(dst||master);return g;}
 function tone(type,f,t,dur,v,dst,f2,att){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);o.connect(gainAt(v,t,dur,dst,att));o.start(t);o.stop(t+dur+.05);}
@@ -838,7 +860,7 @@ function tick(){
   const t=now(), raw=t-prev, dt=Math.min(raw,.1);prev=t;
   // 重ければ解像度と粒を自動で下げる（45コマの平均で判定）
   if(GL&&raw<.4){slow+=raw;if(++frames>=45){if(slow/frames>.026&&qual<3){qual++;resize();}slow=0;frames=0;}}
-  pollPads(t);
+  pollPads(t);bgmTick(t);
   const e=now()-t0;
   if(state==='stopping'){
     if(e>hushAt+.15)rows[colOf(drawn[drawn.length-1])].classList.add('hint');

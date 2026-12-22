@@ -3,11 +3,12 @@
 会社のビンゴ大会・配信・パーティー用の抽選機（1〜75）。PC・スマホ対応、登録不要。リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。
 ポートフォリオには**未掲載**（大会で使ったあとに載せる予定）。LINEスタンプのボタンは付けない（大会のスクリーンに宣伝を映さないため）。
 
-プッシュ前の確認用 Artifact: `https://claude.ai/artifact/KVFvgFZE7qppXyxZhUKBaT`（変更のたびにこの URL を更新する。`index.html`・`icon-192.png`・`apple-touch-icon.png`・`img/*` を同じパスで載せる）
+プッシュ前の確認用 Artifact: `https://claude.ai/artifact/KVFvgFZE7qppXyxZhUKBaT`（変更のたびにこの URL を更新する。`index.html`・`icon-192.png`・`apple-touch-icon.png`・`img/*`・`sound/bgm.mp3` を同じパスで載せる）
 
 ## ファイル
 - `index.html` … 1枚完結。ライブラリなし（生の WebGL1）。音は WebAudio の合成音
 - `img/tj-*.webp` … たいじろうの踊り（`games/Emoji-Memory/sets/taijiro-dance/` の同じ番号のコピー。全コマを格子に並べた画像、1コマ160px）。コマ数・列・時間は `POSE` に書いてある。`img/midori.gif` `img/pink.gif` は `portfolio/img/charip/` のコピー（お祝い画面）
+- `sound/bgm.mp3` … BGM「HAPPY CASINO」（PANICPUMPKIN。ユーザー提供の `BGM150-130425-HAPPYCASINO(Lobitver)` をそのまま。164秒・約2.6MB）。`bgmTick` が最初の操作から全画面を通して繰り返す。**音量は低め（`BGM_VOL=.15`）**で、抽選中・決定時・お祝い中はさらに下げる。曲の頭と終わりの無音は `BGM_LOOP`（秒）で飛ばす。メニューの「BGM」で曲だけ止められる
 - アイコン … `python3 -I .github/scripts/make_taijiro_bingo_icons.py`
 
 ## 仕様
