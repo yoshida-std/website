@@ -190,6 +190,7 @@ dialog #dYes{background:#c2203c;color:#fff}
 #pMap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #pMap[hidden]{display:none}
 #padDlg button{margin:0}
+#pHid{width:100%}#pHid[hidden]{display:none}#pRaw{font-size:13px!important;overflow-wrap:anywhere}
 #pMap button{padding:8px 4px;font-size:15px;background:#26347e;color:#fff}
 #pMap button.wait{background:#7d1730}
 #pMap small{display:block;font-size:13px;font-weight:600}
@@ -263,7 +264,9 @@ dialog #dYes{background:#c2203c;color:#fff}
     <button data-a="bingo">ビンゴ！お祝い<small></small></button>
     <button data-a="menu">メニュー<small></small></button>
   </div>
+  <button id="pHid" hidden>Switchのプロコンを直接つなぐ</button>
   <p class="fine" id="pHelp"></p>
+  <p class="fine" id="pRaw"></p>
   </div><div class="foot"><button id="pReset">割り当てを戻す</button><button id="pClose">閉じる</button></div>
 </dialog>
 <dialog id="dlg"><p id="dMsg"></p><button id="dNo">やめる</button><button id="dYes"></button></dialog>
@@ -670,6 +673,8 @@ function pollPads(t){
   let list;
   try{list=navigator.getGamepads?navigator.getGamepads():[];padErr=navigator.getGamepads?'':'none';}
   catch(e){list=[];padErr='blocked';}
+  nPad=[...list].filter(Boolean).length;
+  if(hid.pad)list=[...list].filter(g=>g&&!/057e.*2009|pro controller/i.test(g.id)).concat(hid.pad);   // 直接つないだものを優先（二重に効かせない）
   const seen=new Set();
   for(const g of list){
     if(!g||g.connected===false)continue;seen.add(g.index);
@@ -691,6 +696,54 @@ function pollPads(t){
     const ch=first||on.some((v,i)=>v!==o.on[i]);o.on=on;o.dir=dir;if(ch&&$('padDlg').open)drawPad();
   }
   for(const k of pads.keys())if(!seen.has(k)){pads.delete(k);if(!pads.size)root.classList.remove('pad');toast('コントローラーが外れました',3000);if($('padDlg').open)drawPad();}
+}
+/* Switch のプロコンを WebHID で直接読む（標準の読み取りで反応しない PC 向け。Chrome・Edge のみ）。
+ * 一度許可すれば、次からは開いたときに自動でつなぐ。結果は標準のゲームパッドと同じ形（hid.pad）にして pollPads に渡す */
+const hid={dev:null,pad:null,n:0,raw:'',err:''}, PRO={vendorId:0x057e,productId:0x2009};
+let nPad=0;
+const HIDAPI=(()=>{try{const h=navigator.hid;return h&&h.requestDevice?h:null;}catch(e){return null;}})();
+// 届いたデータをボタン番号（標準配置）に直す。0x3F は Bluetooth の簡易形式、0x30・0x21 は通常形式
+function proButtons(id,v){
+  const b=Array(17).fill(false), set=(x,m)=>m.forEach(([k,i])=>{if(x&k)b[i]=true;});
+  if(id===0x3f&&v.byteLength>=3){
+    set(v.getUint8(0),[[1,0],[2,1],[4,2],[8,3],[16,4],[32,5],[64,6],[128,7]]);
+    set(v.getUint8(1),[[1,8],[2,9],[4,10],[8,11],[16,16]]);
+    const h=v.getUint8(2)&15;if(h<8){if(h===7||h<2)b[12]=true;if(h>0&&h<4)b[15]=true;if(h>2&&h<6)b[13]=true;if(h>4)b[14]=true;}
+    return b;
+  }
+  if((id===0x30||id===0x21||id===0x31)&&v.byteLength>=5){
+    set(v.getUint8(2),[[1,2],[2,3],[4,0],[8,1],[64,5],[128,7]]);
+    set(v.getUint8(3),[[1,8],[2,9],[4,11],[8,10],[16,16]]);
+    set(v.getUint8(4),[[1,13],[2,12],[4,15],[8,14],[64,4],[128,6]]);
+    return b;
+  }
+  return null;
+}
+async function hidOpen(d){
+  try{
+    if(!d.opened)await d.open();
+    hid.dev=d;hid.n=0;hid.err='';hid.pad=null;
+    d.oninputreport=e=>{
+      hid.n++;hid.raw=e.reportId.toString(16)+': '+[...new Uint8Array(e.data.buffer,e.data.byteOffset,Math.min(8,e.data.byteLength))].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+      const b=proButtons(e.reportId,e.data);if(!b)return;
+      const isNew=!hid.pad;
+      hid.pad={index:'hid',id:'Pro Controller（直接接続）',connected:true,mapping:'standard',axes:[0,0],buttons:b.map(x=>({pressed:x,value:+x}))};
+      if(!isNew||b.some(x=>x))pollPads(now());      // 届くたびに読むので、短い押し方も落とさない
+    };
+    // USB のときは、決まった合図を送るまでデータが来ない（Bluetooth には無い命令なので、失敗しても構わない）
+    for(const c of [2,4])try{await d.sendReport(0x80,new Uint8Array([c]));}catch(e){}
+  }catch(e){hid.err=e.message;}
+  if($('padDlg').open)drawPad();
+}
+if(HIDAPI){
+  HIDAPI.getDevices().then(l=>{const d=l.find(x=>x.vendorId===PRO.vendorId&&x.productId===PRO.productId);if(d)hidOpen(d);}).catch(()=>{});
+  HIDAPI.addEventListener('connect',e=>{if(e.device.vendorId===PRO.vendorId&&e.device.productId===PRO.productId)hidOpen(e.device);});
+  HIDAPI.addEventListener('disconnect',e=>{if(e.device===hid.dev){hid.dev=hid.pad=null;}});
+}
+async function hidAsk(){
+  try{const l=await HIDAPI.requestDevice({filters:[PRO]});if(l[0])await hidOpen(l[0]);else hid.err='一覧から選ばれませんでした';}
+  catch(e){hid.err=e.name==='SecurityError'?'この表示方法では使えません。公開ページで開いてください':e.message;}
+  drawPad();
 }
 const btnsOf=(p,a)=>Object.entries(actsOf(p)).filter(x=>x[1]===a).map(x=>+x[0]);
 function padHelp(p){
@@ -740,17 +793,24 @@ function drawPad(){
   $('pBtns').replaceChildren(...(p?p.on:[]).map((v,i)=>{const e=document.createElement('i');e.textContent=i;e.className=v?'on':'';return e;}));
   $('pMap').hidden=!p;$('pReset').hidden=!p||!padMap[p.id];
   if(!p)padWait='';
+  $('pHid').hidden=!HIDAPI||!!hid.pad||!!p&&p.std;
+  drawRaw();
   $('pMap').querySelectorAll('button').forEach(b=>{const a=b.dataset.a,w=padWait===a;b.classList.toggle('wait',w);b.querySelector('small').textContent=w?'使うボタンを押す':p?btnsOf(p,a).map(x=>x+'番').join('・')||'なし':'';});
   $('pHelp').style.whiteSpace='pre-line';
   $('pHelp').textContent=p?'ボタンを押すと番号が光ります。合わないときは、上の項目をマウスで選んでから、使いたいボタンを押してください。\n\n'+padHelp(p):
-    '・ほかのソフト（Steam など）がコントローラーを使っていると、ブラウザに届かないことがあります。\n・USBでつなぎ直すか、Chrome か Edge で試してください。';
+    (HIDAPI?'・反応しないときは「Switchのプロコンを直接つなぐ」を押し、出てきた一覧から「Pro Controller」を選んで「接続」を押してください。\n':'・Chrome か Edge で開くと、プロコンを直接つなぐ方法も使えます。\n')+'・Steam など、コントローラーを使うソフトは終了してください。';
 }
+function drawRaw(){
+  $('pRaw').textContent=`［診断］標準: ${padErr==='blocked'?'禁止':padErr==='none'?'非対応':nPad+'台'}　直接: ${!HIDAPI?'非対応':hid.dev?`接続中・受信${hid.n}回 ${hid.raw}`:'未接続'}${hid.err?'（'+hid.err+'）':''}　画面の選択: ${document.hasFocus()?'あり':'なし'}`;
+}
+setInterval(()=>{if($('padDlg').open)drawRaw();},250);
+$('pHid').onclick=hidAsk;
 function openPad(){$('menu').close();padWait='';drawPad();$('padDlg').showModal();$('pClose').focus();}
 $('bPad').onclick=$('tPad').onclick=openPad;
 $('pClose').onclick=()=>$('padDlg').close();
 $('pReset').onclick=()=>{const l=[...pads.values()],p=l.includes(padLast)?padLast:l[0];if(p)delete padMap[p.id];try{localStorage.setItem(PADKEY,JSON.stringify(padMap));}catch(e){}drawPad();$('pClose').focus();};
 $('pMap').onclick=e=>{const b=e.target.closest('button');if(b){padWait=padWait===b.dataset.a?'':b.dataset.a;drawPad();}};
-$('padDlg').addEventListener('close',()=>{padWait='';lockUntil=now()+.3;});
+$('padDlg').addEventListener('close',()=>{padWait='';lockUntil=now()+.3;if(scene==='title')$('tMain').focus();});   // 選択が「コントローラー」に残ると、次の決定でまた開いてしまう
 // 確認・設定のウィンドウの中で、押した向きの一番近いボタンへ移る
 function padMove(dir){
   const d=panel();if(!d)return;
