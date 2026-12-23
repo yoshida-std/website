@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ピッタリストップ！</title>
+<meta name="claude:search" content="ストップウォッチを3秒・5秒・10秒ピッタリで止めるゲーム。1回勝負か3回勝負、1人か2人で順番に遊び、近いほど高得点。陸上トラックの上に大きなストップウォッチがある画面。10秒チャレンジ、stopwatch timing game。">
+<meta name="description" content="ストップウォッチを3秒・5秒・10秒ピッタリで止めるゲーム。近いほど高得点。1人でも、2人で順番に対戦しても遊べます。">
+<meta name="theme-color" content="#d9482b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ピッタリストップ！">
+<meta property="og:description" content="3秒・5秒・10秒、ピッタリで止められる？ 1人でも2人でも遊べるストップウォッチゲーム。">
+<meta property="og:url" content="https://yoshida-std.github.io/website/games/Pittari-Stop/">
+<meta property="og:image" content="https://yoshida-std.github.io/website/games/Pittari-Stop/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="ピッタリストップ">
+<style>
+:root{color-scheme:light;--red:#d9482b;--blue:#1c62c4;--ink:#231815;--yellow:#ffd21f;--pc:var(--red)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;
+  -webkit-touch-callout:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:var(--red);color:var(--ink);font:700 16px/1.4 "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;border:0}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+
+/* 陸上トラック。番の人の色に変わる */
+#app{height:100%;display:flex;flex-direction:column;background-color:var(--pc);transition:background-color .35s;
+  background-image:repeating-radial-gradient(circle at 50% -70vh,transparent 0 84px,rgba(255,255,255,.62) 85px 88px,transparent 89px)}
+#app[data-p="1"]{--pc:var(--blue)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0}
+header button{min-height:44px;padding:0 16px;border-radius:22px;background:#fff;font-size:14px}
+#chips{flex:1;display:flex;justify-content:center;gap:8px}
+.chip{padding:3px 12px;border-radius:12px;background:rgba(0,0,0,.28);color:#fff;text-align:center;font-size:13px;line-height:1.25;white-space:nowrap}
+.chip b{display:block;font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--yellow);color:var(--ink)}
+
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:4px 16px 12px}
+h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-weight:900;white-space:nowrap;text-shadow:0 4px 0 rgba(0,0,0,.32)}
+#watch{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+#crown{transition:transform .08s}
+#app[data-ph=run] #crown{transform:translateY(9px)}
+.sg{fill:#0f1c14;opacity:.06}.sg.on{opacity:1}
+
+/* 下の白い台 */
+#sheet{background:#fff;border-radius:28px 28px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;justify-content:center}
+#sheet>div{width:100%;max-width:440px}
+#play{min-height:232px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.row{display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center;margin-bottom:10px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:48px;border-radius:14px;background:#efeae6;font-size:17px;font-weight:900}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.big{width:100%;min-height:58px;border-radius:18px;background:var(--yellow);box-shadow:0 5px 0 #d8a800;font-size:21px;font-weight:900}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #d8a800}
+.sub{width:100%;min-height:48px;margin-top:10px;border-radius:16px;background:#efeae6}
+.note{margin:2px 0 12px;font-size:13px;font-weight:600;text-align:center}
+.copy{margin:12px 0 0;font-size:13px;font-weight:500;text-align:center;color:#6b5f5a}
+#who{font-size:18px;color:var(--pc);font-weight:900}
+#msg{font-size:clamp(25px,7.4vw,34px);line-height:1.2;font-weight:900}
+#pts{font-size:54px;line-height:1.05;font-weight:900;font-variant-numeric:tabular-nums;color:var(--pc)}
+#pts small{font-size:22px}
+#gap{margin-bottom:6px}
+.pop{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}}
+
+#win{margin:0 0 10px;font-size:30px;line-height:1.2;font-weight:900;text-align:center}
+.res{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border-radius:16px;color:#fff;background:var(--red)}
+.res.p1{background:var(--blue)}
+.res span{font-size:18px;font-weight:900}
+.res ul{flex:1;display:flex;flex-wrap:wrap;gap:0 12px;margin:0;padding:0;list-style:none;font-size:14px;font-variant-numeric:tabular-nums}
+.res b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res b small{font-size:14px}
+
+.bit{position:fixed;top:-20px;width:11px;height:18px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+
+@media (orientation:landscape) and (max-height:620px){
+  #app{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+  header{grid-column:1;padding-left:calc(env(safe-area-inset-left,0px) + 14px)}
+  #stage{grid-area:2/1;padding-bottom:8px}
+  h1{font-size:30px}
+  #sheet{grid-area:1/2/3/3;border-radius:28px 0 0 28px;align-items:center;overflow-y:auto;touch-action:pan-y;padding-right:calc(env(safe-area-inset-right,0px) + 18px)}
+  #sheet>div{margin:auto}
+}
+@media (max-height:600px) and (orientation:portrait){.row{margin-bottom:6px}.seg button{min-height:44px}.big{min-height:50px}.copy{margin-top:8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit{display:none}}
+</style>
+<script src="../../common/analytics/analytics.js"></script>
+</head>
+<body>
+<div id="app" data-ph="setup" data-p="0">
+  <header>
+    <button id="quit" hidden>やめる</button>
+    <div id="chips"></div>
+    <button id="snd"></button>
+  </header>
+  <div id="stage">
+    <h1 id="title">ピッタリストップ！</h1>
+    <svg id="watch" viewBox="0 0 400 450" role="img" aria-label="ストップウォッチ">
+      <defs>
+        <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".5" stop-color="#b9bec4"/><stop offset="1" stop-color="#747b84"/></linearGradient>
+        <linearGradient id="knob"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#f6f7f8"/><stop offset="1" stop-color="#7b828b"/></linearGradient>
+      </defs>
+      <ellipse cx="212" cy="262" rx="184" ry="184" fill="#000" opacity=".25"/>
+      <g id="crown"><rect x="184" y="42" width="32" height="40" fill="url(#knob)"/><rect x="160" y="6" width="80" height="44" rx="11" fill="#ffd21f"/><path d="M174 14v28M187 14v28M200 14v28M213 14v28M226 14v28" stroke="#c99b00" stroke-width="4" stroke-linecap="round"/></g>
+      <g transform="rotate(42 200 254)"><rect x="186" y="50" width="28" height="30" rx="6" fill="url(#knob)"/></g>
+      <rect x="172" y="68" width="56" height="20" rx="6" fill="#6c737b"/>
+      <circle cx="200" cy="254" r="184" fill="url(#metal)"/>
+      <circle cx="200" cy="254" r="162" fill="#4d535a"/>
+      <circle cx="200" cy="254" r="157" fill="#fffdf6"/>
+      <path id="pie" fill="#ffd21f"/>
+      <g id="dial"></g>
+      <path d="M200 114l-13-22h26z" fill="#d9482b"/>
+      <path id="hand" d="M195 272L198 112h4L205 272z" fill="#231815"/>
+      <text id="goal" x="200" y="146" dy=".36em" text-anchor="middle" font-size="46" font-weight="900" fill="#d9482b" stroke="#fffdf6" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/>
+      <rect x="100" y="212" width="200" height="84" rx="14" fill="#33383d"/>
+      <rect x="107" y="219" width="186" height="70" rx="9" fill="#c9d8bd"/>
+      <g id="lcd" transform="translate(0 228) skewX(-5)"></g>
+      <path d="M62 172A162 162 0 0 1 150 106" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+    </svg>
+  </div>
+  <div id="sheet">
+    <div id="setup">
+      <div class="row"><span>タイム</span><div class="seg" id="s-sec"></div></div>
+      <div class="row"><span>勝負</span><div class="seg" id="s-n"></div></div>
+      <div class="row"><span>人数</span><div class="seg" id="s-pl"></div></div>
+      <p class="note" id="note"></p>
+      <button class="big" id="go">はじめる</button>
+      <p class="copy">©YoshidaStudio, ©PANICPUMPKIN</p>
+    </div>
+    <div id="play" hidden>
+      <div id="who"></div><div id="msg" aria-live="polite"></div><div id="pts"></div><div id="gap"></div>
+      <button class="big" id="next">つぎへ</button>
+    </div>
+    <div id="final" hidden>
+      <p id="win"></p><div id="list"></div><p class="note" id="best"></p>
+      <button class="big" id="again">もういちど</button>
+      <button class="sub" id="menu">ルールをえらぶ</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),app=$('app');
+const load=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k)))}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const cfg=load('pittariStop.cfg.v1',{sec:5,n:1,pl:1,snd:true}),best=load('pittariStop.best.v1',{});
+const OVER=2;            // 目標をこの秒数すぎたら自動で終わり（0点）
+const score=(cs,sec)=>Math.max(0,1000-Math.abs(cs-sec*100)*10);  // 0.01秒ずれるごとに10点引く
+const fmt=cs=>(cs/100).toFixed(2);
+
+/* ---- ストップウォッチの絵 ---- */
+const SEGS=['5,0 29,0 24,7 10,7','34,3 34,24 27,20 27,9','34,28 34,49 27,43 27,32','10,45 24,45 29,52 5,52','0,28 7,32 7,43 0,49','0,3 7,9 7,20 0,24','6,26 10,22.5 24,22.5 28,26 24,29.5 10,29.5'];
+const NUM=[63,6,91,79,102,109,125,7,127,111];
+$('lcd').innerHTML=[120,161,209,250].map(x=>`<g transform="translate(${x-3} 0)">${SEGS.map(p=>`<polygon class="sg" points="${p}"/>`).join('')}</g>`).join('')+'<rect x="200" y="45" width="7" height="7" fill="#0f1c14"/>';
+const digits=[...$('lcd').querySelectorAll('g')].map(g=>[...g.children]);
+let shownCs=-1;
+function draw(cs){
+  if(cs===shownCs)return;shownCs=cs;
+  const s=String(cs).padStart(3,'0').padStart(4,' ');
+  digits.forEach((d,i)=>d.forEach((e,k)=>e.classList.toggle('on',s[i]!==' '&&!!(NUM[+s[i]]>>k&1))));
+  const f=cs/(cfg.sec*100);
+  $('hand').setAttribute('transform',`rotate(${f*360} 200 254)`);
+  const a=Math.min(f,.9999)*2*Math.PI;
+  $('pie').setAttribute('d',f?`M200 254V97A157 157 0 ${a>Math.PI?1:0} 1 ${200+157*Math.sin(a)} ${254-157*Math.cos(a)}z`:'');
+}
+function dial(){
+  const S=cfg.sec,sub=S===10?5:10;let h='';
+  for(let i=0;i<S*sub;i++)h+=`<path d="M200 101v${i%sub?9:20}" stroke="#231815" stroke-width="${i%sub?2:5}" transform="rotate(${i*360/(S*sub)} 200 254)"/>`;
+  for(let i=1;i<S;i++){const a=i/S*2*Math.PI,r=S===10?119:117;
+    h+=`<text x="${200+r*Math.sin(a)}" y="${254-r*Math.cos(a)}" dy=".36em" text-anchor="middle" font-size="24" font-weight="900" fill="#231815">${i}</text>`}
+  $('dial').innerHTML=h;$('goal').textContent=S;shownCs=-1;draw(0);
+}
+
+/* ---- 音 ---- */
+let ac;
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}}
+function beep(f,at=0,len=.12,type='triangle',v=.22){
+  if(!cfg.snd||!ac)return;
+  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len);
+}
+const tune=(a,step=.1)=>a.forEach((f,i)=>beep(f,.15+i*step,.25));
+function sndLabel(){$('snd').textContent=cfg.snd?'音 ON':'音 OFF';$('snd').setAttribute('aria-pressed',cfg.snd)}
+$('snd').onclick=()=>{cfg.snd=!cfg.snd;save('pittariStop.cfg.v1',cfg);sndLabel();audio();beep(880)};
+
+/* ---- 進行 ---- */
+let ph='setup',turn=0,rec=[[],[]],t0=0,raf=0,wait=0;
+const player=()=>turn%cfg.pl,total=p=>rec[p].reduce((s,c)=>s+score(c,cfg.sec),0);
+function phase(p){
+  ph=p;app.dataset.ph=p;
+  $('setup').hidden=p!=='setup';$('final').hidden=p!=='final';
+  $('play').hidden=p==='setup'||p==='final';
+  $('title').hidden=p!=='setup';$('quit').hidden=p==='setup'||p==='final';
+  $('pts').hidden=$('gap').hidden=$('next').hidden=p!=='judge';
+  chips();
+}
+function chips(){
+  $('chips').innerHTML=ph==='setup'||ph==='final'?'':rec.slice(0,cfg.pl).map((_,p)=>
+    `<div class="chip${cfg.pl>1&&p===player()?' on':''}">${cfg.pl>1?p+1+'P':'得点'}<b>${total(p)}</b></div>`).join('');
+}
+function setup(){
+  cancelAnimationFrame(raf);document.querySelectorAll('.bit').forEach(b=>b.remove());phase('setup');app.dataset.p=0;
+  const mk=(id,key,o)=>{$(id).innerHTML=o.map(([v,l])=>`<button data-v="${v}" aria-pressed="${cfg[key]===v}">${l}</button>`).join('');
+    $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=+b.dataset.v;save('pittariStop.cfg.v1',cfg);
+      for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);audio();beep(660,0,.07);dial();note()}};
+  mk('s-sec','sec',[[3,'3秒'],[5,'5秒'],[10,'10秒']]);
+  mk('s-n','n',[[1,'1回'],[3,'3回']]);
+  mk('s-pl','pl',[[1,'1人'],[2,'2人']]);
+  dial();note();
+}
+function note(){$('note').textContent=`${cfg.sec}秒ピッタリで1000点。${cfg.n>1?'3回の合計で勝負！':'1回で勝負！'}`}
+function begin(){audio();turn=0;rec=[[],[]];ready()}
+function ready(){
+  cancelAnimationFrame(raf);
+  document.querySelectorAll('.bit').forEach(b=>b.remove());
+  app.dataset.p=player();phase('ready');dial();
+  const r=Math.floor(turn/cfg.pl)+1;
+  $('who').textContent=[cfg.pl>1?`${player()+1}Pの番`:'',cfg.n>1?`${r}回目（全${cfg.n}回）`:''].filter(Boolean).join('　');
+  $('msg').textContent='画面をタップでスタート';
+  wait=performance.now()+300;
+}
+// 指が触れた瞬間の時刻を使う（描画の遅れを成績に入れない）
+const stamp=e=>{const n=performance.now();return e.timeStamp>0&&Math.abs(n-e.timeStamp)<500?e.timeStamp:n};
+function tap(e){
+  const t=stamp(e);
+  if(ph==='ready'){
+    if(t<wait)return;
+    t0=t;audio();beep(1200,0,.06,'square',.12);phase('run');
+    $('msg').textContent=`${cfg.sec}.00 で止めろ！`;
+    raf=requestAnimationFrame(loop);
+  }else if(ph==='run'&&t-t0>250)stop(Math.floor((t-t0)/10));
+}
+function loop(){
+  const cs=Math.max(0,Math.floor((performance.now()-t0)/10)),lim=(cfg.sec+OVER)*100;
+  if(cs>=lim)return stop(lim);
+  draw(cs);raf=requestAnimationFrame(loop);
+}
+function stop(cs){
+  cancelAnimationFrame(raf);
+  cs=Math.min(cs,(cfg.sec+OVER)*100);
+  const p=player(),d=cs-cfg.sec*100,a=Math.abs(d),s=score(cs,cfg.sec);
+  rec[p].push(cs);draw(cs);phase('judge');
+  beep(800,0,.06,'square',.12);
+  $('msg').textContent=a===0?'ピッタリ！！':a<=5?'すごい！':a<=15?'おしい！':a<=40?'まあまあ':'ざんねん…';
+  $('pts').innerHTML=`${s}<small>点</small>`;
+  $('pts').classList.remove('pop');void $('pts').offsetWidth;$('pts').classList.add('pop');
+  $('gap').textContent=a===0?'ずれなし！':`${fmt(a)}秒 ${d<0?'はやい':'おそい'}`;
+  tune(a===0?[784,988,1175,1568,1175,1568]:a<=15?[659,784,1047]:a<=40?[587,659]:[330,262]);
+  if(a===0)confetti();
+  turn++;
+  const end=turn>=cfg.n*cfg.pl;
+  $('next').textContent=end?'けっかを見る':cfg.pl>1?`つぎは${player()+1}P`:`${turn+1}回目へ`;
+  // 止めた勢いの連打で先へ進まないように、少し待つ
+  $('next').disabled=true;setTimeout(()=>{$('next').disabled=false;if(ph==='judge')$('next').focus({preventScroll:true})},500);
+  // 得点の札は、いま止めた人を光らせたままにする
+  if(cfg.pl>1)[...$('chips').children].forEach((c,i)=>c.classList.toggle('on',i===p));
+}
+$('next').onclick=()=>{if(ph==='judge')turn>=cfg.n*cfg.pl?final():ready()};
+function final(){
+  const A=total(0),B=total(1),two=cfg.pl>1,w=!two||A===B?-1:A>B?0:1;
+  phase('final');app.dataset.p=w===1?1:0;
+  $('win').textContent=two?(w<0?'ひきわけ！':`${w+1}Pの勝ち！`):`${A}点！`;
+  $('list').innerHTML=rec.slice(0,cfg.pl).map((r,p)=>`<div class="res p${p}">${two?`<span>${p+1}P</span>`:''}<ul>${r.map(c=>`<li>${fmt(c)}秒</li>`).join('')}</ul><b>${total(p)}<small>点</small></b></div>`).join('');
+  $('best').hidden=two;
+  if(!two){
+    const k=cfg.sec+'x'+cfg.n,old=best[k];
+    if(old===undefined||A>old){best[k]=A;save('pittariStop.best.v1',best)}
+    $('best').textContent=old===undefined?`${cfg.sec}秒・${cfg.n}回勝負の はじめての記録！`:A>old?`自己ベスト更新！（前は${old}点）`:`自己ベスト ${old}点`;
+    if(old!==undefined&&A>old)confetti();
+  }else if(w>=0)confetti();
+  tune(w<0&&two?[659,659]:[523,659,784,1047],.12);
+  guard=performance.now()+400;
+}
+let guard=0;
+$('again').onclick=()=>{if(performance.now()>guard)begin()};
+$('menu').onclick=()=>{if(performance.now()>guard)setup()};
+$('go').onclick=begin;$('quit').onclick=setup;
+function confetti(){
+  for(let i=0;i<48;i++){const b=document.createElement('i');b.className='bit';
+    b.style.cssText=`left:${Math.random()*100}%;background:${['#ffd21f','#fff','#d9482b','#1c62c4','#23a36b'][i%5]};--dx:${Math.random()*120-60}px;--r:${Math.random()*1400-700}deg;animation-duration:${1.6+Math.random()*1.6}s;animation-delay:${Math.random()*.5}s`;
+    document.body.append(b);setTimeout(()=>b.remove(),4000)}
+}
+
+/* ---- 入力 ---- */
+document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button>0)return;
+  if(ph==='ready'&&e.target.closest('button'))return;
+  if(ph==='run'&&e.target.closest('header button'))return;
+  tap(e);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!==' '&&e.key!=='Enter')return;
+  if(e.repeat){e.preventDefault();return}
+  if(ph==='run'||ph==='ready'&&!e.target.closest('button')){e.preventDefault();tap(e)}
+});
+// 計測中に画面を離れたら、その回はやり直し
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ph==='run')ready();ac&&ac.suspend()}else ac&&ac.resume()});
+
+/* ---- 拡大・スクロール・長押しの抑止 ---- */
+const KEEP='button';
+document.addEventListener('touchstart',e=>{if(e.touches.length>1||!e.target.closest(KEEP+',#sheet'))e.preventDefault()},{passive:false});
+let last=0;
+document.addEventListener('touchend',e=>{const t=Date.now();if(t-last<350&&!e.target.closest(KEEP))e.preventDefault();last=t},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{const s=e.target.closest('#sheet');if(!s||s.scrollHeight<=s.clientHeight)e.preventDefault()},{passive:false});
+
+sndLabel();setup();
+}
+</script>
+</body>
+</html>
