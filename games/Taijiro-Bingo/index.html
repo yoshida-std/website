@@ -63,8 +63,15 @@ html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;v
 .mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 #menu button{margin:0;padding:0 8px;min-height:54px}
 .mg button{background:#26347e!important;color:#fff!important}
-#menu .mg #bReset{background:#7d1730!important;grid-column:1/-1}
-#menu .mg:not(:has(#bFull)) #bReset{grid-column:auto}
+#menu .mg #bReset{background:#7d1730!important}
+#menu .mg:not(:has(#bFull)) #bReset{grid-column:1/-1}
+#voDlg{width:min(420px,92vw);max-height:94%;overflow:auto;touch-action:pan-y;padding:20px}
+#voDlg h2{margin:0 0 14px;font-size:22px;color:var(--gold)}
+#voDlg button{display:block;width:100%;margin:0 0 10px;padding:6px 10px;min-height:54px;background:#26347e;color:#fff;overflow-wrap:anywhere}
+#voDlg button:disabled{opacity:.4;cursor:default}
+#voDlg small{display:block;font-size:13px;font-weight:600;opacity:.85}
+#voDlg #voClose{margin:0;background:var(--gold);color:#3b2200}
+#voDlg .fine{font-size:14px;font-weight:400;opacity:.85;text-align:left;margin:2px 0 14px}
 #menu button:disabled{opacity:.4;cursor:default}
 #mClose{width:100%}
 #menu .fine{font-size:13px;font-weight:400;opacity:.8;margin:12px 0 0}
@@ -247,13 +254,21 @@ dialog #dYes{background:#c2203c;color:#fff}
   <div class="mg">
     <button id="bUndo">1つ取り消す</button><button id="bSetup">ルールの設定</button>
     <button id="bSound"></button><button id="bBgm"></button>
-    <button id="bFx"></button>
-<button id="bFull" class="fs">全画面</button>
+    <button id="bVoice"></button><button id="bFx"></button>
+    <button id="bFull" class="fs">全画面</button>
     <button id="bPad">コントローラー</button><button id="bTitle">タイトルへ</button>
     <button id="bReset">ビンゴをリセット</button>
   </div>
   <button id="mClose">ゲームにもどる</button>
   <p class="fine">©YoshidaStudio, ©PANICPUMPKIN</p>
+</dialog>
+<dialog id="voDlg" aria-labelledby="voTitle">
+  <h2 id="voTitle">数字の読み上げ</h2>
+  <button id="voOn"></button>
+  <button id="voNext"></button>
+  <button id="voTest">試しに聞く</button>
+  <p class="fine" id="voNote" role="status"></p>
+  <button id="voClose">閉じる</button>
 </dialog>
 <dialog id="padDlg" aria-labelledby="pTitle"><div class="scrollable">
   <h2 id="pTitle">コントローラー</h2>
@@ -303,7 +318,7 @@ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), now=()=>
   document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
   ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
   document.addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable,#menu'))e.preventDefault();},{passive:false});
+  document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable,#menu,#voDlg'))e.preventDefault();},{passive:false});
 }
 
 /* ===== 数字と保存 ===== */
@@ -315,7 +330,7 @@ let MAX=75;               // 使う数字は 1〜MAX（カードの列の数×15
 const game={size:5,rule:0};  // rule＝そろえる列の数（1〜3。0は表示しない）
 let drawn=[];            // 出た順。決まった瞬間（演出より前）に保存する
 let shown=0;             // 画面に見せてよい個数（演出が終わるまでは drawn より1つ少ない）
-const cfg={sound:true,bgm:true,rich:!matchMedia('(prefers-reduced-motion:reduce)').matches};
+const cfg={sound:true,bgm:true,voice:true,rich:!matchMedia('(prefers-reduced-motion:reduce)').matches};
 function note(t){$('note').textContent=t;$('note').hidden=!t;}
 function load(){
   try{
@@ -372,6 +387,7 @@ function buttons(){
   $('bUndo').disabled=$('bReset').disabled=!idle||!drawn.length;$('bBingo').disabled=$('bSetup').disabled=$('bMenu').disabled=!idle;
   $('bSound').textContent='音：'+(cfg.sound?'ON':'OFF');
   $('bBgm').textContent='BGM：'+(!cfg.sound?'OFF（音がOFF）':cfg.bgm?'ON':'OFF');$('bBgm').disabled=!cfg.sound;
+  $('bVoice').textContent='読み上げ：'+(!cfg.sound?'OFF（音がOFF）':cfg.voice?'ON':'OFF');
   $('bFx').textContent='演出：'+(cfg.rich?'派手':'ひかえめ');
 }
 
@@ -413,7 +429,7 @@ function press(){
 function start(t){
   sync();                                   // 別のタブで進んでいたら、そちらに合わせる
   if(drawn.length>=MAX)return;
-  settle();
+  settle();hush();
   state='spin';t0=t;lockUntil=t+.35;
   ballEl.classList.add('hide');ballEl.classList.remove('pop');
   keepAwake();S.roll();buttons();
@@ -434,7 +450,7 @@ function impact(skipped){
   rows.forEach(r=>r.classList.remove('hint'));
   showBall(n);ballEl.classList.remove('hide','pop');void ballEl.offsetWidth;ballEl.classList.add('pop');
   $('live').textContent=`${COLS[colOf(n)]}の${n}`;
-  S.impact(special);render(false);
+  S.impact(special);render(false);sayNumber(n,.75);
   if(GL){
     burst(n);fx.shock=.001;fx.rays=1;fx.flash=cfg.rich?.5:0;cometAt=t+.9;
   }else lightCell();
@@ -446,11 +462,11 @@ function lightCell(){
 }
 function settle(){if(cometAt||comet){cometAt=0;comet=null;render();}}
 function sync(){const a=load();if(a&&a.drawn.length&&JSON.stringify(a.drawn)!==JSON.stringify(drawn)){adopt(a);shown=drawn.length;render();}}
-function refresh(){won=false;shown=drawn.length;comet=null;cometAt=0;special=false;showBall(drawn[shown-1]);ballEl.classList.remove('hide','pop');render();drawTitle();}
+function refresh(){hush();won=false;shown=drawn.length;comet=null;cometAt=0;special=false;showBall(drawn[shown-1]);ballEl.classList.remove('hide','pop');render();drawTitle();}
 
 function startParty(){
   if(!G()||state!=='idle'||party)return;
-  audioOn();settle();party=now();fx.next=0;root.classList.add('party');S.fanfare();
+  audioOn();settle();hush();party=now();fx.next=0;root.classList.add('party');S.fanfare();
 }
 function endParty(){party=0;lockUntil=now()+.4;root.classList.remove('party');}
 
@@ -459,7 +475,7 @@ let onYes=null;
 function ask(msg,yes,fn){$('dMsg').textContent=msg;$('dYes').textContent=yes;onYes=fn;$('dlg').showModal();$('dNo').focus();}
 $('dNo').onclick=()=>$('dlg').close();
 $('dYes').onclick=()=>{$('dlg').close();onYes&&onYes();};
-['dlg','setup','menu'].forEach(k=>$(k).addEventListener('close',()=>{lockUntil=now()+.3;}));
+['dlg','setup','menu','voDlg'].forEach(k=>$(k).addEventListener('close',()=>{lockUntil=now()+.3;}));
 
 /* ===== 大会の設定（おすすめのルール） ===== */
 const SETUP='taijiroBingo.setup.v1', LIM={n:[2,500,5],min:[5,180,5],prizes:[1,500,1]}, INP={n:'iN',min:'iMin',prizes:'iPrizes'};
@@ -561,7 +577,7 @@ $('bMenu').onclick=openMenu;
 function openMenu(){if(!G()||state!=='idle'||party||$('menu').open)return;settle();buttons();$('menu').showModal();$('mClose').focus();}
 $('mClose').onclick=()=>$('menu').close();
 $('bTitle').onclick=()=>{$('menu').close();go('title');};
-$('bSound').onclick=()=>{cfg.sound=!cfg.sound;saveCfg();audioOn();S.mute();buttons();};
+$('bSound').onclick=()=>{cfg.sound=!cfg.sound;saveCfg();audioOn();S.mute();if(!cfg.sound)hush();buttons();};
 $('bBgm').onclick=()=>{cfg.bgm=!cfg.bgm;saveCfg();audioOn();buttons();};
 $('bFx').onclick=()=>{cfg.rich=!cfg.rich;saveCfg();resize();buttons();};
 $('bUndo').onclick=()=>{if(state!=='idle'||!drawn.length)return;$('menu').close();const n=drawn[drawn.length-1];
@@ -592,7 +608,7 @@ function wake(){root.classList.remove('quiet');clearTimeout(quietT);if(fsEl())qu
 let lock=null;
 async function keepAwake(){if(lock||!navigator.wakeLock)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null);}catch(e){lock=null;}}
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ac&&ac.suspend();}
+  if(document.hidden){hush();ac&&ac.suspend();}
   else{ac&&ac.resume();if(state!=='idle'||drawn.length)keepAwake();}
 });
 
@@ -612,6 +628,73 @@ function audioOn(){
   if(ac.state!=='running'&&!document.hidden)ac.resume();
   S.mute();
 }
+/* ===== 数字の読み上げ（ブラウザの音声合成） =====
+ * 「ビーの、12」「12」と読む。声は端末に入っているもの。日本語の女性の声を自動で選び、手でも変えられる。
+ * 声が無い・途中で止まるなど何が起きても、抽選の進行には影響させない */
+const VKEY='taijiroBingo.voice.v1', YOMI=['ビー','アイ','エヌ','ジー','オー'];
+const SY=window.speechSynthesis&&window.SpeechSynthesisUtterance?speechSynthesis:null;
+// 名前から分かる女性の声（自然な声ほど点が高い）と、男性の声
+const FEMALE=[[/nanami/i,100],[/kyoko/i,90],[/google/i,80],[/aoi|mayu|shiori/i,70],[/o-?ren/i,65],[/ayumi|sayaka|haruka/i,60],[/flo|sandy|shelley|grandma/i,10]], MALE=/keita|daichi|naoki|masaru|otoya|hattori|ichiro|eddy|reed|rocko|grandpa/i;
+let voices=[], voKnown=false, voPick='', voBad=new Set(), voT=0, voDog=0, voUntil=0, voNow=[], voSeq=0, voOK=false;
+try{voPick=localStorage.getItem(VKEY)||'';}catch(e){}
+const voScore=v=>(MALE.test(v.name)?-50:(FEMALE.find(x=>x[0].test(v.name))||[0,0])[1])+(/natural|premium|enhanced|プレミアム|拡張/i.test(v.name)?5:0);
+function loadVoices(){
+  let l=[];try{l=SY.getVoices();}catch(e){}
+  voKnown=l.length>0;
+  voices=l.filter(v=>/^ja/i.test(v.lang)).map((v,i)=>[v,voScore(v),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>x[0]);
+  if($('voDlg').open)drawVoice();
+}
+if(SY){loadVoices();if(SY.addEventListener)SY.addEventListener('voiceschanged',loadVoices);else SY.onvoiceschanged=loadVoices;}
+const voiceNow=()=>voices.find(v=>v.voiceURI===voPick&&!voBad.has(v.voiceURI))||voices.find(v=>!voBad.has(v.voiceURI))||voices[0];
+const canSpeak=()=>!!SY&&(!voKnown||voices.length>0), speaking=()=>now()<voUntil;
+function hush(){voSeq++;clearTimeout(voT);clearTimeout(voDog);voUntil=0;voNow=[];if(SY)try{if(SY.speaking||SY.pending)SY.cancel();}catch(e){}}
+function say(list,wait){
+  if(!canSpeak()||!cfg.sound||document.hidden)return;
+  hush();const id=voSeq;
+  voT=setTimeout(()=>{                          // 止めた直後に話し始めると無視されるブラウザがあるので、必ず間をあける
+    if(voices.length===0)loadVoices();
+    const v=voiceNow();let begun=false;
+    const end=()=>{if(id===voSeq){clearTimeout(voDog);voUntil=0;voNow=[];}};
+    const retry=()=>{                           // ネットの声が出ないときは、その声をやめて別の声で読み直す
+      if(id!==voSeq||begun)return;
+      if(v&&voices.some(x=>x!==v&&!voBad.has(x.voiceURI))){voBad.add(v.voiceURI);say(list,.1);if($('voDlg').open)drawVoice();}else hush();
+    };
+    voUntil=now()+9;
+    voNow=list.map((t,i)=>{                     // 変数に残さないと、終わりの合図が来ないブラウザがある
+      const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';if(v)u.voice=v;u.rate=i?.88:.95;u.volume=1;
+      u.onstart=()=>{if(id===voSeq){begun=true;voOK=true;clearTimeout(voDog);if($('voDlg').open)drawVoice();}};
+      u.onerror=e=>{if(id!==voSeq)return;if(/^(network|synthesis|voice|language)/.test(e.error))retry();else end();};
+      if(i===list.length-1)u.onend=end;
+      return u;});
+    try{SY.resume();voNow.forEach(u=>SY.speak(u));}catch(e){end();return;}
+    voDog=setTimeout(retry,3500);
+  },Math.max(60,wait*1000));
+}
+const yomi=n=>[`${YOMI[colOf(n)]}の、${n}`,`${n}`];
+function sayNumber(n,wait){if(cfg.voice)say(yomi(n),wait);}
+// スマホは、タップの中で一度話しておかないと、あとから声を出せない
+function voUnlock(e){
+  if(!e.isTrusted||!SY)return;['click','keydown'].forEach(k=>removeEventListener(k,voUnlock,true));
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ja-JP';SY.speak(u);}catch(e){}
+}
+['click','keydown'].forEach(k=>addEventListener(k,voUnlock,true));
+function drawVoice(){
+  const v=voiceNow(), ok=canSpeak(), sm=document.createElement('small');
+  $('voOn').textContent='読み上げ：'+(cfg.voice?'ON':'OFF');
+  sm.textContent=v?v.name:voKnown||!SY?'日本語の声がありません':'端末の標準の声';
+  $('voNext').replaceChildren(voices.length>1?`声を変える（${voices.indexOf(v)+1}/${voices.length}）`:'声',sm);
+  $('voOn').disabled=!ok;$('voNext').disabled=voices.length<2;$('voTest').disabled=!ok||!cfg.sound;
+  $('voNote').textContent=!SY?'このブラウザは読み上げに対応していません。':!ok?'この端末には日本語の声が入っていません。抽選はそのまま使えます。':!cfg.sound?'「音」がOFFです。メニューで音をONにすると読み上げます。':
+    voOK?'声が聞こえないときは、端末の音量と消音モードを確かめてください。':'「試しに聞く」で、声と音量を確かめてください。';
+}
+const voSample=()=>say(yomi(12),0);
+$('bVoice').onclick=()=>{$('menu').close();if(SY)loadVoices();drawVoice();$('voDlg').showModal();$('voClose').focus();};
+$('voOn').onclick=()=>{cfg.voice=!cfg.voice;saveCfg();buttons();if(cfg.voice)voSample();else hush();drawVoice();};
+$('voNext').onclick=()=>{voBad.clear();const v=voices[(voices.indexOf(voiceNow())+1)%voices.length];voPick=v.voiceURI;try{localStorage.setItem(VKEY,voPick);}catch(e){}voSample();drawVoice();};
+$('voTest').onclick=()=>{audioOn();voSample();};
+$('voClose').onclick=()=>$('voDlg').close();
+$('voDlg').addEventListener('close',hush);
+
 /* BGM（sound/bgm.mp3）。最初の操作から、タイトル・設定・ゲームを通して小さめに流し続ける。
  * 曲の頭と終わりの無音は飛ばして繰り返す。抽選中は下げ、数字が出る直前はほぼ消して効果音を目立たせる */
 const BGM_VOL=.15, BGM_LOOP=[.92,160.3];
@@ -627,7 +710,7 @@ function bgmTick(t){
       }).catch(e=>console.warn('BGMを読めません:',e.message));}
     return;
   }
-  const k=!cfg.sound||!cfg.bgm?0:party?.35:state==='spin'?.45:state==='stopping'?.08:G()&&won&&t-t0<1.6?.3:1;
+  const k=!cfg.sound||!cfg.bgm?0:party?.35:state==='spin'?.45:state==='stopping'?.08:speaking()||G()&&won&&t-t0<1.6?.3:1;
   if(k!==bgmTo){const low=k<bgmTo;bgmTo=k;bgmG.gain.cancelScheduledValues(ac.currentTime);bgmG.gain.setTargetAtTime(BGM_VOL*k,ac.currentTime,low?.08:.5);}
 }
 function gainAt(v,t,dur,dst,att=.005){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(dst||master);return g;}
@@ -764,7 +847,7 @@ function padDown(p,i,act){
   }
   if(act)padAct(act);
 }
-const panel=()=>document.querySelector('dialog[open]')||(scene==='title'?$('title'):null), FIRST='#sGo,#dNo,#mClose,#tMain,#pClose';
+const panel=()=>document.querySelector('dialog[open]')||(scene==='title'?$('title'):null), FIRST='#sGo,#dNo,#mClose,#tMain,#pClose,#voClose';
 function padAct(k){
   const d=panel();
   if(d){
