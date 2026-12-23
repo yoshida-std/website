@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ピッタリストップ！</title>
-<meta name="claude:search" content="ピッタリで止める2つのゲーム。ストップウォッチを3秒・5秒・10秒で止める「タイマー」と、左右に動く線をまん中で止める「まんなか」。1人か2人で順番に遊び、近いほど高得点。陸上トラックの上に大きなストップウォッチがある画面。10秒チャレンジ、stopwatch timing game。">
-<meta name="description" content="ピッタリで止める2つのゲーム。3秒・5秒・10秒で止める「タイマー」と、左右に動く線をまん中で止める「まんなか」。1人でも、2人で順番に対戦しても遊べます。">
+<meta name="claude:search" content="ピッタリをねらう3つのゲーム。ストップウォッチを3秒・5秒・10秒で止める「タイマー」、左右に動く線をまん中で止める「まんなか」、下書きの線を指でなぞる「なぞり」。1人か2人で順番に遊び、近いほど高得点。陸上トラックの上に大きなストップウォッチがある画面。10秒チャレンジ、stopwatch timing game。">
+<meta name="description" content="ピッタリをねらう3つのゲーム。3秒・5秒・10秒で止める「タイマー」、左右に動く線をまん中で止める「まんなか」、下書きを指でなぞる「なぞり」。1人でも、2人で順番に対戦しても遊べます。">
 <meta name="theme-color" content="#d9482b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ピッタリストップ！">
-<meta property="og:description" content="時間をピッタリ、線をまん中に。止められる？ 1人でも2人でも遊べます。">
+<meta property="og:description" content="時間も、まん中も、なぞり書きもピッタリに。1人でも2人でも遊べます。">
 <meta property="og:url" content="https://yoshida-std.github.io/website/games/Pittari-Stop/">
 <meta property="og:image" content="https://yoshida-std.github.io/website/games/Pittari-Stop/ogp.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -40,13 +40,14 @@ header button{min-height:44px;padding:0 16px;border-radius:22px;background:#fff;
 
 #stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:4px 16px 12px}
 h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-weight:900;white-space:nowrap;text-shadow:0 4px 0 rgba(0,0,0,.32)}
-#watch,#gauge{flex:1;min-height:0;width:100%;max-width:640px;display:block;overflow:visible}
-.pick{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;margin-bottom:12px;padding:10px 16px;border-radius:20px;color:#fff;text-align:left;background:var(--red);box-shadow:0 5px 0 #a8331b}
-.pick+.pick{background:var(--blue);box-shadow:0 5px 0 #124590}
+#watch,#gauge,#board{flex:1;min-height:0;width:100%;max-width:640px;display:block;overflow:visible}
+.pick{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;margin-bottom:11px;padding:7px 14px;border-radius:20px;color:#fff;text-align:left;background:var(--red);box-shadow:0 5px 0 #a8331b}
+.pick[data-g=mid]{background:var(--blue);box-shadow:0 5px 0 #124590}
+.pick[data-g=trace]{background:#17794f;box-shadow:0 5px 0 #0e5436}
 .pick:active{transform:translateY(4px);box-shadow:none}
-.pick svg{flex:none;width:64px;height:64px}
-.pick span{font-size:14px;line-height:1.35}
-.pick b{display:block;font-size:24px;line-height:1.25;font-weight:900}
+.pick svg{flex:none;width:54px;height:54px}
+.pick span{font-size:13px;line-height:1.35}
+.pick b{display:block;font-size:22px;line-height:1.25;font-weight:900}
 #crown{transition:transform .08s}
 #app[data-ph=run] #lever{transform:translateY(7px)}
 #app[data-ph=run] #crown{transform:translateY(9px)}
@@ -58,6 +59,11 @@ h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-wei
 #sheet{background:#fff;border-radius:28px 28px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;justify-content:center}
 #sheet>div{width:100%;max-width:440px}
 #s-hide button{flex:1 1 auto;padding:0 8px;font-size:16px}
+#app[data-g=trace] #s-lv button{flex:1 1 auto;padding:0 4px;font-size:15px}
+#board{touch-action:none;cursor:crosshair}
+#board polyline,#board path{stroke-linecap:round;stroke-linejoin:round}
+/* なぞる間は台を低くして、紙を大きく見せる */
+#app[data-g=trace]:not([data-ph=judge]) #play{min-height:112px}
 #play{min-height:232px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .row{display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center;margin-bottom:10px}
 .seg{display:flex;gap:8px}
@@ -147,11 +153,26 @@ h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-wei
       <g id="mover"><rect x="-2" y="34" width="4" height="202" fill="#231815"/><g id="lever"><rect x="-22" y="6" width="44" height="50" rx="11" fill="#ffd21f"/><path d="M-10 16v30M0 16v30M10 16v30" stroke="#c99b00" stroke-width="4" stroke-linecap="round"/></g></g>
       <g id="lamps"></g>
     </svg>
+    <svg id="board" viewBox="0 0 380 412" role="img" aria-label="なぞるお題" hidden>
+      <defs><linearGradient id="metal3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".5" stop-color="#b9bec4"/><stop offset="1" stop-color="#747b84"/></linearGradient></defs>
+      <rect x="8" y="12" width="372" height="400" rx="34" fill="#000" opacity=".25"/>
+      <rect x="0" y="2" width="376" height="400" rx="34" fill="url(#metal3)"/>
+      <rect x="13" y="15" width="350" height="342" rx="24" fill="#4d535a"/>
+      <rect x="18" y="20" width="340" height="332" rx="20" fill="#fffdf6"/>
+      <polyline id="guide" fill="none" stroke="#c4bbb2" stroke-width="13"/>
+      <path id="lack" fill="none" stroke="#ffd21f" stroke-width="13"/>
+      <polyline id="core" fill="none" stroke="#fffdf6" stroke-width="3" stroke-dasharray="1 9"/>
+      <g id="from"><circle r="13" fill="#ffd21f" stroke="#231815" stroke-width="4"/></g>
+      <polyline id="ink" fill="none" stroke="#231815" stroke-width="5"/>
+      <rect x="28" y="370" width="320" height="18" rx="9" fill="#33383d"/>
+      <rect id="left" x="32" y="374" width="312" height="10" rx="5" fill="#ffd21f"/>
+    </svg>
   </div>
   <div id="sheet">
     <div id="home">
-      <button class="pick" data-g="time"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="25" y="1" width="14" height="10" rx="3" fill="#ffd21f"/><rect x="29" y="9" width="6" height="8" fill="#b9bec4"/><circle cx="32" cy="38" r="25" fill="#b9bec4"/><circle cx="32" cy="38" r="20" fill="#fffdf6"/><path d="M32 38V18A20 20 0 0 1 49.3 48z" fill="#ffd21f"/><path d="M32 38L46 46" stroke="#231815" stroke-width="4" stroke-linecap="round"/></svg><span><b>タイマー</b>3秒・5秒・10秒ピッタリで止める</span></button>
-      <button class="pick" data-g="mid"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="16" width="62" height="42" rx="9" fill="#b9bec4"/><rect x="6" y="21" width="52" height="32" rx="5" fill="#fffdf6"/><path d="M32 21v32" stroke="#d9482b" stroke-width="4"/><path d="M45 14v39" stroke="#231815" stroke-width="4"/><rect x="38" y="3" width="14" height="15" rx="4" fill="#ffd21f"/></svg><span><b>まんなか</b>左右に動く線を、まん中で止める</span></button>
+      <button class="pick" data-g="time"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="25" y="1" width="14" height="10" rx="3" fill="#ffd21f"/><rect x="29" y="9" width="6" height="8" fill="#b9bec4"/><circle cx="32" cy="38" r="25" fill="#b9bec4"/><circle cx="32" cy="38" r="20" fill="#fffdf6"/><path d="M32 38V18A20 20 0 0 1 49.3 48z" fill="#ffd21f"/><path d="M32 38L46 46" stroke="#231815" stroke-width="4" stroke-linecap="round"/></svg><span><b>タイマー</b>3・5・10秒ピッタリで止める</span></button>
+      <button class="pick" data-g="mid"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="16" width="62" height="42" rx="9" fill="#b9bec4"/><rect x="6" y="21" width="52" height="32" rx="5" fill="#fffdf6"/><path d="M32 21v32" stroke="#d9482b" stroke-width="4"/><path d="M45 14v39" stroke="#231815" stroke-width="4"/><rect x="38" y="3" width="14" height="15" rx="4" fill="#ffd21f"/></svg><span><b>まんなか</b>動く線を、まん中で止める</span></button>
+      <button class="pick" data-g="trace"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="11" fill="#fffdf6"/><path d="M34 33c-5-4-11 3-6 9 7 7 20 0 18-13-2-14-22-19-31-7-6 9-4 21 3 29" fill="none" stroke="#c4bbb2" stroke-width="9" stroke-linecap="round"/><path d="M34 33c-5-4-11 3-6 9 7 7 20 0 18-13-2-14-22-19-31-7" fill="none" stroke="#231815" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="33" r="5" fill="#ffd21f" stroke="#231815" stroke-width="2"/></svg><span><b>なぞり</b>下書きの線を、指でなぞる</span></button>
       <p class="copy">©YoshidaStudio, ©PANICPUMPKIN</p>
     </div>
     <div id="setup" hidden>
@@ -178,14 +199,14 @@ h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-wei
 const $=i=>document.getElementById(i),app=$('app');
 const load=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k)))}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const cfg=load('pittariStop.cfg.v1',{sec:5,n:1,pl:1,snd:true,sp:2,n2:3,hide:0}),best=load('pittariStop.best.v1',{});
+const cfg=load('pittariStop.cfg.v1',{sec:5,n:1,pl:1,snd:true,sp:2,n2:3,hide:0,lv:1,n3:3}),best=load('pittariStop.best.v1',{});
 const OVER=2;            // 目標をこの秒数すぎたら自動で終わり（0点）
-let game='time';         // time＝タイマー / mid＝まんなか
+let game='time';         // time＝タイマー / mid＝まんなか / trace＝なぞり
 const CROSS=[0,1600,1000,600];   // まんなか: 端から端までの時間（ミリ秒）。ゆっくり・ふつう・はやい
-const rounds=()=>game==='time'?cfg.n:cfg.n2;
-// 記録（rec）の1件は、タイマーは止めた時間（1/100秒）、まんなかは中央からのずれ（右が＋。端で±100）
+const rounds=()=>cfg[{time:'n',mid:'n2',trace:'n3'}[game]];
+// 記録（rec）の1件は、タイマーは止めた時間（1/100秒）、まんなかは中央からのずれ（右が＋。端で±100）、なぞりは {n:お題, pct:ピッタリ度, pts:得点}
 const off=v=>game==='time'?v-cfg.sec*100:v;
-const score=v=>Math.max(0,1000-Math.abs(off(v))*10);  // 0.01秒、または幅の1/100ずれるごとに10点引く
+const score=v=>game==='trace'?v.pts:Math.max(0,1000-Math.abs(off(v))*10);  // 0.01秒、または幅の1/100ずれるごとに10点引く
 const fmt=cs=>(cs/100).toFixed(2);
 
 /* ---- ストップウォッチの絵 ---- */
@@ -219,7 +240,96 @@ function move(x,miss){
   $('miss').setAttribute('x',200+Math.min(0,x)*160);$('miss').setAttribute('width',miss?Math.abs(x)*160:0);
 }
 function lamps(){$('lamps').innerHTML=[1,2,3].map(i=>`<circle cx="${160+(i-1)*40}" cy="270" r="11" fill="${i<=cfg.sp?'#ffd21f':'#5d646c'}" stroke="#33383d" stroke-width="4"/>`).join('')}
-const reset=()=>{if(game==='time')dial();else{lamps();move(-1)}};
+
+/* ---- なぞりのお題 ---- */
+// 紙は中心(188,186)、お題は半径130くらいまで
+const at=(x,y)=>[188+x,186+y];
+const poly=(...a)=>a.map(p=>at(...p));
+const curve=(n,f)=>Array.from({length:n+1},(_,i)=>at(...f(i/n)));
+const P2=Math.PI*2,sin=Math.sin,cos=Math.cos;
+// [名前, 満点, 制限時間（秒）, 点の列]。複雑なものほど満点が高い
+const TOPICS=[[
+  ['よこ線',500,3,poly([-130,0],[130,0])],
+  ['ななめ線',550,3,poly([-105,105],[105,-105])],
+  ['やま',600,4,curve(60,t=>[-130*cos(t*P2/2),65-130*sin(t*P2/2)])],
+  ['くの字',650,4,poly([65,-120],[-65,0],[65,120])],
+  ['なみ',700,4,curve(80,t=>[-130+260*t,-70*sin(t*P2)])],
+],[
+  ['三角',850,5,poly([0,-115],[125,100],[-125,100],[0,-115])],
+  ['四角',900,6,poly([-110,-110],[110,-110],[110,110],[-110,110],[-110,-110])],
+  ['S字',950,5,curve(100,t=>[-85*sin(t*P2),-125+250*t].map((v,i)=>i?v:-v))],
+  ['円',1000,5,curve(120,t=>[120*sin(t*P2),-120*cos(t*P2)])],
+  ['ギザギザ',1000,6,poly([-130,70],[-87,-70],[-43,70],[0,-70],[43,70],[87,-70],[130,70])],
+  ['ハート',1100,6,curve(140,t=>{const a=t*P2;return [7.6*16*sin(a)**3,-7.6*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))-10]})],
+],[
+  ['星',1300,8,poly(...[0,2,4,1,3,0].map(i=>[132*sin(i*P2/5),10-132*cos(i*P2/5)]))],
+  ['8の字',1300,7,curve(160,t=>[75*sin(2*t*P2),-125*cos(t*P2)])],
+  ['くるくる',1400,9,curve(300,t=>[-105+210*t-42*sin(t*P2*4),42*cos(t*P2*4)])],
+  ['ぐるぐる',1500,9,curve(260,t=>[130*t*sin(t*P2*3),-130*t*cos(t*P2*3)])],
+  ['四角ぐるぐる',1500,10,poly([0,0],[40,0],[40,40],[-40,40],[-40,-40],[80,-40],[80,80],[-80,80],[-80,-80],[120,-80],[120,120],[-120,120],[-120,-120])],
+  ['花',1600,10,curve(300,t=>{const a=t*P2,q=88+40*cos(5*a);return [q*sin(a),-q*cos(a)]})],
+]];
+let topics=[],topic=null,ink=[],pid=null;
+const pstr=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const plen=a=>a.reduce((s,p,i)=>i?s+Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1]):0,0);
+// 線を同じ間かくの点に分ける
+function even(a,step){
+  const o=[a[0]];let rest=step;
+  for(let i=1;i<a.length;i++){let [x,y]=a[i-1];const [X,Y]=a[i];let d=Math.hypot(X-x,Y-y);
+    while(d>=rest){const k=rest/d;x+=(X-x)*k;y+=(Y-y)*k;d-=rest;o.push([x,y]);rest=step}
+    rest-=d}
+  return o;
+}
+// 点から折れ線までの距離
+function dist(p,a){
+  let m=1e9;
+  for(let i=1;i<a.length;i++){const [x,y]=a[i-1],u=a[i][0]-x,v=a[i][1]-y,l=u*u+v*v;
+    const k=l?Math.max(0,Math.min(1,((p[0]-x)*u+(p[1]-y)*v)/l)):0;
+    m=Math.min(m,Math.hypot(p[0]-x-u*k,p[1]-y-v*k))}
+  return m;
+}
+// ピッタリ度 = 線からの近さ × なぞれた割合 × 書きすぎの割引
+function judge(line,mine){
+  const L=plen(line),M=plen(mine),me=even(mine,3),
+    gap=me.reduce((s,p)=>s+dist(p,line),0)/me.length,
+    pts=even(line,3),hit=pts.map(p=>dist(p,mine)<=14),
+    near=Math.max(0,Math.min(1,1-(gap-1.2)/12.8)),cover=hit.filter(Boolean).length/hit.length;
+  let lack='';pts.forEach((p,i)=>{if(!hit[i])lack+=(i&&!hit[i-1]?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)+(i&&!hit[i-1]?'':'l0 0')});
+  return {pct:Math.round(100*near*cover*Math.min(1,1.2*L/M)),lack};
+}
+function paper(){
+  topic=ph==='setup'?TOPICS[cfg.lv][3]:topics[Math.floor(turn/cfg.pl)];
+  ink=[];pid=null;
+  $('guide').setAttribute('points',pstr(topic[3]));$('core').setAttribute('points',pstr(topic[3]));
+  $('ink').setAttribute('points','');$('lack').setAttribute('d','');$('left').setAttribute('width',312);$('left').setAttribute('fill','#ffd21f');
+  $('from').setAttribute('transform',`translate(${topic[3][0]})`);
+}
+const board=$('board');
+function add(e){
+  const m=board.getScreenCTM().inverse();
+  for(const c of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){
+    const q=new DOMPoint(c.clientX,c.clientY).matrixTransform(m),l=ink[ink.length-1];
+    if(!l||Math.hypot(q.x-l[0],q.y-l[1])>1.5)ink.push([q.x,q.y]);
+  }
+  $('ink').setAttribute('points',pstr(ink.length>1?ink:[ink[0],ink[0]]));
+}
+board.addEventListener('pointerdown',e=>{
+  if(game!=='trace'||ph!=='ready'||!e.isPrimary||e.button>0||performance.now()<wait)return;
+  audio();pid=e.pointerId;try{board.setPointerCapture(pid)}catch{}
+  t0=stamp(e);ink=[];add(e);phase('run');$('gap').hidden=false;$('msg').textContent='ピッタリなぞれ！';
+  beep(1200,0,.05,'square',.08);raf=requestAnimationFrame(loop);
+});
+board.addEventListener('pointermove',e=>{if(ph==='run'&&e.pointerId===pid)add(e)});
+board.addEventListener('pointerup',e=>{if(ph==='run'&&e.pointerId===pid){add(e);traced()}});
+board.addEventListener('pointercancel',e=>{if(ph==='run'&&e.pointerId===pid)ready()});
+// 指をはなすか時間切れで採点。ちょっと触れただけなら、やり直し
+function traced(late){
+  if(plen(ink)<Math.max(30,plen(topic[3])*.08)&&!late)return ready();
+  const [n,max,,line]=topic,j=ink.length>1?judge(line,ink):{pct:0,lack:''};
+  $('lack').setAttribute('d',j.lack);
+  stop({n,pct:j.pct,pts:Math.round(max*j.pct/100),late});
+}
+const reset=()=>{if(game==='time')dial();else if(game==='mid'){lamps();move(-1)}else paper()};
 
 /* ---- 音 ---- */
 let ac;
@@ -238,10 +348,10 @@ $('snd').onclick=()=>{cfg.snd=!cfg.snd;save('pittariStop.cfg.v1',cfg);sndLabel()
 let ph='home',turn=0,rec=[[],[]],t0=0,raf=0,wait=0;
 const player=()=>turn%cfg.pl,total=p=>rec[p].reduce((s,c)=>s+score(c),0);
 function phase(p){
-  ph=p;app.dataset.ph=p;app.classList.remove('blind');
-  $('home').hidden=p!=='home';$('setup').hidden=p!=='setup';$('watch').toggleAttribute('hidden',game!=='time');$('gauge').toggleAttribute('hidden',game==='time');$('final').hidden=p!=='final';
+  ph=p;app.dataset.ph=p;app.dataset.g=game;app.classList.remove('blind');
+  $('home').hidden=p!=='home';$('setup').hidden=p!=='setup';$('watch').toggleAttribute('hidden',game!=='time');$('gauge').toggleAttribute('hidden',game!=='mid');$('board').toggleAttribute('hidden',game!=='trace');$('final').hidden=p!=='final';
   $('play').hidden=!['ready','run','judge'].includes(p);
-  $('title').hidden=p!=='setup'&&p!=='home';$('title').textContent=p==='home'?'ピッタリストップ！':game==='time'?'タイマー':'まんなか';
+  $('title').hidden=p!=='setup'&&p!=='home';$('title').textContent=p==='home'?'ピッタリストップ！':{time:'タイマー',mid:'まんなか',trace:'なぞり'}[game];
   $('quit').hidden=p==='home'||p==='final';$('quit').textContent=p==='setup'?'もどる':'やめる';
   $('pts').hidden=$('gap').hidden=$('next').hidden=p!=='judge';
   chips();
@@ -262,6 +372,9 @@ function setup(){
     mk('s-hide','hide',[[0,'見える'],[1,'残り1/4でかくす']]);
     $('l-lv').textContent='タイム';mk('s-lv','sec',[[3,'3秒'],[5,'5秒'],[10,'10秒']]);
     mk('s-n','n',[[1,'1回'],[3,'3回']]);
+  }else if(game==='trace'){
+    $('l-lv').textContent='難易度';mk('s-lv','lv',[[0,'かんたん'],[1,'ふつう'],[2,'むずかしい']]);
+    mk('s-n','n3',[[1,'1回'],[3,'3回'],[5,'5回']]);
   }else{
     $('l-lv').textContent='速さ';mk('s-lv','sp',[[1,'ゆっくり'],[2,'ふつう'],[3,'はやい']]);
     mk('s-n','n2',[[1,'1回'],[3,'3回'],[5,'5回']]);
@@ -269,18 +382,22 @@ function setup(){
   mk('s-pl','pl',[[1,'1人'],[2,'2人']]);
   reset();note();
 }
-function note(){$('note').textContent=`${game==='time'?cfg.sec+'秒ピッタリ':'まん中ピッタリ'}で1000点。${rounds()>1?rounds()+'回の合計で勝負！':'1回で勝負！'}`}
-function begin(){audio();turn=0;rec=[[],[]];ready()}
+function note(){$('note').textContent=`${{time:cfg.sec+'秒ピッタリで1000点。',mid:'まん中ピッタリで1000点。',trace:'複雑なお題ほど高得点。'}[game]}${rounds()>1?rounds()+'回の合計で勝負！':'1回で勝負！'}`}
+function begin(){audio();turn=0;rec=[[],[]];
+  if(game==='trace'){topics=[...TOPICS[cfg.lv]];for(let i=topics.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[topics[i],topics[j]]=[topics[j],topics[i]]}}  // 2人とも同じお題。1ゲームの中では重ならない
+  ready()}
 function ready(){
   clean();app.dataset.p=player();phase('ready');reset();
   const r=Math.floor(turn/cfg.pl)+1;
   $('who').textContent=[cfg.pl>1?`${player()+1}Pの番`:'',rounds()>1?`${r}回目（全${rounds()}回）`:''].filter(Boolean).join('　');
-  $('msg').textContent='画面をタップでスタート';
+  $('msg').textContent=game==='trace'?`お題：${topic[0]}`:'画面をタップでスタート';
+  if(game==='trace'){$('gap').hidden=false;$('gap').textContent=`満点${topic[1]}点・${topic[2]}秒以内にひとふでで`}
   wait=performance.now()+300;
 }
 // 指が触れた瞬間の時刻を使う（描画の遅れを成績に入れない）
 const stamp=e=>{const n=performance.now();return e.timeStamp>0&&Math.abs(n-e.timeStamp)<500?e.timeStamp:n};
 function tap(e){
+  if(game==='trace')return;
   const t=stamp(e);
   if(ph==='ready'){
     if(t<wait)return;
@@ -293,6 +410,11 @@ function tap(e){
   }
 }
 function loop(){
+  if(game==='trace'){
+    const k=1-(performance.now()-t0)/1000/topic[2];
+    $('left').setAttribute('width',312*Math.max(0,Math.min(1,k)));$('left').setAttribute('fill',k<.25?'#ff6a4d':'#ffd21f');
+    if(k<=0)return traced(true);
+    raf=requestAnimationFrame(loop);return}
   if(game==='mid'){move(pos(Math.max(0,performance.now()-t0)));raf=requestAnimationFrame(loop);return}
   const cs=Math.max(0,Math.floor((performance.now()-t0)/10)),lim=(cfg.sec+OVER)*100;
   if(cs>=lim)return stop(lim);
@@ -303,13 +425,14 @@ function loop(){
 // v＝記録、x＝まんなかの線の位置
 function stop(v,x){
   cancelAnimationFrame(raf);
-  const p=player(),d=off(v),a=Math.abs(d),s=score(v);
-  rec[p].push(v);if(game==='time')draw(v);else move(x,true);phase('judge');
+  const p=player(),tr=game==='trace',d=tr?0:off(v),s=score(v),
+    a=tr?(v.pct>=97?0:v.pct>=88?5:v.pct>=75?15:v.pct>=50?40:99):Math.abs(d);
+  rec[p].push(v);if(game==='time')draw(v);else if(!tr)move(x,true);phase('judge');
   beep(800,0,.06,'square',.12);
   $('msg').textContent=a===0?'ピッタリ！！':a<=5?'すごい！':a<=15?'おしい！':a<=40?'まあまあ':'ざんねん…';
   $('pts').innerHTML=`${s}<small>点</small>`;
   $('pts').classList.remove('pop');void $('pts').offsetWidth;$('pts').classList.add('pop');
-  $('gap').textContent=a===0?'ずれなし！':game==='time'?`${fmt(a)}秒 ${d<0?'はやい':'おそい'}`:`${d<0?'左':'右'}に ${a} ずれ`;
+  $('gap').textContent=tr?`${v.late?'時間切れ・':''}ピッタリ度 ${v.pct}%（満点${topic[1]}点）`:a===0?'ずれなし！':game==='time'?`${fmt(a)}秒 ${d<0?'はやい':'おそい'}`:`${d<0?'左':'右'}に ${a} ずれ`;
   tune(a===0?[784,988,1175,1568,1175,1568]:a<=15?[659,784,1047]:a<=40?[587,659]:[330,262]);
   if(a===0)confetti();
   turn++;
@@ -325,12 +448,12 @@ function final(){
   const A=total(0),B=total(1),two=cfg.pl>1,w=!two||A===B?-1:A>B?0:1;
   phase('final');app.dataset.p=w===1?1:0;
   $('win').textContent=two?(w<0?'ひきわけ！':`${w+1}Pの勝ち！`):`${A}点！`;
-  $('list').innerHTML=rec.slice(0,cfg.pl).map((r,p)=>`<div class="res p${p}">${two?`<span>${p+1}P</span>`:''}<ul>${r.map(c=>`<li>${game==='time'?fmt(c)+'秒':c?`${c<0?'左':'右'}${Math.abs(c)}`:'ピッタリ'}</li>`).join('')}</ul><b>${total(p)}<small>点</small></b></div>`).join('');
+  $('list').innerHTML=rec.slice(0,cfg.pl).map((r,p)=>`<div class="res p${p}">${two?`<span>${p+1}P</span>`:''}<ul>${r.map(c=>`<li>${game==='trace'?`${c.n} ${c.pct}%`:game==='time'?fmt(c)+'秒':c?`${c<0?'左':'右'}${Math.abs(c)}`:'ピッタリ'}</li>`).join('')}</ul><b>${total(p)}<small>点</small></b></div>`).join('');
   $('best').hidden=two;
   if(!two){
-    const k=(game==='time'?cfg.sec:'mid'+cfg.sp)+'x'+rounds()+(game==='time'&&cfg.hide?'h':''),old=best[k];
+    const k=({time:cfg.sec,mid:'mid'+cfg.sp,trace:'tr'+cfg.lv}[game])+'x'+rounds()+(game==='time'&&cfg.hide?'h':''),old=best[k];
     if(old===undefined||A>old){best[k]=A;save('pittariStop.best.v1',best)}
-    $('best').textContent=old===undefined?`${game==='time'?cfg.sec+'秒':['','ゆっくり','ふつう','はやい'][cfg.sp]}・${rounds()}回勝負${game==='time'&&cfg.hide?'（かくす）':''}の はじめての記録！`:A>old?`自己ベスト更新！（前は${old}点）`:`自己ベスト ${old}点`;
+    $('best').textContent=old===undefined?`${{time:cfg.sec+'秒',mid:['','ゆっくり','ふつう','はやい'][cfg.sp],trace:['かんたん','ふつう','むずかしい'][cfg.lv]}[game]}・${rounds()}回勝負${game==='time'&&cfg.hide?'（かくす）':''}の はじめての記録！`:A>old?`自己ベスト更新！（前は${old}点）`:`自己ベスト ${old}点`;
     if(old!==undefined&&A>old)confetti();
   }else if(w>=0)confetti();
   tune(w<0&&two?[659,659]:[523,659,784,1047],.12);
