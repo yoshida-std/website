@@ -50,11 +50,14 @@ h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-wei
 #crown{transition:transform .08s}
 #app[data-ph=run] #lever{transform:translateY(7px)}
 #app[data-ph=run] #crown{transform:translateY(9px)}
+#cover{visibility:hidden}
+#app.blind #cover{visibility:visible}
 .sg{fill:#0f1c14;opacity:.06}.sg.on{opacity:1}
 
 /* 下の白い台 */
 #sheet{background:#fff;border-radius:28px 28px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;justify-content:center}
 #sheet>div{width:100%;max-width:440px}
+#s-hide button{flex:1 1 auto;padding:0 8px;font-size:16px}
 #play{min-height:232px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .row{display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center;margin-bottom:10px}
 .seg{display:flex;gap:8px}
@@ -126,6 +129,7 @@ h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-wei
       <rect x="100" y="212" width="200" height="84" rx="14" fill="#33383d"/>
       <rect x="107" y="219" width="186" height="70" rx="9" fill="#c9d8bd"/>
       <g id="lcd" transform="translate(0 228) skewX(-5)"></g>
+      <g id="cover"><circle cx="200" cy="254" r="158" fill="#33383d"/><circle cx="200" cy="254" r="136" fill="none" stroke="#5d646c" stroke-width="4"/><path d="M160 214a41 41 0 1 1 60 37q-20 11-20 33" fill="none" stroke="#ffd21f" stroke-width="24" stroke-linecap="round"/><circle cx="200" cy="322" r="15" fill="#ffd21f"/></g>
       <path d="M62 172A162 162 0 0 1 150 106" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/>
     </svg>
     <svg id="gauge" viewBox="0 0 400 330" role="img" aria-label="左右に動く線と、まん中の線" hidden>
@@ -154,6 +158,7 @@ h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-wei
       <div class="row"><span id="l-lv"></span><div class="seg" id="s-lv"></div></div>
       <div class="row"><span>勝負</span><div class="seg" id="s-n"></div></div>
       <div class="row"><span>人数</span><div class="seg" id="s-pl"></div></div>
+      <div class="row" id="r-hide"><span>絵</span><div class="seg" id="s-hide"></div></div>
       <p class="note" id="note"></p>
       <button class="big" id="go">はじめる</button>
     </div>
@@ -173,7 +178,7 @@ h1{margin:0;color:#fff;font-size:clamp(32px,9.6vw,52px);line-height:1.1;font-wei
 const $=i=>document.getElementById(i),app=$('app');
 const load=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k)))}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const cfg=load('pittariStop.cfg.v1',{sec:5,n:1,pl:1,snd:true,sp:2,n2:3}),best=load('pittariStop.best.v1',{});
+const cfg=load('pittariStop.cfg.v1',{sec:5,n:1,pl:1,snd:true,sp:2,n2:3,hide:0}),best=load('pittariStop.best.v1',{});
 const OVER=2;            // 目標をこの秒数すぎたら自動で終わり（0点）
 let game='time';         // time＝タイマー / mid＝まんなか
 const CROSS=[0,1600,1000,600];   // まんなか: 端から端までの時間（ミリ秒）。ゆっくり・ふつう・はやい
@@ -233,7 +238,7 @@ $('snd').onclick=()=>{cfg.snd=!cfg.snd;save('pittariStop.cfg.v1',cfg);sndLabel()
 let ph='home',turn=0,rec=[[],[]],t0=0,raf=0,wait=0;
 const player=()=>turn%cfg.pl,total=p=>rec[p].reduce((s,c)=>s+score(c),0);
 function phase(p){
-  ph=p;app.dataset.ph=p;
+  ph=p;app.dataset.ph=p;app.classList.remove('blind');
   $('home').hidden=p!=='home';$('setup').hidden=p!=='setup';$('watch').toggleAttribute('hidden',game!=='time');$('gauge').toggleAttribute('hidden',game==='time');$('final').hidden=p!=='final';
   $('play').hidden=!['ready','run','judge'].includes(p);
   $('title').hidden=p!=='setup'&&p!=='home';$('title').textContent=p==='home'?'ピッタリストップ！':game==='time'?'タイマー':'まんなか';
@@ -252,7 +257,9 @@ function setup(){
   const mk=(id,key,o)=>{$(id).innerHTML=o.map(([v,l])=>`<button data-v="${v}" aria-pressed="${cfg[key]===v}">${l}</button>`).join('');
     $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=+b.dataset.v;save('pittariStop.cfg.v1',cfg);
       for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);audio();beep(660,0,.07);reset();note()}};
+  $('r-hide').hidden=game!=='time';
   if(game==='time'){
+    mk('s-hide','hide',[[0,'見える'],[1,'残り1/4でかくす']]);
     $('l-lv').textContent='タイム';mk('s-lv','sec',[[3,'3秒'],[5,'5秒'],[10,'10秒']]);
     mk('s-n','n',[[1,'1回'],[3,'3回']]);
   }else{
@@ -289,6 +296,8 @@ function loop(){
   if(game==='mid'){move(pos(Math.max(0,performance.now()-t0)));raf=requestAnimationFrame(loop);return}
   const cs=Math.max(0,Math.floor((performance.now()-t0)/10)),lim=(cfg.sec+OVER)*100;
   if(cs>=lim)return stop(lim);
+  // 「残り1/4でかくす」: 目標の3/4をすぎたら、止めるまで文字盤にふたをする
+  if(cfg.hide&&cs>=cfg.sec*75)app.classList.add('blind');
   draw(cs);raf=requestAnimationFrame(loop);
 }
 // v＝記録、x＝まんなかの線の位置
@@ -319,9 +328,9 @@ function final(){
   $('list').innerHTML=rec.slice(0,cfg.pl).map((r,p)=>`<div class="res p${p}">${two?`<span>${p+1}P</span>`:''}<ul>${r.map(c=>`<li>${game==='time'?fmt(c)+'秒':c?`${c<0?'左':'右'}${Math.abs(c)}`:'ピッタリ'}</li>`).join('')}</ul><b>${total(p)}<small>点</small></b></div>`).join('');
   $('best').hidden=two;
   if(!two){
-    const k=(game==='time'?cfg.sec:'mid'+cfg.sp)+'x'+rounds(),old=best[k];
+    const k=(game==='time'?cfg.sec:'mid'+cfg.sp)+'x'+rounds()+(game==='time'&&cfg.hide?'h':''),old=best[k];
     if(old===undefined||A>old){best[k]=A;save('pittariStop.best.v1',best)}
-    $('best').textContent=old===undefined?`${game==='time'?cfg.sec+'秒':['','ゆっくり','ふつう','はやい'][cfg.sp]}・${rounds()}回勝負の はじめての記録！`:A>old?`自己ベスト更新！（前は${old}点）`:`自己ベスト ${old}点`;
+    $('best').textContent=old===undefined?`${game==='time'?cfg.sec+'秒':['','ゆっくり','ふつう','はやい'][cfg.sp]}・${rounds()}回勝負${game==='time'&&cfg.hide?'（かくす）':''}の はじめての記録！`:A>old?`自己ベスト更新！（前は${old}点）`:`自己ベスト ${old}点`;
     if(old!==undefined&&A>old)confetti();
   }else if(w>=0)confetti();
   tune(w<0&&two?[659,659]:[523,659,784,1047],.12);
