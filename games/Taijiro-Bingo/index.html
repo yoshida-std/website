@@ -63,6 +63,7 @@ html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;v
 .mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 #menu button{margin:0;padding:0 8px;min-height:54px}
 .mg button{background:#26347e!important;color:#fff!important}
+@media (max-width:430px){#menu .mg button{font-size:min(15px,4.1vw);padding:0 2px}}
 #menu .mg #bReset{background:#7d1730!important}
 #menu .mg:not(:has(#bFull)) #bReset{grid-column:1/-1}
 #voDlg{width:min(420px,92vw);max-height:94%;overflow:auto;touch-action:pan-y;padding:20px}
