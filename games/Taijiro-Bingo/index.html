@@ -64,7 +64,7 @@ html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;v
 #menu button{margin:0;padding:0 8px;min-height:54px}
 .mg button{background:#26347e!important;color:#fff!important}
 #menu .mg #bReset{background:#7d1730!important;grid-column:1/-1}
-#menu .mg:has(#bFull) #bReset{grid-column:auto}
+#menu .mg:not(:has(#bFull)) #bReset{grid-column:auto}
 #menu button:disabled{opacity:.4;cursor:default}
 #mClose{width:100%}
 #menu .fine{font-size:13px;font-weight:400;opacity:.8;margin:12px 0 0}
@@ -178,7 +178,24 @@ dialog #dYes{background:#c2203c;color:#fff}
 #note{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);background:#c2203c;padding:10px 18px;border-radius:10px;font-weight:700;font-size:14px;z-index:9;width:max-content;max-width:92vw}
 #note[hidden]{display:none}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);background:#111a4a;border:2px solid var(--gold);padding:10px 18px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.6;z-index:9;width:max-content;max-width:92vw;text-align:center;white-space:pre-line;pointer-events:none}
-#toast[hidden],#padHelp[hidden]{display:none}
+#toast[hidden]{display:none}
+#padDlg{width:min(520px,94vw);max-width:none;max-height:94%;padding:0;overflow:hidden}
+#padDlg[open]{display:flex;flex-direction:column}
+#padDlg .scrollable{overflow-y:auto;touch-action:pan-y;padding:20px 20px 6px}
+#padDlg h2{margin:0 0 10px;font-size:22px;color:var(--gold)}
+#pState{font-size:16px;margin:0 0 12px;overflow-wrap:anywhere}
+#pBtns{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:12px}
+#pBtns i{font:700 14px/32px Arial,sans-serif;width:32px;height:32px;border-radius:50%;background:#0b1238;border:1.5px solid rgba(255,255,255,.3);box-sizing:content-box}
+#pBtns i.on{background:var(--gold);color:#3b2200}
+#pMap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#pMap[hidden]{display:none}
+#padDlg button{margin:0}
+#pMap button{padding:8px 4px;font-size:15px;background:#26347e;color:#fff}
+#pMap button.wait{background:#7d1730}
+#pMap small{display:block;font-size:13px;font-weight:600}
+#padDlg .fine{font-size:14px;font-weight:400;opacity:.85;text-align:left;margin:12px 0}
+#pClose{flex:1}#pReset{background:#26347e;color:#fff}
+@media (pointer:coarse){#tPad{display:none}}
 .pad dialog button:focus,.pad #title button:focus{outline:4px solid #fff;outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -212,7 +229,7 @@ dialog #dYes{background:#c2203c;color:#fff}
 <section id="title">
   <img class="logo" src="img/logo.webp" width="1500" height="754" alt="たいじろうのビンゴマシーン">
   <div id="tStage"><div id="tj3" class="tj" role="img" aria-label="たいじろう"></div></div>
-  <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button></div>
+  <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button><button id="tPad">コントローラー</button></div>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </section>
 <main id="app">
@@ -231,12 +248,23 @@ dialog #dYes{background:#c2203c;color:#fff}
     <button id="bSound"></button><button id="bBgm"></button>
     <button id="bFx"></button>
 <button id="bFull" class="fs">全画面</button>
-    <button id="bTitle">タイトルへ</button>
+    <button id="bPad">コントローラー</button><button id="bTitle">タイトルへ</button>
     <button id="bReset">ビンゴをリセット</button>
   </div>
-  <p class="fine" id="padHelp" hidden></p>
   <button id="mClose">ゲームにもどる</button>
   <p class="fine">©YoshidaStudio, ©PANICPUMPKIN</p>
+</dialog>
+<dialog id="padDlg" aria-labelledby="pTitle"><div class="scrollable">
+  <h2 id="pTitle">コントローラー</h2>
+  <p id="pState" role="status"></p>
+  <div id="pBtns" aria-hidden="true"></div>
+  <div id="pMap">
+    <button data-a="ok">スタート・決定<small></small></button>
+    <button data-a="bingo">ビンゴ！お祝い<small></small></button>
+    <button data-a="menu">メニュー<small></small></button>
+  </div>
+  <p class="fine" id="pHelp"></p>
+  </div><div class="foot"><button id="pReset">割り当てを戻す</button><button id="pClose">閉じる</button></div>
 </dialog>
 <dialog id="dlg"><p id="dMsg"></p><button id="dNo">やめる</button><button id="dYes"></button></dialog>
 <dialog id="setup" aria-labelledby="sTitle"><div class="scrollable">
@@ -626,50 +654,103 @@ const S={
   pop(k){const t=ac.currentTime+k;tone('sine',110,t,.35,.45,null,40);hiss(t+.05,.8,.12,'highpass',3000);}
 };
 
-/* ===== ゲームパッド =====  ボタン番号は標準配置（0:下 1:右 2:左 3:上 4:L 5:R 8:SELECT/− 9:START/＋ 12〜15:十字） */
-const PADHELP='下・右ボタン（A/B、×/○）＝スタート・ストップ・決定\n上＝ビンゴのお祝い　左＝1つ取り消す・閉じる\nSTART（＋）＝メニュー　SELECT（−）＝リセット　L＝音　R＝演出';
-const pads=new Map();let toastT=0;
+/* ===== ゲームパッド =====
+ * 標準配置（mapping が standard）の番号は 0:下 1:右 2:左 3:上 4:L 5:R 8:SELECT/− 9:START/＋ 12〜15:十字。
+ * 標準でない機種は番号の並びがまちまちなので、0〜3 をすべて決定にし、取り消し・リセットは割り当てない。
+ * 合わない機種は、メニューの「コントローラー」で割り当てを変えられる（機種名ごとに保存） */
+const PADKEY='taijiroBingo.pad.v1', ACT_STD={0:'ok',1:'ok',2:'back',3:'bingo',4:'sound',5:'fx',8:'reset',9:'menu'}, ACT_ETC={0:'ok',1:'ok',2:'ok',3:'ok',9:'menu'};
+const ACTNAME={ok:'スタート・ストップ・決定',back:'1つ取り消す・閉じる',bingo:'ビンゴ！お祝い',sound:'音',fx:'演出',reset:'リセット',menu:'メニュー'};
+const pads=new Map();let toastT=0, padErr='', padMap={}, padWait='', padLast=null;
+try{const o=JSON.parse(localStorage.getItem(PADKEY)||'{}');if(o&&typeof o==='object'&&!Array.isArray(o))padMap=o;}catch(e){}
 function toast(t,ms=6000){$('toast').textContent=t;$('toast').hidden=false;const d=document.querySelector('dialog[open]');(d||document.body).append($('toast'));clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,ms);}
+const actsOf=p=>({...(p.std?ACT_STD:ACT_ETC),...padMap[p.id]});
+// 映像が重くても短い押し方を読み落とさないよう、描画とは別に細かく読む
+setInterval(()=>{if(!document.hidden)pollPads(now());},12);
 function pollPads(t){
-  let list;try{list=navigator.getGamepads?navigator.getGamepads():[];}catch(e){return;}
+  let list;
+  try{list=navigator.getGamepads?navigator.getGamepads():[];padErr=navigator.getGamepads?'':'none';}
+  catch(e){list=[];padErr='blocked';}
   const seen=new Set();
   for(const g of list){
-    if(!g||!g.connected)continue;seen.add(g.index);
-    const on=g.buttons.map(b=>b.pressed||b.value>.6), x=g.axes[0]||0, y=g.axes[1]||0;
-    const dir=on[12]||y<-.6?'u':on[13]||y>.6?'d':on[14]||x<-.6?'l':on[15]||x>.6?'r':'';
-    const o=pads.get(g.index);
-    if(!o){                                   // つないだ直後の「押しっぱなし」では動かさない
-      pads.set(g.index,{on,dir,rep:t+.4});root.classList.add('pad');
-      $('padHelp').textContent='ゲームパッド: '+PADHELP;$('padHelp').hidden=false;$('padHelp').style.whiteSpace='pre-line';
-      toast('ゲームパッドが使えます'+(G()&&!panel()?'\n'+PADHELP:'（操作の説明は、ゲーム中のメニューにあります）'),G()?6000:3500);continue;
+    if(!g||g.connected===false)continue;seen.add(g.index);
+    const on=[...g.buttons].map(b=>typeof b==='number'?b>.6:b.pressed||b.value>.6);
+    let o=pads.get(g.index);const first=!o||o.id!==g.id;
+    if(first){o={id:g.id,std:g.mapping==='standard',on:on.map(()=>false),dir:'',rep:0,live:[false,false]};pads.set(g.index,o);root.classList.add('pad');}
+    // スティックは、一度まん中に来るまで使わない（倒れたままの値を出す機種で、勝手に動くのを防ぐ）
+    const ax=[0,1].map(i=>{const v=g.axes[i]||0;if(Math.abs(v)<.4)o.live[i]=true;return o.live[i]?v:0;});
+    const h=!o.std&&g.axes.length>9?g.axes[9]:9, hat=h<=1.01?['u','r','r','r','d','l','l','l'][Math.round((h+1)*3.5)]||'':'';   // 十字キーを1つの軸で出す機種
+    const dir=o.std&&on[12]||ax[1]<-.6?'u':o.std&&on[13]||ax[1]>.6?'d':o.std&&on[14]||ax[0]<-.6?'l':o.std&&on[15]||ax[0]>.6?'r':hat;
+    const act=actsOf(o);
+    if(first){
+      toast(scene==='title'?'コントローラーが使えます':'コントローラーが使えます\n'+padHelp(o),4000);
+      // ブラウザは最初に押されたときに初めて知らせてくる。タイトルでは、その1回目もそのまま効かせる
+      if(scene!=='title'||panel()!==$('title')){o.on=on;o.dir=dir;if($('padDlg').open)drawPad();continue;}
     }
-    on.forEach((v,i)=>{if(v&&!o.on[i])padPress(i);});
-    if(dir&&(dir!==o.dir||t>=o.rep)){padMove(dir);o.rep=t+(dir!==o.dir?.4:.14);}
-    o.on=on;o.dir=dir;
+    on.forEach((v,i)=>{if(v&&!o.on[i])padDown(o,i,act[i]);});
+    if(dir&&(dir!==o.dir||t>=o.rep)){if(!$('padDlg').open)padMove(dir);o.rep=t+(dir!==o.dir?.4:.14);}
+    const ch=first||on.some((v,i)=>v!==o.on[i]);o.on=on;o.dir=dir;if(ch&&$('padDlg').open)drawPad();
   }
-  for(const k of pads.keys())if(!seen.has(k)){pads.delete(k);if(!pads.size){root.classList.remove('pad');$('padHelp').hidden=true;}toast('ゲームパッドが外れました',3000);}
+  for(const k of pads.keys())if(!seen.has(k)){pads.delete(k);if(!pads.size)root.classList.remove('pad');toast('コントローラーが外れました',3000);if($('padDlg').open)drawPad();}
 }
-const panel=()=>document.querySelector('dialog[open]')||(scene==='title'?$('title'):null), FIRST='#sGo,#dNo,#mClose,#tMain';
-function padPress(i){
-  const d=panel();
-  if(d){
-    if(i<2){const a=document.activeElement;if(d.contains(a)&&a.tagName==='BUTTON')a.click();else d.querySelector(FIRST).focus();}
-    else if(d===$('title'))return;
-    else if(i===2)d.close();
-    else if(i===9&&d.id==='menu')d.close();
-    else if(i===9&&d.id==='setup')$('sGo').click();
+const btnsOf=(p,a)=>Object.entries(actsOf(p)).filter(x=>x[1]===a).map(x=>+x[0]);
+function padHelp(p){
+  if(p.std&&!padMap[p.id])return '下・右ボタン（A/B、×/○）＝スタート・ストップ・決定\n上＝ビンゴ！お祝い　左＝1つ取り消す・閉じる\nSTART（＋）＝メニュー　SELECT（−）＝リセット　L＝音　R＝演出';
+  return Object.keys(ACTNAME).map(a=>[a,btnsOf(p,a)]).filter(x=>x[1].length).map(x=>`${ACTNAME[x[0]]}＝${x[1].join('・')}番`).join('\n');
+}
+function padDown(p,i,act){
+  padLast=p;
+  if($('padDlg').open){                       // 確認画面では、番号を光らせるだけ（割り当て待ちなら登録）
+    if(padWait){
+      const m={...padMap[p.id]};for(const k in m)if(m[k]===padWait)delete m[k];
+      for(const k of btnsOf(p,padWait))m[k]='';                       // もとのボタンは外す
+      m[i]=padWait;padMap[p.id]=m;
+      try{localStorage.setItem(PADKEY,JSON.stringify(padMap));}catch(e){}
+      padWait='';drawPad();
+    }else if(act==='menu')$('padDlg').close();
     return;
   }
-  if(i<2){
+  if(act)padAct(act);
+}
+const panel=()=>document.querySelector('dialog[open]')||(scene==='title'?$('title'):null), FIRST='#sGo,#dNo,#mClose,#tMain,#pClose';
+function padAct(k){
+  const d=panel();
+  if(d){
+    if(k==='ok'){const a=document.activeElement;(d.contains(a)&&a.tagName==='BUTTON'?a:d.querySelector(FIRST)).click();}
+    else if(d===$('title'))return;
+    else if(k==='back')d.close();
+    else if(k==='menu'&&d.id==='menu')d.close();
+    else if(k==='menu'&&d.id==='setup')$('sGo').click();
+    return;
+  }
+  if(k==='ok'){
     press();
     // 音は、ブラウザの決まりで画面のクリックかキー操作が1回要ることがある
     if(cfg.sound&&ac)setTimeout(()=>{if(ac.state!=='running')toast('音を出すには、画面を1回クリックしてください',4000);},300);
     return;
   }
   if(party){endParty();return;}
-  const b={2:'bUndo',3:'bBingo',4:'bSound',5:'bFx',8:'bReset',9:'bMenu'}[i];
-  if(b){$(b).click();if(b==='bSound'||b==='bFx')toast($(b).textContent,1500);}
+  $({back:'bUndo',bingo:'bBingo',sound:'bSound',fx:'bFx',reset:'bReset',menu:'bMenu'}[k]).click();
+  if(k==='sound'||k==='fx')toast($(k==='sound'?'bSound':'bFx').textContent,1500);
 }
+/* コントローラーの確認と割り当て */
+function drawPad(){
+  const all=[...pads.values()], p=all.includes(padLast)?padLast:all[0];
+  $('pState').textContent=p?`認識しています: ${p.id}`:padErr==='blocked'?'この表示方法では、ブラウザがコントローラーを止めています。ゲームのページを直接開いてください。':
+    padErr==='none'?'このブラウザはコントローラーに対応していません。Chrome か Edge で開いてください。':'まだ見つかりません。つないでから、この画面を1回クリックし、コントローラーのボタンを押してください。';
+  $('pBtns').replaceChildren(...(p?p.on:[]).map((v,i)=>{const e=document.createElement('i');e.textContent=i;e.className=v?'on':'';return e;}));
+  $('pMap').hidden=!p;$('pReset').hidden=!p||!padMap[p.id];
+  if(!p)padWait='';
+  $('pMap').querySelectorAll('button').forEach(b=>{const a=b.dataset.a,w=padWait===a;b.classList.toggle('wait',w);b.querySelector('small').textContent=w?'使うボタンを押す':p?btnsOf(p,a).map(x=>x+'番').join('・')||'なし':'';});
+  $('pHelp').style.whiteSpace='pre-line';
+  $('pHelp').textContent=p?'ボタンを押すと番号が光ります。合わないときは、上の項目をマウスで選んでから、使いたいボタンを押してください。\n\n'+padHelp(p):
+    '・ほかのソフト（Steam など）がコントローラーを使っていると、ブラウザに届かないことがあります。\n・USBでつなぎ直すか、Chrome か Edge で試してください。';
+}
+function openPad(){$('menu').close();padWait='';drawPad();$('padDlg').showModal();$('pClose').focus();}
+$('bPad').onclick=$('tPad').onclick=openPad;
+$('pClose').onclick=()=>$('padDlg').close();
+$('pReset').onclick=()=>{const l=[...pads.values()],p=l.includes(padLast)?padLast:l[0];if(p)delete padMap[p.id];try{localStorage.setItem(PADKEY,JSON.stringify(padMap));}catch(e){}drawPad();$('pClose').focus();};
+$('pMap').onclick=e=>{const b=e.target.closest('button');if(b){padWait=padWait===b.dataset.a?'':b.dataset.a;drawPad();}};
+$('padDlg').addEventListener('close',()=>{padWait='';lockUntil=now()+.3;});
 // 確認・設定のウィンドウの中で、押した向きの一番近いボタンへ移る
 function padMove(dir){
   const d=panel();if(!d)return;
@@ -872,7 +953,7 @@ function tick(){
   const t=now(), raw=t-prev, dt=Math.min(raw,.1);prev=t;
   // 重ければ解像度と粒を自動で下げる（45コマの平均で判定）
   if(GL&&raw<.4){slow+=raw;if(++frames>=45){if(slow/frames>.026&&qual<3){qual++;resize();}slow=0;frames=0;}}
-  pollPads(t);bgmTick(t);
+  bgmTick(t);
   const e=now()-t0;
   if(state==='stopping'){
     if(e>hushAt+.15)rows[colOf(drawn[drawn.length-1])].classList.add('hint');
