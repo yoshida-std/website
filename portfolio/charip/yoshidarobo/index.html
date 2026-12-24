@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ヨシダロボ | キャラクターIP | ヨシダスタジオ</title>
-<meta name="description" content="ヨシダスタジオのロボットのキャラクター「ヨシダロボ」の紹介。サイトのヘッダー画像やアイコンにも登場する、青い金属のロボットです。LINE絵文字にもなっています。">
+<meta name="description" content="ヨシダスタジオのロボットのキャラクター「ヨシダロボ」の紹介。サイトのヘッダー画像やアイコンにも登場する、青い金属のロボットです。厚紙で作れるペーパークラフト（展開図PDF）も無料で配布しています。">
 <link rel="canonical" href="https://yoshida-std.github.io/website/portfolio/charip/yoshidarobo/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
@@ -50,6 +50,21 @@
 .yr-stickers .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
 .yr-stickers .row a { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
 .yr-stickers .row img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.yr-about h3 { font-size: 16px; margin: 18px 0 6px; }
+.yr-about ul { margin: 0 0 10px; padding-left: 1.3em; }
+.yr-about .note { font-size: 13px; color: var(--muted); }
+.yr-paper { display: flex; gap: 14px; align-items: flex-start; margin: 12px 0 16px; }
+.yr-paper figure { margin: 0; min-width: 0; }
+/* 高さがそろうように、横幅を縦横の比で分ける */
+.yr-paper figure:nth-child(1) { flex: 1.3636; }
+.yr-paper figure:nth-child(2) { flex: .7066; }
+.yr-paper figure:nth-child(3) { flex: .5625; }
+.yr-paper img, .yr-paper video { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
+.yr-paper figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+@media (max-width: 600px) {
+  .yr-paper { flex-wrap: wrap; }
+  .yr-paper figure:nth-child(1) { flex: 1 0 100%; }
+}
 </style>
 <script type="application/ld+json">
 {
@@ -121,6 +136,38 @@
     <h2>3Dモデル</h2>
     <p>ヨシダロボの3Dモデルを、ブラウザで回して見られます。歩く・走る・くつろぐなど、10種類の動きつきです。</p>
     <p><a class="ip-btn" href="3d/">3Dモデルを見る</a></p>
+  </section>
+
+  <section class="yr-about" id="papercraft">
+    <h2>ペーパークラフト</h2>
+    <p>厚紙に印刷して作る、高さ約16cmのヨシダロボです。A4の展開図5枚と作り方、組み立ての動画を、無料でダウンロードできます。</p>
+    <div class="yr-paper">
+      <figure>
+        <img src="papercraft/finished.jpg" width="1200" height="880" loading="lazy" alt="ペーパークラフトのヨシダロボを、前と後ろから見たできあがりイメージ">
+        <figcaption>できあがりイメージ（CG）</figcaption>
+      </figure>
+      <figure>
+        <a href="papercraft/yoshidarobo-papercraft.pdf"><img src="papercraft/sheet.jpg" width="744" height="1053" loading="lazy" alt="胸と腰の展開図の見本"></a>
+        <figcaption>展開図の見本（3枚目）</figcaption>
+      </figure>
+      <figure>
+        <video src="papercraft/how-to.mp4" poster="papercraft/poster.jpg" width="720" height="1280" controls playsinline preload="none" aria-label="ペーパークラフトの組み立て手順の動画"></video>
+        <figcaption>組み立ての動画（1分47秒）</figcaption>
+      </figure>
+    </div>
+    <div class="ip-links">
+      <a class="ip-btn" href="papercraft/yoshidarobo-papercraft.zip" download>まとめてダウンロード（zip・約7.2MB）</a>
+      <a class="ip-btn sub" href="papercraft/yoshidarobo-papercraft.pdf" download>展開図と作り方（PDF・約0.9MB）</a>
+      <a class="ip-btn sub" href="papercraft/how-to.mp4" download>動画（約3.9MB）</a>
+      <a class="ip-btn sub" href="papercraft/how-to-short.mp4" download>短い動画・57秒（約2.6MB）</a>
+    </div>
+    <h3>作るとき</h3>
+    <ul>
+      <li>A4の厚紙（160〜200g/m²くらい）を5枚使います。はさみかカッター、定規、木工用ボンドも用意してください。</li>
+      <li>1〜5ページを「実際のサイズ」「100%」で印刷します。紙の下の「確認用 50mm」の線を、定規で確かめてください。</li>
+      <li>折り線は、ほとんどが山折り（絵が外側）です。腰のオレンジの点線2本だけは、谷折りです。</li>
+    </ul>
+    <p class="note">個人で楽しむ範囲で、自由に印刷して作れます。作った作品の写真や動画は、SNSなどに載せてかまいません。データの再配布、データや作品の販売はご遠慮ください。刃物を使うので、小さなお子さまは大人といっしょに作ってください。</p>
   </section>
 
   <section class="yr-stickers" hidden>
