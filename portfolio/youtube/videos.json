@@ -2,6 +2,13 @@
   "channel": "https://www.youtube.com/channel/UCnCCTBOk6s1M7PFz2q1VZCQ",
   "items": [
     {
+      "id": "XuijQP_xNB4",
+      "title": "ヨシダロボのクリスマスだよ！#クリスマス",
+      "url": "https://www.youtube.com/shorts/XuijQP_xNB4",
+      "image": "https://i1.ytimg.com/vi/XuijQP_xNB4/hqdefault.jpg",
+      "date": "2026-12-24T10:05:42+00:00"
+    },
+    {
       "id": "rwlhh6bDd4E",
       "title": "あいつの3Dモデルデータからオモチャができちゃった#claude",
       "url": "https://www.youtube.com/shorts/rwlhh6bDd4E",
@@ -77,13 +84,6 @@
       "url": "https://www.youtube.com/shorts/T52o_sWkXMM",
       "image": "https://i1.ytimg.com/vi/T52o_sWkXMM/hqdefault.jpg",
       "date": "2026-11-15T07:38:46+00:00"
-    },
-    {
-      "id": "EzLyW8QACSw",
-      "title": "ナイフ使いが主役のゲームを作りました！ナイフマスターX",
-      "url": "https://www.youtube.com/shorts/EzLyW8QACSw",
-      "image": "https://i2.ytimg.com/vi/EzLyW8QACSw/hqdefault.jpg",
-      "date": "2026-11-01T08:35:31+00:00"
     }
   ]
 }
