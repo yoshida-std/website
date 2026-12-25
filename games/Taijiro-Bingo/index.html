@@ -57,6 +57,8 @@ html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;v
 .tb{grid-area:tb;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 .tb button{min-height:clamp(52px,8.5vh,96px);padding:0 1.6em;border-radius:999px;border:2px solid rgba(255,255,255,.4);background:rgba(16,23,64,.85);font-size:clamp(16px,2.9vmin,34px);font-weight:900}
 .tb .gold{font-size:clamp(20px,4.2vmin,50px);color:#3b2200;border:0;background:linear-gradient(180deg,#fff3b8,#ffd45e 45%,#e9a526 55%,#ffcf52);box-shadow:0 .6vmin 0 #8f5a0b,inset 0 2px 0 #fff}
+.tb #tLine{background:#06c755;border-color:#fff}
+.tb [hidden]{display:none}
 .copy{grid-area:copy;font-size:12px;opacity:.75}
 #menu{width:min(480px,92vw);max-height:94%;overflow:auto;touch-action:pan-y;padding:20px}
 #menu h2{margin:0 0 14px;font-size:22px;color:var(--gold)}
@@ -238,7 +240,7 @@ dialog #dYes{background:#c2203c;color:#fff}
 <section id="title">
   <img class="logo" src="img/logo.webp" width="1500" height="754" alt="たいじろうのビンゴマシーン">
   <div id="tStage"><div id="tj3" class="tj" role="img" aria-label="たいじろう"></div></div>
-  <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button><button id="tPad">コントローラー</button></div>
+  <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button><button id="tPad">コントローラー</button><button id="tLine" hidden>LINEスタンプ</button></div>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </section>
 <main id="app">
@@ -848,13 +850,29 @@ function padDown(p,i,act){
   }
   if(act)padAct(act);
 }
-const panel=()=>document.querySelector('dialog[open]')||(scene==='title'?$('title'):null), FIRST='#sGo,#dNo,#mClose,#tMain,#pClose,#voClose';
+/* タイトルの「LINEスタンプ」。一覧は共通部品 common/line-promo（名前に「たいじろう」を含むもの全部）。
+ * 部品が一覧を用意できたときだけボタンを出す（読めないときに、押しても動かないボタンを残さない） */
+const lineBox=()=>{const m=document.querySelector('.sp-modal');return m&&m.style.display==='flex'?m:null;};
+const lineReady=()=>{
+  const m=document.querySelector('.sp-modal');if(!m)return;
+  // 部品は数字の商品IDを小さい順（＝古い順）に並べてしまうので、スタンプを新しい順にする。絵文字はもとから新しい順
+  const id=a=>+((a.href.match(/sticker\/(\d+)/)||[])[1]||0);
+  m.querySelectorAll('.sp-list').forEach(l=>[...l.children].sort((a,b)=>id(b)-id(a)).forEach(a=>l.append(a)));
+  $('tLine').hidden=false;
+};
+new MutationObserver((_,o)=>{lineReady();if(!$('tLine').hidden)o.disconnect();}).observe(document.body,{childList:true});
+function lineClose(){StickerPromo.close();$('tLine').focus();}
+$('tLine').onclick=()=>{StickerPromo.open();const m=lineBox();if(!m)return;
+  if(!m._b){m._b=true;m.addEventListener('click',()=>{if(!lineBox())$('tLine').focus();});}
+  m.querySelector('.sp-close').focus();};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&lineBox()){e.preventDefault();lineClose();}});
+const panel=()=>lineBox()||document.querySelector('dialog[open]')||(scene==='title'?$('title'):null), FIRST='#sGo,#dNo,#mClose,#tMain,#pClose,#voClose,.sp-close';
 function padAct(k){
   const d=panel();
   if(d){
     if(k==='ok'){const a=document.activeElement;(d.contains(a)&&a.tagName==='BUTTON'?a:d.querySelector(FIRST)).click();}
     else if(d===$('title'))return;
-    else if(k==='back')d.close();
+    else if(k==='back')lineBox()?lineClose():d.close();
     else if(k==='menu'&&d.id==='menu')d.close();
     else if(k==='menu'&&d.id==='setup')$('sGo').click();
     return;
@@ -1209,5 +1227,6 @@ const pd=new Float32Array(3000*10);
 {const a=load();if(a===null)note('このブラウザでは数字を保存できません。画面を閉じないでください。');if(a)adopt(a);}
 initGL();refresh();resize();tick();go('title');glide=false;resize();
 </script>
+<script src="../../common/line-promo/line-sticker-promo.js" data-match="たいじろう" data-title="たいじろうズのLINEスタンプ" data-auto-show="false"></script>
 </body>
 </html>
