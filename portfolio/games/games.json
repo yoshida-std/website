@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "id": "taijiro-bingo",
+      "title": "たいじろうのビンゴマシーン",
+      "description": "ビンゴ大会で使える、1〜75の抽選機。スタートとストップで数字が決まり、声で読み上げる。人数と時間からおすすめルールも提案。全画面とコントローラーに対応し、出た数字は自動で保存。",
+      "path": "../../games/Taijiro-Bingo/",
+      "image": "../img/games/taijiro-bingo.jpg",
+      "published": "2026-12-25"
+    },
+    {
       "id": "emoji-memory",
       "title": "絵文字あわせ",
       "description": "LINE絵文字で遊ぶ、スマホ縦画面の神経衰弱。1〜8人で順番に、CPU対戦もできる。アニメ絵文字や、自分で作るカスタムセットにも対応。",

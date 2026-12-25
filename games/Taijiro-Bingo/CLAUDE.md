@@ -1,7 +1,7 @@
 # たいじろうのビンゴマシーン（`games/Taijiro-Bingo/`）
 
 会社のビンゴ大会・配信・パーティー用の抽選機（1〜75）。PC・スマホ対応、登録不要。リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。
-ポートフォリオには**未掲載**（大会で使ったあとに載せる予定）。LINEスタンプのボタンは**タイトル画面だけ**（ゲーム中の画面には出さない）。
+ポートフォリオに掲載済み（2026-12-25 公開）。LINEスタンプのボタンは**タイトル画面だけ**（ゲーム中の画面には出さない）。
 
 プッシュ前の確認用 Artifact: `https://claude.ai/artifact/KVFvgFZE7qppXyxZhUKBaT`（変更のたびにこの URL を更新する。`index.html`・`icon-192.png`・`apple-touch-icon.png`・`img/*`・`sound/bgm.mp3`・`manifest.json`・アイコン・`ogp.jpg` を同じパスで載せる）
 
@@ -11,7 +11,7 @@
 - `img/logo.webp` … タイトル画面のロゴ（ユーザー提供のネオン風の透過PNG 2688×1512 を、余白を切って横1500pxにしたもの）。横長の画面はロゴとたいじろうを左右、縦画面は上下に並べる
 - `sound/bgm.mp3` … BGM「HAPPY CASINO」（PANICPUMPKIN。ユーザー提供の `BGM150-130425-HAPPYCASINO(Lobitver)` をそのまま。164秒・約2.6MB）。`bgmTick` が最初の操作から全画面を通して繰り返す。**音量は低め（`BGM_VOL=.15`）**で、抽選中・決定時・お祝い中はさらに下げる。曲の頭と終わりの無音は `BGM_LOOP`（秒）で飛ばす。メニューの「BGM」で曲だけ止められる
 - アイコン一式（`icon-512.png` `icon-192.png` `icon-maskable-512.png` `apple-touch-icon.png` `favicon-32.png` `favicon.ico`）… `python3 -I .github/scripts/make_taijiro_bingo_icons.py`（Pillow・numpy）。金のボール＋電球＋たいじろう。タブ用の小さいものは顔だけ。`manifest.json` から読む
-- サムネイル … `ogp.jpg`（1200×630。リンク共有用）と `portfolio/img/games/taijiro-bingo.jpg`（960×504。ポートフォリオの一覧用。**`games.json` にはまだ載せていない**）。`node .github/scripts/make_taijiro_bingo_thumbs.js`（手順はファイルの冒頭）。ロゴやタイトル画面を変えたら作り直す
+- サムネイル … `ogp.jpg`（1200×630。リンク共有用）と `portfolio/img/games/taijiro-bingo.jpg`（960×504。ポートフォリオの一覧用。`games.json` に掲載）。`node .github/scripts/make_taijiro_bingo_thumbs.js`（手順はファイルの冒頭）。ロゴやタイトル画面を変えたら作り直す
 
 ## 仕様
 - **場面**（`scene`＝`html[data-scene]`。`go(場面)` で切りかえ）: `title`（タイトル。はじめる／つづきから・はじめから・全画面）→ `setup`（設定画面 `#setup`）→ `game`。開いた直後は必ずタイトル。保存があれば「つづきから（n個目）」が選ばれている。場面が変わっても `#app` のレイアウトは残し、見えなくするだけ。映像の中心は `view` へなめらかに移る（`glide`）
