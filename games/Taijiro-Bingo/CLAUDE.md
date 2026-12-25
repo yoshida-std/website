@@ -1,7 +1,7 @@
 # たいじろうのビンゴマシーン（`games/Taijiro-Bingo/`）
 
 会社のビンゴ大会・配信・パーティー用の抽選機（1〜75）。PC・スマホ対応、登録不要。リポジトリ全体の作業ルールはルートの `CLAUDE.md` を参照。
-ポートフォリオには**未掲載**（大会で使ったあとに載せる予定）。LINEスタンプのボタンは付けない（大会のスクリーンに宣伝を映さないため）。
+ポートフォリオに掲載済み（2026-12-25 公開）。LINEスタンプのボタンは**タイトル画面だけ**（ゲーム中の画面には出さない）。
 
 プッシュ前の確認用 Artifact: `https://claude.ai/artifact/KVFvgFZE7qppXyxZhUKBaT`（変更のたびにこの URL を更新する。`index.html`・`icon-192.png`・`apple-touch-icon.png`・`img/*`・`sound/bgm.mp3`・`manifest.json`・アイコン・`ogp.jpg` を同じパスで載せる）
 
@@ -11,13 +11,14 @@
 - `img/logo.webp` … タイトル画面のロゴ（ユーザー提供のネオン風の透過PNG 2688×1512 を、余白を切って横1500pxにしたもの）。横長の画面はロゴとたいじろうを左右、縦画面は上下に並べる
 - `sound/bgm.mp3` … BGM「HAPPY CASINO」（PANICPUMPKIN。ユーザー提供の `BGM150-130425-HAPPYCASINO(Lobitver)` をそのまま。164秒・約2.6MB）。`bgmTick` が最初の操作から全画面を通して繰り返す。**音量は低め（`BGM_VOL=.15`）**で、抽選中・決定時・お祝い中はさらに下げる。曲の頭と終わりの無音は `BGM_LOOP`（秒）で飛ばす。メニューの「BGM」で曲だけ止められる
 - アイコン一式（`icon-512.png` `icon-192.png` `icon-maskable-512.png` `apple-touch-icon.png` `favicon-32.png` `favicon.ico`）… `python3 -I .github/scripts/make_taijiro_bingo_icons.py`（Pillow・numpy）。金のボール＋電球＋たいじろう。タブ用の小さいものは顔だけ。`manifest.json` から読む
-- サムネイル … `ogp.jpg`（1200×630。リンク共有用）と `portfolio/img/games/taijiro-bingo.jpg`（960×504。ポートフォリオの一覧用。**`games.json` にはまだ載せていない**）。`node .github/scripts/make_taijiro_bingo_thumbs.js`（手順はファイルの冒頭）。ロゴやタイトル画面を変えたら作り直す
+- サムネイル … `ogp.jpg`（1200×630。リンク共有用）と `portfolio/img/games/taijiro-bingo.jpg`（960×504。ポートフォリオの一覧用。`games.json` に掲載）。`node .github/scripts/make_taijiro_bingo_thumbs.js`（手順はファイルの冒頭）。ロゴやタイトル画面を変えたら作り直す
 
 ## 仕様
 - **場面**（`scene`＝`html[data-scene]`。`go(場面)` で切りかえ）: `title`（タイトル。はじめる／つづきから・はじめから・全画面）→ `setup`（設定画面 `#setup`）→ `game`。開いた直後は必ずタイトル。保存があれば「つづきから（n個目）」が選ばれている。場面が変わっても `#app` のレイアウトは残し、見えなくするだけ。映像の中心は `view` へなめらかに移る（`glide`）
 - **ゲーム画面に常に出すボタンは「スタート（ストップ）」と「ビンゴ！お祝い」だけ**（ユーザーの指定）。ほかは左上のメニューボタン（`#bMenu`。M・Esc キー、パッドの START でも開く）のウィンドウ `#menu` に置く。操作を足すときもここに入れる
 - 進行（`state`）: `idle` →スタート→ `spin` →ストップ→ `stopping`（約2.3秒、特別演出は3.3秒。もう一度押すと結果まで飛ぶ）→ `impact()` → `idle`。着地後 `lockUntil` で0.5秒は入力を受けない
 - **数字はストップを押した瞬間に `fair()`（`crypto.getRandomValues`、偏りなし）で決めて、すぐ保存**。演出は見せ方だけ。画面に出してよい個数は `shown`（`drawn` より1つ少ないときがある）
+- **LINEスタンプ**（タイトルの右下の緑の小さいボタン `#tLine`。見た目は共通部品のボタンと同じ＝ほかのゲームとそろえる。ユーザーの指定）: 共通部品 `common/line-promo/line-sticker-promo.js` を `data-match="たいじろう"`（名前に含むもの全部。カタログが更新されれば自動で増える）・`data-auto-show="false"` で読み、`StickerPromo.open()` で一覧を開く。部品が一覧を作れたときだけボタンを出す。部品は数字の商品IDを古い順に並べるので、`lineReady` でスタンプを新しい順に直している。確認用 Artifact では `../../common/` を読めないので、`line-promo/` に JS とカタログを載せ、`src` を書き換えた複製を載せる
 - **数字の読み上げ**（`say`・`sayNumber`。ブラウザの音声合成 `speechSynthesis`。費用・登録なし）: 着地の0.75秒後に「ビーの、12」「12」と読む。次のスタート・お祝い・リセット・画面を離れたときは `hush()` で止める。読んでいる間は BGM を下げる。声は端末のもので、名前から日本語の女性の声を選ぶ（`FEMALE`。Edge の Nanami、iPhone の Kyoko、Chrome の Google 日本語 など）。3.5秒たっても始まらない・ネットの声が失敗したら別の声へ。メニューの「読み上げ」→ `#voDlg` で ON/OFF・声・試し聞き（声は `taijiroBingo.voice.v1`）。スマホは最初のタップで一度話しておく必要がある（`voUnlock`）。実際の声は、この作業環境では聞けない
 - 保存は `localStorage` の `taijiroBingo.v1`（`{drawn:[出た順], size, rule}`。`size` が無い古い形は 5×5・ルール表示なしとして読む）、設定は `taijiroBingo.cfg.v1`（音・BGM・読み上げ・演出）
 - **大会の設定**（`#setup`。タイトルの「はじめる」・リセットのあと・メニューの「ルールの設定」で開く）: 参加人数・所要時間・景品の数・カードのマス（5×5／4×4／3×3／おまかせ。既定は市販カードに合わせて5×5）から、ルール（1列・2列・3列の3種類）のおすすめを出す。入力は `taijiroBingo.setup.v1` に残る
