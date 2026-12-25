@@ -57,8 +57,10 @@ html:not([data-scene=game]) #app,html:not([data-scene=title]) #title{opacity:0;v
 .tb{grid-area:tb;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 .tb button{min-height:clamp(52px,8.5vh,96px);padding:0 1.6em;border-radius:999px;border:2px solid rgba(255,255,255,.4);background:rgba(16,23,64,.85);font-size:clamp(16px,2.9vmin,34px);font-weight:900}
 .tb .gold{font-size:clamp(20px,4.2vmin,50px);color:#3b2200;border:0;background:linear-gradient(180deg,#fff3b8,#ffd45e 45%,#e9a526 55%,#ffcf52);box-shadow:0 .6vmin 0 #8f5a0b,inset 0 2px 0 #fff}
-.tb #tLine{background:#06c755;border-color:#fff}
-.tb [hidden]{display:none}
+/* 見た目は共通部品 line-promo のボタンと同じ（ほかのゲームとそろえる） */
+#tLine{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);min-width:58px;padding:9px 7px;border:0;border-radius:16px;background:#06c755;color:#fff;font:bold 13px/1.3 sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#tLine:active{transform:scale(.96)}
+#tLine[hidden]{display:none}
 .copy{grid-area:copy;font-size:12px;opacity:.75}
 #menu{width:min(480px,92vw);max-height:94%;overflow:auto;touch-action:pan-y;padding:20px}
 #menu h2{margin:0 0 14px;font-size:22px;color:var(--gold)}
@@ -216,6 +218,7 @@ dialog #dYes{background:#c2203c;color:#fff}
   #title{padding:calc(env(safe-area-inset-top,0px) + 4vh) 10px calc(env(safe-area-inset-bottom,0px) + 10px);
     grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"logo" "tj" "tb" "copy"}
   .logo{height:auto;max-height:44vh}
+  .copy{min-height:54px;display:flex;align-items:center}      /* 右下の「LINEスタンプ」と同じ段にして、上のボタンと重ねない */
   #recent{justify-content:center}
   .row{height:clamp(26px,5vh,80px)!important}
   #board{padding:6px;gap:3px}
@@ -228,9 +231,10 @@ dialog #dYes{background:#c2203c;color:#fff}
   #go,#bBingo{height:48px}
   #title{padding-top:6px;padding-bottom:6px;gap:6px}
 }
+@media (max-height:480px) and (min-aspect-ratio:1/1) and (max-width:700px){.tb{gap:8px;padding-right:76px;justify-self:start}.tb button{padding:0 .9em}}   /* 小さい横画面: 右下の「LINEスタンプ」の場所をあける */
 /* 小さい画面: 左上のメニューボタンと文字が重ならないようにする */
 @media (max-width:480px),(max-height:480px){header{padding:0 48px}#info{gap:0 .5em}#rule{font-size:12px;padding:.15em .6em}h1{white-space:nowrap;margin:0 -20px}}
-@media (max-width:360px){h1{font-size:15px}#count{font-size:12px}}
+@media (max-width:360px){.copy{justify-self:start}h1{font-size:15px}#count{font-size:12px}}
 @media (prefers-reduced-motion:reduce){#ball.pop>*,.cell.lit,#bingo b,.logo{animation:none}}
 </style>
 <script src="../../common/analytics/analytics.js"></script>
@@ -240,7 +244,8 @@ dialog #dYes{background:#c2203c;color:#fff}
 <section id="title">
   <img class="logo" src="img/logo.webp" width="1500" height="754" alt="たいじろうのビンゴマシーン">
   <div id="tStage"><div id="tj3" class="tj" role="img" aria-label="たいじろう"></div></div>
-  <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button><button id="tPad">コントローラー</button><button id="tLine" hidden>LINEスタンプ</button></div>
+  <div class="tb"><button id="tMain" class="gold"></button><button id="tNew">はじめから</button><button id="tFull" class="fs">全画面</button><button id="tPad">コントローラー</button></div>
+  <button id="tLine" hidden>LINE<br>スタンプ</button>
   <div class="copy">©YoshidaStudio, ©PANICPUMPKIN</div>
 </section>
 <main id="app">

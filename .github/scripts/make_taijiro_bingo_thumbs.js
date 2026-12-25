@@ -15,7 +15,7 @@ const base = process.env.BASE || 'http://localhost:8765';
     // ボールの並びを毎回同じにする
     await p.addInitScript(() => { let s = 77; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; });
     await p.goto(base + '/games/Taijiro-Bingo/');
-    await p.addStyleTag({ content: `.tb,.copy{display:none!important}.logo{animation:none!important}
+    await p.addStyleTag({ content: `.tb,.copy,#tLine{display:none!important}.logo{animation:none!important}
       #title{padding:2vh 2.5vw!important;grid-template-columns:59fr 41fr!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"logo tj"!important}
       #tj3{background:url(${pose}) center/contain no-repeat!important}` });
     await p.evaluate(() => { frames = -1e9; qual = 0; glide = false; resize(); });   // 画質を下げない
