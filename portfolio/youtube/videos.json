@@ -2,6 +2,13 @@
   "channel": "https://www.youtube.com/channel/UCnCCTBOk6s1M7PFz2q1VZCQ",
   "items": [
     {
+      "id": "6BmVoVm5bOw",
+      "title": "もちちねこテーマソング（ショート）（muse var）",
+      "url": "https://www.youtube.com/shorts/6BmVoVm5bOw",
+      "image": "https://i3.ytimg.com/vi/6BmVoVm5bOw/hqdefault.jpg",
+      "date": "2026-12-27T11:16:26+00:00"
+    },
+    {
       "id": "H_dtqCPoNc8",
       "title": "もちちねこのテーマソング（フルバージョン）",
       "url": "https://www.youtube.com/shorts/H_dtqCPoNc8",
@@ -77,13 +84,6 @@
       "url": "https://www.youtube.com/shorts/lMOObzKojWg",
       "image": "https://i1.ytimg.com/vi/lMOObzKojWg/hqdefault.jpg",
       "date": "2026-12-05T01:04:05+00:00"
-    },
-    {
-      "id": "skale16zAX8",
-      "title": "もちちねこの新作アニメスタンプができました！",
-      "url": "https://www.youtube.com/shorts/skale16zAX8",
-      "image": "https://i4.ytimg.com/vi/skale16zAX8/hqdefault.jpg",
-      "date": "2026-12-02T11:22:59+00:00"
     }
   ]
 }
