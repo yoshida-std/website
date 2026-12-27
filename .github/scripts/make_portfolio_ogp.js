@@ -48,7 +48,7 @@ const PAGES = [
     file: "ogp-3d.jpg",
     title: ["3Dモデル"],
     sub: "ブラウザで、回して見られる",
-    tiles: ["3d/yoshidarobo.jpg", "3d/aitsu.jpg", "3d/aitsu-mob.jpg"],
+    tiles: ["3d/mochichineko.jpg", "3d/yoshidarobo.jpg", "3d/aitsu.jpg"],
   },
   // GIPHY のスタンプは外部の画像なので、サムネイルは並べない
   { file: "ogp-giphy.jpg", title: ["GIPHY", "スタンプ"], sub: "動くスタンプを公開中" },

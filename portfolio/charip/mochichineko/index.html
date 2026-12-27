@@ -12,9 +12,9 @@
 <meta property="og:title" content="もちちねこ | ヨシダスタジオ">
 <meta property="og:description" content="お皿の上のもちちねこの紹介。シロ・ミケ・クロの3匹まとめて「もちちねこ」。正式には「ネコ科モチ属もちち種」のキャラクターです。">
 <meta property="og:url" content="https://yoshida-std.github.io/website/portfolio/charip/mochichineko/">
-<meta property="og:image" content="https://yoshida-std.github.io/website/portfolio/img/ogp-charip.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="https://yoshida-std.github.io/website/portfolio/img/charip/mochichineko.jpg">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="504">
 <meta property="og:image:alt" content="もちちねこ">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
@@ -29,7 +29,7 @@
 <style>
 /* もちちねこページだけの見た目：もちもちのクリーム色 */
 .cu-hero {
-  display: grid; grid-template-columns: 1fr; align-items: center; gap: 24px;
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 24px;
   padding: 28px; border-radius: var(--radius); color: #6a4a22;
   background: linear-gradient(180deg, #ffe3bd 0%, #fff8ec 100%);
 }
@@ -37,11 +37,12 @@
 .cu-hero h1 { font-size: clamp(34px, 8vw, 52px); letter-spacing: .08em; margin: 8px 0 4px; }
 .cu-hero p { margin: 0 0 6px; }
 .cu-hero .by { font-size: 13px; opacity: .8; }
-.cu-pic { justify-self: center; width: min(300px, 60vw); }
+
+.cu-pic { justify-self: center; width: min(420px, 90vw); }
 .cu-pic img { width: 100%; height: auto; }
 @media (max-width: 600px) {
   .cu-hero { grid-template-columns: 1fr; padding: 20px; text-align: center; }
-  .cu-pic { order: -1; width: 180px; }
+  .cu-pic { order: -1; width: 100%; }
   .cu-hero .ip-links { justify-content: center; }
 }
 .cu-about, .cu-stickers { margin-top: 28px; }
@@ -111,6 +112,7 @@
       <p class="ip-source" data-ip-source hidden><a href="#"></a></p>
       <div class="ip-links" data-ip-links></div>
     </div>
+    <div class="cu-pic"><img src="../../img/charip/mochichineko.png" width="464" height="210" alt="シロ・ミケ・クロ"></div>
   </section>
 
   <section class="cu-about">
@@ -122,6 +124,12 @@
       <li><span class="dot" style="background:#f0b46a"></span>ミケ</li>
       <li><span class="dot" style="background:#3a3430"></span>クロ</li>
     </ul>
+  </section>
+
+  <section class="cu-about">
+    <h2>3Dモデル</h2>
+    <p>シロ・ミケ・クロの3Dモデルを、ブラウザで回して見られます。あるく・ニャー・もちになるなど、36種類の動きつきです。</p>
+    <p><a class="ip-btn" href="3d/">3Dモデルを見る</a></p>
   </section>
 
   <section class="cu-stickers" hidden>
