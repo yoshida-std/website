@@ -1,8 +1,32 @@
 {
   "items": [
     {
+      "id": "mochichineko",
+      "name": "もちちねこ",
+      "aliases": [
+        "シロ",
+        "ミケ",
+        "クロ"
+      ],
+      "kind": "original",
+      "creator": {
+        "name": "ヨシダスタジオ"
+      },
+      "description": "お皿の上のもちちねこ。シロ・ミケ・クロの3匹まとめて「もちちねこ」。正式には「ネコ科モチ属もちち種」。",
+      "path": "mochichineko/",
+      "thumbBg": "linear-gradient(180deg, #ffe9c9, #fff8ec)",
+      "stickers": {
+        "q": "もちちねこ"
+      },
+      "published": "2026-12-27",
+      "image": "../img/charip/mochichineko.png"
+    },
+    {
       "id": "yoshidarobo",
-      "giphyTags": ["y-robo", "ヨシダロボ"],
+      "giphyTags": [
+        "y-robo",
+        "ヨシダロボ"
+      ],
       "name": "ヨシダロボ",
       "kind": "original",
       "creator": {
@@ -20,7 +44,10 @@
     },
     {
       "id": "taijiro",
-      "giphyTags": ["taijiro", "たいじろう"],
+      "giphyTags": [
+        "taijiro",
+        "たいじろう"
+      ],
       "name": "たいじろう",
       "aliases": [
         "たいじろう（むらさき）"
@@ -63,7 +90,10 @@
     },
     {
       "id": "chibiupa",
-      "giphyTags": ["chibi-woopa", "ちびうぱ"],
+      "giphyTags": [
+        "chibi-woopa",
+        "ちびうぱ"
+      ],
       "name": "ちびうぱ",
       "kind": "original",
       "creator": {
@@ -83,7 +113,10 @@
     },
     {
       "id": "aitsu",
-      "giphyTags": ["aitsu", "あいつ"],
+      "giphyTags": [
+        "aitsu",
+        "あいつ"
+      ],
       "name": "あいつ",
       "kind": "opensource",
       "creator": {
