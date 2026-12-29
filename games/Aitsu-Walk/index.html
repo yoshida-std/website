@@ -306,7 +306,11 @@ const trnd=(a,b)=>a+trand()*(b-a),hrnd=(a,b)=>a+hrand()*(b-a),irand=l=>irands[l]
 // ===== 入力 =====
 const pad={up:false,down:false,go:true}, key={up:false,down:false}; // GOボタンはなし。常にアクセルを踏んでいる
 const inp={get go(){return true}};
-const stick={active:false,ang:0,armed:true};
+const stick={active:false,ang:0,armed:true,ly:0};
+// レーン移動：倒した瞬間に1つ移り（はじくのと同じ）、倒し続けると、つぎのレーンへも進む（LANE_REP 秒ごと）。移動中のはじきは、終わるまで待たせて、つぎに実行する
+const LANE_REP=.18;                            // 移り終わってから、倒し続けているときに、つぎのレーンへ進むまでの待ち（秒）
+const laneIn={q:0,qt:0,rep:0,key:0};           // q＝待っている移動（+1 奥・-1 手前）、qt＝それが有効な残り時間、rep＝くり返しまでの時間、key＝キーボードの上下の押下
+function laneEdge(d){laneIn.q=d;laneIn.qt=.35;laneIn.rep=0;}
 const STICK_DEG=50*D2R; // スティックを端まで倒したときの角度（左＝上げる・右＝下げる）
 {
   const el=$('stick'),kn=$('knob'),R=38;let pid=null;
@@ -315,13 +319,14 @@ const STICK_DEG=50*D2R; // スティックを端まで倒したときの角度�
     const nx=clamp(dx/R,-1,1),ny=clamp(dy/R,-1,1),m=Math.hypot(nx,ny),k=m>1?1/m:1;
     kn.style.transform=`translate(${nx*k*R}px,${ny*k*R}px)`;
     stick.active=true;stick.ang=-nx*STICK_DEG; // 左に倒す＝角度が上がる、右＝下がる
-    // 上下にはじく＝となりのレーンへ（上＝奥、下＝手前）
-    if(Math.abs(ny)>.6&&stick.armed){stick.armed=false;tryLane(ny<0?1:-1);}
-    else if(Math.abs(ny)<.3)stick.armed=true;
+    // 上下に倒す＝となりのレーンへ（上＝奥、下＝手前）。倒し続けると、つぎのレーンへも進む
+    const nd=Math.abs(ny)>.6?(ny<0?1:-1):(Math.abs(ny)<.4?0:stick.ly); // 0.4〜0.6 は、いまの向きを保つ（ちらつき防止）
+    if(nd&&nd!==stick.ly)laneEdge(nd);
+    stick.ly=nd;
   };
   el.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;el.classList.add('on');try{el.setPointerCapture(pid)}catch(_){}move(e);});
   el.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e);});
-  const end=e=>{if(e.pointerId!==pid)return;pid=null;stick.active=false;stick.armed=true;el.classList.remove('on');kn.style.transform='';};
+  const end=e=>{if(e.pointerId!==pid)return;pid=null;stick.active=false;stick.armed=true;stick.ly=0;el.classList.remove('on');kn.style.transform='';};
   ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,end));
 }
 function bindPad(el,k){
@@ -341,14 +346,16 @@ addEventListener('keydown',e=>{
     return;
   }
   if(KEYS[e.code]){key[KEYS[e.code]]=true;e.preventDefault();}
-  if(!e.repeat&&(e.code==='ArrowUp'||e.code==='KeyW')){tryLane(1);e.preventDefault();}
-  if(!e.repeat&&(e.code==='ArrowDown'||e.code==='KeyS')){tryLane(-1);e.preventDefault();}
+  if(e.code==='ArrowUp'||e.code==='KeyW'){if(!e.repeat){laneEdge(1);laneIn.key=1;}e.preventDefault();}
+  if(e.code==='ArrowDown'||e.code==='KeyS'){if(!e.repeat){laneEdge(-1);laneIn.key=-1;}e.preventDefault();}
   if(e.code==='Enter'&&mode==='title')start(selMode);
   if(mode==='title'&&(e.code==='ArrowLeft'||e.code==='KeyA'))cycleSel(-1);
   if(mode==='title'&&(e.code==='ArrowRight'||e.code==='KeyD'))cycleSel(1);
   if((e.code==='KeyP'||e.code==='Escape')&&(mode==='play'||mode==='pause'))togglePause();
 });
-addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;});
+addEventListener('keyup',e=>{if(KEYS[e.code])key[KEYS[e.code]]=false;
+  if(laneIn.key===1&&(e.code==='ArrowUp'||e.code==='KeyW'))laneIn.key=0;
+  if(laneIn.key===-1&&(e.code==='ArrowDown'||e.code==='KeyS'))laneIn.key=0;});
 
 // ===== 音（WebAudio の合成音）=====
 let ac=null,master=null,bgmOn=true;
@@ -669,6 +676,7 @@ function resetWorld(){
   floaters.length=0;landFx.length=0;
   Object.assign(course,{segs:[],x:-400,y:0,n:0,copied:0});
   genInCourse(()=>flat(900));
+  laneIn.q=0;laneIn.rep=0;
   Object.assign(P,{lane:1,swTo:-1,swT:0,zv:laneZ(1),x:START,y:0,a:0,v:0,vx:0,vy:0,st:'ground',phase:0,blocked:0,t:0,gy0:0,tgt:0,boostT:0,grassPrev:false,mobPrev:false,cele:false});
   goalFreeze=false;conf.length=0;
   ensureGen(START);
@@ -961,7 +969,7 @@ $('updBtn').onclick=async()=>{
 // 左スティック左右＝角度（左で上げる・右で下げる。倒した量がそのまま角度）／十字キー左右＝角度を少しずつ
 // スティック上下をはじく・十字キー上下・LB/RB＝レーン（上・LB＝奥、下・RB＝手前）／A＝スタート・もういちど・つづける／B＝タイトルへ／Start＝ポーズ
 const PAD_DZ=.16;            // スティックの遊び
-const gp={connected:false,engaged:false,ang:0,armed:true,prev:{},prevDir:{l:0,r:0,u:0,d:0},dir:{l:0,r:0,u:0,d:0},dpadRot:0};
+const gp={connected:false,engaged:false,ang:0,armed:true,ly:0,hold:0,prev:{},prevDir:{l:0,r:0,u:0,d:0},dir:{l:0,r:0,u:0,d:0},dpadRot:0};
 function activePad(){
   const l=navigator.getGamepads?navigator.getGamepads():[];
   for(const g of l)if(g&&g.connected)return g;
@@ -1008,11 +1016,13 @@ function pollPad(){
   if(eA){if(mode==='title'||mode==='over')start();else if(mode==='pause')togglePause();}
   if(eB){if(mode==='over'||mode==='pause')toTitle();}
   if(mode==='play'){
-    if(eU||eLB)tryLane(1);
-    if(eD||eRB)tryLane(-1);
-    // スティックの上下をはじいたら、レーン移動（0.65を超えて倒し、0.3未満にもどすまで、くり返さない）
-    if(Math.abs(ay)>.65&&gp.armed){gp.armed=false;tryLane(ay<0?1:-1);}
-    else if(Math.abs(ay)<.3)gp.armed=true;
+    if(eU||eLB)laneEdge(1);
+    if(eD||eRB)laneEdge(-1);
+    // スティックの上下を倒したら、レーン移動（0.65を超えて倒した瞬間に1つ。倒し続けると、つぎのレーンへも進む。0.4 未満にもどすと止まる）
+    const sd=Math.abs(ay)>.65?(ay<0?1:-1):(Math.abs(ay)<.4?0:gp.ly);
+    if(sd&&sd!==gp.ly)laneEdge(sd);
+    gp.ly=sd;
+    gp.hold=sd||(dir.u?1:dir.d?-1:0); // 十字キーの上下も、押し続けるとつぎのレーンへ
   }
   // 角度: 十字キー左右＝押している間、角度が変わる（左で上げる・右で下げる。離すと、その角度を保つ）／左スティック＝倒した量がそのまま角度
   gp.dpadRot=(dir.l?1:0)-(dir.r?1:0);
@@ -1133,6 +1143,15 @@ function tryLane(dir){
   if(mode!=='play'||P.swTo>=0||P.st==='crash')return;
   const t=P.lane+dir;if(t<0||t>=NL)return;
   P.swTo=t;P.swT=0;se('lane');
+}
+function laneInput(dt){ // 待っている移動を実行し、倒し続けているあいだは、移り終わるたびに（LANE_REP 秒あけて）つぎのレーンへ進む
+  const hd=stick.ly||laneIn.key||gp.hold;
+  if(laneIn.q){laneIn.qt-=dt;if(laneIn.qt<=0)laneIn.q=0;}
+  if(P.swTo>=0)return;
+  if(laneIn.q){tryLane(laneIn.q);laneIn.q=0;laneIn.rep=0;return;}
+  if(!hd){laneIn.rep=0;return;}
+  laneIn.rep+=dt;
+  if(laneIn.rep>=LANE_REP){tryLane(hd);laneIn.rep=0;}
 }
 function finishSwitch(){
   const t=P.swTo;P.swTo=-1;
@@ -1374,6 +1393,7 @@ function update(dt){
     }else if(P.st==='air')stepAir(dt);
     else stepCrash(dt);
     if(P.swTo>=0){P.swT+=dt;if(P.swT>=LANE_T)finishSwitch();}
+    laneInput(dt);
     if(P.st!=='crash'&&P.x>bestX)bestX=P.x;
     const m=distM();
     if(m>=lastMilestone+100&&mode==='play'){lastMilestone=Math.floor(m/100)*100;toast(lastMilestone+'m!');se('ding');}
@@ -2235,7 +2255,7 @@ let helpPage=0,helpT=0,helpLast=0,helpRaf=0;
 const hcv=$('helpCv'),hx=hcv.getContext('2d');
 const HCAP=[
   '地面とおなじ角度に<b>あいつをかたむけないと、歩けない！</b>ぴったり合うほど速い。<br>左のスティックで角度（<b>左で上げる・右で下げる</b>）',
-  '<b>スティックを上下にはじく</b>と、となりのレーンへ。<br>穴や壁が来たら、レーンをかえてよけよう',
+  '<b>スティックを上下に倒す</b>と、となりのレーンへ。<b>倒し続ける</b>と、つぎのレーンへも進む。<br>穴や壁が来たら、レーンをかえてよけよう',
   '<b>草</b>は遅くなる、<b>光る矢印</b>は加速、<b>踏み台</b>は大ジャンプ',
   '坂が途中で切れていたら、<b>スピードしだいで飛ぶ</b>。<br>着地も、地面の角度に合わせるときれい（ぴったりで PERFECT）',
   'ルールは3つ。タイトルでえらんでスタート'
@@ -2317,7 +2337,7 @@ function hp1(c,t){
   if(f1>0&&f1<.5)ky=-26*Math.sin(Math.PI*Math.min(1,f1/.5)); if(f2>0&&f2<.5)ky=26*Math.sin(Math.PI*Math.min(1,f2/.5));
   c.fillStyle='#fff';c.beginPath();c.arc(cx,cy+ky,17,0,7);c.fill();c.strokeStyle='#2b235088';c.lineWidth=2;c.stroke();
   c.fillStyle='#2b2350';c.font='800 13px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('▲',cx,cy-50);c.fillText('▼',cx,cy+50);
-  hText(c,(t>1.1&&t<2.2)?'上へはじく→奥のレーンへ！':(t>3.9&&t<5)?'下へはじく→手前のレーンへ！':'穴が来たら…',HW/2,34,'#2b2350',17);
+  hText(c,(t>1.1&&t<2.2)?'上へ倒す→奥のレーンへ！':(t>3.9&&t<5)?'下へ倒す→手前のレーンへ！':'穴が来たら…',HW/2,34,'#2b2350',17);
 }
 // 3) アイテム
 function hp2(c,t){
