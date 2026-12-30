@@ -1440,7 +1440,7 @@ const SCENES={
     G1:[.42,.86,.58],G2:[.30,.70,.47],SO:[.88,.62,.40],SO2:[.82,.55,.35],SS:[.70,.47,.30],LN:[.94,1,.96],
     W:{G1:[.98,.55,.45],G2:[.84,.36,.30],SO:[.86,.42,.36],SO2:[.76,.34,.30],SS:[.62,.28,.25]},
     grassBase:[.22,.58,.32],grassLeaf:r=>[r(.3,.45),r(.75,.95),r(.3,.5)],
-    fall:null,stars:0,tree:false
+    fall:null,stars:0,tree:''
   },
   winter:{
     sky:['#8fa9c9','#b9cbe0','#e2ebf4','#edf3f9'],fog:0xedf3f9,
@@ -1449,7 +1449,7 @@ const SCENES={
     G1:[.82,.9,1],G2:[.68,.8,.94],SO:[.62,.54,.52],SO2:[.56,.48,.47],SS:[.47,.41,.43],LN:[.62,.74,.9],
     W:{G1:[.93,.66,.64],G2:[.78,.46,.46],SO:[.74,.5,.52],SO2:[.68,.44,.47],SS:[.56,.38,.42]},
     grassBase:[.5,.74,.74],grassLeaf:r=>[r(.38,.52),r(.66,.82),r(.62,.78)],
-    fall:{kind:'snow',n:240,size:15,vy:[45,100],wind:26},stars:0,tree:false
+    fall:{kind:'snow',n:240,size:15,vy:[45,100],wind:26},stars:0,tree:''
   },
   xmas:{ // クリスマス：夜の星空・星が降る・背景にツリー・雪の地面
     sky:['#0a1340','#182c78','#3553a6','#6a86c6'],fog:0x6a86c6,
@@ -1458,7 +1458,17 @@ const SCENES={
     G1:[.82,.9,1],G2:[.68,.8,.94],SO:[.62,.54,.52],SO2:[.56,.48,.47],SS:[.47,.41,.43],LN:[.62,.74,.9],
     W:{G1:[.98,.55,.45],G2:[.84,.36,.30],SO:[.86,.42,.36],SO2:[.76,.34,.30],SS:[.62,.28,.25]},
     grassBase:[.12,.42,.26],grassLeaf:r=>[r(.14,.26),r(.5,.7),r(.28,.4)],
-    fall:{kind:'star',n:80,size:58,vy:[28,62],wind:12,colors:[[1,.92,.45],[1,1,1],[1,.74,.86],[.7,.9,1]]},stars:120,tree:true
+    fall:{kind:'star',n:80,size:58,vy:[28,62],wind:12,colors:[[1,.92,.45],[1,1,1],[1,.74,.86],[.7,.9,1]]},stars:120,tree:'xmas'
+  },
+  newyear:{ // お正月：初日の出の朝焼け・梅の花びらが舞う・背景に鳥居と門松・金と朱の地面
+    sky:['#7f9fe0','#f3b9cb','#ffdcae','#fff1cf'],fog:0xfff1cf,stars:0,sun:true,
+    water:['#27569f','#3873be'],crest:'255,243,205',spark:'255,222,125',
+    amb:[0xfff4e8,.8],dir:[0xfff0d6,.66],
+    G1:[1,.96,.84],G2:[.93,.8,.5],SO:[.82,.27,.22],SO2:[.7,.2,.19],SS:[.55,.16,.17],LN:[.93,.72,.22],
+    W:{G1:[.3,.52,.4],G2:[.2,.4,.3],SO:[.45,.33,.25],SO2:[.4,.29,.22],SS:[.32,.23,.2]},
+    grassBase:[.14,.45,.28],grassLeaf:r=>[r(.14,.26),r(.5,.7),r(.28,.4)],
+    tree:'newyear',
+    fall:{kind:'petal',n:90,size:40,vy:[20,45],wind:22,colors:[[1,.76,.84],[1,1,1],[1,.58,.66],[1,.92,.55]]}
   }
 };
 let SCENE_ID='xmas';
@@ -1490,9 +1500,14 @@ function initGL(){
   renderer.setClearColor(SC.fog);
   scene=new THREE.Scene();
   // 空: 上ほど濃い青、地平線に近いほど白っぽい。霧の色は地平線の色にそろえて、遠くの水が空にとけるようにする
-  const sc=document.createElement('canvas');sc.width=SC.stars?512:4;sc.height=256;const sg=sc.getContext('2d');
+  const sc=document.createElement('canvas');sc.width=(SC.stars||SC.sun)?512:4;sc.height=256;const sg=sc.getContext('2d');
   const sgr=sg.createLinearGradient(0,0,0,256);sgr.addColorStop(0,SC.sky[0]);sgr.addColorStop(.45,SC.sky[1]);sgr.addColorStop(.8,SC.sky[2]);sgr.addColorStop(1,SC.sky[3]);
   sg.fillStyle=sgr;sg.fillRect(0,0,sc.width,256);
+  if(SC.sun){ // 初日の出：地平線近くの、ぼんやりした光と、赤い太陽
+    const gx=sc.width*.72,gy=118,gg=sg.createRadialGradient(gx,gy,0,gx,gy,150);gg.addColorStop(0,'rgba(255,240,190,.95)');gg.addColorStop(.35,'rgba(255,205,150,.55)');gg.addColorStop(1,'rgba(255,200,150,0)');
+    sg.fillStyle=gg;sg.fillRect(0,0,sc.width,256);
+    sg.fillStyle='#ff5a3c';sg.beginPath();sg.arc(gx,gy,26,0,7);sg.fill();
+  }
   if(SC.stars){ // 星空：空の上のほうに、ちいさな星と、きらめく大きな星（画面に貼りついた絵）
     const sr=mulberry32(777);
     for(let i=0;i<SC.stars;i++){
@@ -1550,6 +1565,10 @@ function fallTex(kind){
     g.fillStyle='#fff';g.beginPath();
     for(let i=0;i<10;i++){const r=i%2?9:22,a=-Math.PI/2+i*Math.PI/5;g.lineTo(32+Math.cos(a)*r,33+Math.sin(a)*r);}
     g.closePath();g.fill();
+  }else if(kind==='petal'){ // 梅の花（5まいの丸い花びらと、まんなかの黄色）
+    g.fillStyle='#fff';
+    for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;g.beginPath();g.arc(32+Math.cos(a)*13,32+Math.sin(a)*13,11,0,7);g.fill();}
+    g.fillStyle='#ffd23d';g.beginPath();g.arc(32,32,6,0,7);g.fill();
   }else{
     const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
   }
@@ -2080,12 +2099,13 @@ function treeRes_(){
     ball:new THREE.SphereGeometry(7,10,8),bulb:new THREE.SphereGeometry(4,8,6),orn,lights};
   return treeRes;
 }
-function buildTree(x){
+function buildTree(x,k){ // シーンのかざり（xmas＝ツリー、newyear＝鳥居と門松）。足（legs）は、水面までのびる
+  if(SC.tree==='newyear')return buildNewYear(x,k);
   const sg=segAtL(NL-1,x);if(!sg)return null;
   const R=treeRes_(),g=new THREE.Group();
   g.position.set(x,-gAt(sg,x),laneZ(NL-1)-LANE_D/2-130);
   g.userData.gy=gAt(sg,x);g.scale.setScalar(TREE_SC);
-  const tr=new THREE.Mesh(R.trunk,R.trunkMat);g.add(tr);g.userData.trunk=tr;
+  const tr=new THREE.Mesh(R.trunk,R.trunkMat);g.add(tr);g.userData.legs=[{m:tr,top:45}];g.userData.sc=TREE_SC;
   const T=[[100,110,40],[80,100,100],[60,92,158],[40,84,212]]; // [はんけい, 高さ, 下の高さ]
   T.forEach(([rad,h,yb],ti)=>{
     const c=new THREE.Mesh(R.cone,R.mats[ti]);c.scale.set(rad,h,rad);c.position.y=yb+h/2;g.add(c);
@@ -2099,6 +2119,47 @@ function buildTree(x){
   const st=new THREE.Mesh(R.star,R.starMat);st.position.set(0,306,-3);g.add(st);g.userData.star=st;
   scene.add(g);return g;
 }
+// お正月：1つおきに、朱の鳥居と、門松（竹・松・梅・わらの台）。鳥居の柱・門松の台の足は、水面までのびる
+let nyRes=null;
+function nyRes_(){
+  if(nyRes)return nyRes;
+  const M=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+  nyRes={
+    red:M(0xd9341f),black:M(0x242424),wood:M(0x7a4a22),
+    pillar:new THREE.CylinderGeometry(9,10,1,14),
+    beam:new THREE.BoxGeometry(1,1,1),
+    bamboo:new THREE.CylinderGeometry(11,12,1,12),bambooMat:[M(0x6bbf5c),M(0xf0e3a0),M(0x6bbf5c)],
+    straw:new THREE.CylinderGeometry(36,40,50,16),strawMat:M(0xd4b26a),
+    rope:new THREE.TorusGeometry(38,3.2,6,20),ropeR:M(0xd9341f),ropeW:M(0xffffff),
+    pine:new THREE.ConeGeometry(11,78,8),pineMat:M(0x1f6b3a),
+    ume:new THREE.SphereGeometry(7,8,6),umeMats:[0xff8aa3,0xffffff,0xd9341f].map(c=>new THREE.MeshBasicMaterial({color:c})),
+    legBox:new THREE.BoxGeometry(22,1,22)};
+  return nyRes;
+}
+function buildNewYear(x,k){
+  const sg=segAtL(NL-1,x);if(!sg)return null;
+  const R=nyRes_(),g=new THREE.Group(),NY_SC=k%2===0?.58:1.0; // 鳥居は画面の上で切れないよう小さめ、門松は大きめ
+  g.position.set(x,-gAt(sg,x),laneZ(NL-1)-LANE_D/2-130);
+  g.userData.gy=gAt(sg,x);g.userData.sc=NY_SC;g.userData.legs=[];g.scale.setScalar(NY_SC);
+  if(k%2===0){ // 鳥居
+    for(const sx of [-105,105]){const m=new THREE.Mesh(R.pillar,R.red);m.position.x=sx;g.add(m);g.userData.legs.push({m,top:190});}
+    const nuki=new THREE.Mesh(R.beam,R.red);nuki.scale.set(250,13,16);nuki.position.y=148;g.add(nuki);
+    const shim=new THREE.Mesh(R.beam,R.black);shim.scale.set(290,16,24);shim.position.y=199;g.add(shim);   // 島木（くろ）
+    const kasa=new THREE.Mesh(R.beam,R.black);kasa.scale.set(340,12,30);kasa.position.y=215;kasa.rotation.z=0;g.add(kasa); // 笠木
+    const gaku=new THREE.Mesh(R.beam,R.red);gaku.scale.set(34,46,10);gaku.position.y=168;g.add(gaku);     // まんなかの札
+  }else{ // 門松
+    const base=new THREE.Mesh(R.straw,R.strawMat);base.position.y=25;g.add(base);
+    for(const [yy,c] of [[14,R.ropeR],[36,R.ropeW]]){const r=new THREE.Mesh(R.rope,c);r.rotation.x=Math.PI/2;r.position.y=yy;g.add(r);}
+    const leg=new THREE.Mesh(R.legBox,R.wood);g.add(leg);g.userData.legs.push({m:leg,top:0});
+    [[-22,105,-4],[0,140,0],[22,80,4]].forEach(([bx,bh,bz])=>{const b=new THREE.Mesh(R.bamboo,R.bambooMat);b.scale.y=bh;b.position.set(bx,50+bh/2,bz);g.add(b);});
+    for(let i=0;i<6;i++){ // 松の葉（外へむけて、とがらせる）
+      const an=i*60*Math.PI/180,m=new THREE.Mesh(R.pine,R.pineMat);
+      m.position.set(Math.cos(an)*38,96,Math.sin(an)*38);m.rotation.z=-Math.cos(an)*1.05;m.rotation.x=Math.sin(an)*1.05;g.add(m);
+    }
+    for(let i=0;i<6;i++){const m=new THREE.Mesh(R.ume,R.umeMats[i%3]);const an=(i*60+20)*Math.PI/180;m.position.set(Math.cos(an)*30,86+(i%2)*14,Math.sin(an)*30+8);g.add(m);} // 梅の花
+  }
+  scene.add(g);return g;
+}
 function removeTrees(){for(const g of trees.values())scene.remove(g);trees.clear();}
 function updateTrees(lo,hi){
   if(!SC.tree)return;
@@ -2107,13 +2168,14 @@ function updateTrees(lo,hi){
   for(let k=Math.max(0,Math.ceil((lo-X0)/SIGN_STEP));;k++){
     const x=X0+k*SIGN_STEP;if(x>hi||x>last)break;
     if(trees.has(k))continue;
-    const g=buildTree(x);if(g)trees.set(k,g);
+    const g=buildTree(x,k);if(g)trees.set(k,g);
   }
   const t=performance.now()/1000;
   if(treeRes)treeRes.lights.forEach((L,i)=>L.mat.color.copy(L.base).multiplyScalar(.4+.6*(.5+.5*Math.sin(t*3.2+i*2.1)))); // 電球がちかちか
   for(const g of trees.values()){
-    const H=45+(Math.max(0,wy-g.userData.gy)+14)/TREE_SC;g.userData.trunk.scale.y=H;g.userData.trunk.position.y=45-H/2;
-    g.userData.star.rotation.y=Math.sin(t*1.6)*.5;
+    const drop=(Math.max(0,wy-g.userData.gy)+14)/g.userData.sc;
+    for(const L of g.userData.legs){const H=L.top+drop;L.m.scale.y=H;L.m.position.y=L.top-H/2;}
+    if(g.userData.star)g.userData.star.rotation.y=Math.sin(t*1.6)*.5;
   }
 }
 function removeSigns(){for(const g of signs.values())scene.remove(g);signs.clear();signPick.clear();}
